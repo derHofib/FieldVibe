@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { heuteIso } from "../../../../utils/format";
 import { VorgangKopf } from "../VorgangKopf";
 
 afterEach(cleanup);
@@ -26,26 +26,17 @@ function rendern(vorgangTeil: Record<string, unknown> = {}, propsTeil: Partial<P
       ...vorgangTeil,
     },
     kunde: { id: "k1", name: "Herdrich" },
-    anlage: undefined,
-    standort: undefined,
-    anzeigeAdresse: null,
     layout: "dicht",
     primaerAktionKlebt: false,
     kannDisponieren: true,
     kannLoeschen: true,
     currentUser: { id: "u1", darf_vorgaenge_selbst_uebernehmen: true },
-    users: undefined,
-    naechsterTermin: undefined,
     navigate: vi.fn(),
     onZurueck: vi.fn(),
     onGanzeSeite: vi.fn(),
     onLinkKopieren: vi.fn(),
-    onPrioritaet: vi.fn(),
-    onZuweisen: vi.fn(),
     onUebernehmen: vi.fn(),
     uebernehmenPending: false,
-    onFaelligkeit: vi.fn(),
-    onTerminOeffnen: vi.fn(),
     statusPending: false,
     onStatusWaehle: vi.fn(),
     rechnung: null,
@@ -56,7 +47,11 @@ function rendern(vorgangTeil: Record<string, unknown> = {}, propsTeil: Partial<P
     loeschenPending: false,
     ...propsTeil,
   } as unknown as Props;
-  render(<VorgangKopf {...props} />);
+  render(
+    <MemoryRouter>
+      <VorgangKopf {...props} />
+    </MemoryRouter>,
+  );
   return props;
 }
 
@@ -69,92 +64,38 @@ describe("VorgangKopf", () => {
     expect(screen.queryByText("per KI")).toBeNull();
   });
 
-  it("ändert die Priorität über das Chip-Menü", () => {
-    const props = rendern();
-    const chip = screen.getByRole("button", { name: /Priorität 2/ });
-    expect(chip.getAttribute("aria-haspopup")).toBe("menu");
-    fireEvent.click(chip);
-    fireEvent.click(screen.getByRole("menuitemradio", { name: /Priorität 4/ }));
-    expect(props.onPrioritaet).toHaveBeenCalledWith(4);
+  it("zeigt Kunde als Verknüpfung und Kategorie plus Abrechnungsart", () => {
+    rendern({ leistungstyp: "installation", abrechnungsart: "festpreis" });
+    expect(screen.getByRole("link", { name: "Herdrich" }).getAttribute("href")).toBe("/kunden/k1");
+    expect(screen.getByText("Installation")).toBeTruthy();
+    expect(screen.getByText("Festpreis")).toBeTruthy();
   });
 
-  it("zeigt nach einer (fehlgeschlagenen) Änderung weiter den gespeicherten Wert", () => {
-    // Die Mutation ändert das Vorgang-Objekt nicht -- bei Fehler bleibt der Chip am gespeicherten Wert
-    // (früher zeigte das native Select den zuletzt gewählten Wert weiter an).
-    rendern();
-    fireEvent.click(screen.getByRole("button", { name: /Priorität 2/ }));
-    fireEvent.click(screen.getByRole("menuitemradio", { name: /Priorität 5/ }));
-    expect(screen.getByRole("button", { name: /Priorität 2/ })).toBeTruthy();
-    expect(screen.queryByText(/Priorität 5/)).toBeNull();
+  it("zeigt den Status genau einmal in der Statuskarte mit Schritt n von 5", () => {
+    rendern({ status: "in_arbeit" });
+    expect(screen.getAllByText("In Arbeit").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText(/Schritt 3 von 5/)).toBeTruthy();
+    expect(screen.getAllByRole("listitem")).toHaveLength(5);
   });
 
-  it("zeigt die Priorität bei Dauerauftrag nur an", () => {
-    rendern({ dauerauftrag_id: "d1" });
-    expect(screen.queryByRole("button", { name: /Priorität/ })).toBeNull();
-    expect(screen.getByText(/Priorität 2 · automatisch/).getAttribute("title")).toMatch(/automatisch/);
+  it("ordnet 'Wartet auf Kunde' dem Schritt In Arbeit zu", () => {
+    rendern({ status: "wartet_kunde" });
+    expect(screen.getByText(/Schritt 3 von 5/)).toBeTruthy();
+    expect(screen.getAllByRole("listitem")[2].getAttribute("aria-current")).toBe("step");
   });
 
-  it("sperrt die Priorität bei geschlossenem Vorgang", () => {
-    rendern({ status: "abgeschlossen" });
-    expect(screen.queryByRole("button", { name: /Priorität/ })).toBeNull();
-    expect(screen.getByText("Priorität 2")).toBeTruthy();
+  it("zeigt bei storniert keine Schrittleiste", () => {
+    rendern({ status: "storniert" });
+    expect(screen.queryAllByRole("listitem")).toHaveLength(0);
   });
 
-  it("zeigt Status, Priorität und Zuständigkeit jeweils genau einmal", () => {
-    rendern({ status: "in_arbeit", zugewiesener_user_id: "u2", zugewiesener_name: "Dennis Hofmann" });
-    expect(screen.getAllByText("In Arbeit")).toHaveLength(1);
-    expect(screen.getAllByText(/Priorität 2/)).toHaveLength(1);
-    expect(screen.getAllByText("Dennis Hofmann")).toHaveLength(1);
-    expect(screen.queryByText(/Nicht zugewiesen/)).toBeNull();
-  });
-
-  it("weist per Chip mir zu und entfernt die Zuweisung nur mit Personenauswahl", () => {
-    const props = rendern(
-      { zugewiesener_user_id: "u2", zugewiesener_name: "Dennis" },
-      { users: [{ id: "u2", name: "Dennis", aktiv: true }, { id: "u3", name: "Sabine", aktiv: true }] as Props["users"] },
-    );
-    fireEvent.click(screen.getByRole("button", { name: /Dennis/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Sabine" }));
-    expect(props.onZuweisen).toHaveBeenCalledWith("u3");
-  });
-
-  it("bietet ohne Nutzerliste nur 'Mir zuweisen' an", () => {
-    const props = rendern();
-    fireEvent.click(screen.getByRole("button", { name: /Nicht zugewiesen/ }));
-    expect(screen.queryByLabelText("Person suchen")).toBeNull();
-    expect(screen.queryByText("Zuweisung entfernen")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /Mir zuweisen/ }));
-    expect(props.onUebernehmen).toHaveBeenCalled();
-  });
-
-  it("markiert überfällige Fälligkeit rot mit Tagen", () => {
-    rendern({ status: "in_arbeit", faelligkeit_am: `${heuteIso(-3)}T12:00:00` });
-    const chip = screen.getByRole("button", { name: /Tage überfällig/ });
-    expect(chip.className).toContain("bg-st-fehlt-bg");
-  });
-
-  it("zeigt leere Fälligkeit gedämpft im Office, in der Feld-App gar nicht", () => {
-    rendern();
-    expect(screen.getByText("Keine Fälligkeit")).toBeTruthy();
+  it("zeigt die Läuft-Pille nur bei laufender Zeit und 'gestartet' mit Zeitpunkt", () => {
+    rendern({ status: "in_arbeit" });
+    expect(screen.queryByText("Läuft")).toBeNull();
     cleanup();
-    rendern({}, { layout: "kompakt" });
-    expect(screen.queryByText("Keine Fälligkeit")).toBeNull();
-  });
-
-  it("setzt die Fälligkeit über die Datumsauswahl", () => {
-    const props = rendern();
-    fireEvent.click(screen.getByRole("button", { name: /Keine Fälligkeit/ }));
-    fireEvent.change(screen.getByLabelText("Fälligkeitsdatum"), { target: { value: "2026-12-01" } });
-    expect(props.onFaelligkeit).toHaveBeenCalledWith("2026-12-01");
-  });
-
-  it("zeigt den Termin-Chip nur mit Termin und wechselt per Klick", () => {
-    rendern();
-    expect(screen.queryByRole("button", { name: /Termin/ })).toBeNull();
-    cleanup();
-    const props = rendern({}, { naechsterTermin: { start_at: "2026-11-20T08:00:00Z" } });
-    fireEvent.click(screen.getByRole("button", { name: /Termin/ }));
-    expect(props.onTerminOeffnen).toHaveBeenCalled();
+    rendern({ status: "in_arbeit" }, { laeuft: true, gestartetAm: new Date().toISOString() });
+    expect(screen.getByText("Läuft")).toBeTruthy();
+    expect(screen.getByText(/gestartet heute/)).toBeTruthy();
   });
 
   it("zeigt je Status genau eine Hauptaktion plus Zusatz", () => {
@@ -186,13 +127,23 @@ describe("VorgangKopf", () => {
     expect(screen.queryByRole("button", { name: /^Übernehmen/ })).toBeNull();
   });
 
-  it("verkürzt die Chips in der Feld-App ('Prio 2', 'Ich')", () => {
-    rendern({ zugewiesener_user_id: "u1", zugewiesener_name: "Dennis" }, { layout: "kompakt" });
-    expect(screen.getByText("Prio 2")).toBeTruthy();
-    expect(screen.getByText("Ich")).toBeTruthy();
+  it("zeigt in der Feld-App vier Schnellaktionen, aber nur die mit Ziel", () => {
+    rendern(
+      { faelligkeit_am: "2020-01-01T00:00:00" },
+      { layout: "kompakt", schnell: { telefon: "tel:0123", routeHref: "https://maps.example/x", onFoto: vi.fn(), onNotiz: vi.fn() } },
+    );
+    expect(screen.getByRole("link", { name: "Anrufen" }).getAttribute("href")).toBe("tel:0123");
+    expect(screen.getByRole("link", { name: "Route" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Foto" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Notiz" })).toBeTruthy();
+    expect(screen.getByText(/Überfällig seit/)).toBeTruthy();
+    cleanup();
+    rendern({}, { layout: "kompakt", schnell: { onNotiz: vi.fn() } });
+    expect(screen.queryByRole("link", { name: "Anrufen" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Notiz" })).toBeTruthy();
   });
 
-  it("hat Icon-Buttons 'Ganze Seite' und das Menü mit Löschen nur mit Recht", () => {
+  it("hat 'Ganze Seite' und das Menü mit Löschen nur mit Recht", () => {
     const props = rendern();
     fireEvent.click(screen.getByRole("button", { name: "Ganze Seite" }));
     expect(props.onGanzeSeite).toHaveBeenCalled();

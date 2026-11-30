@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ChevronDown, ChevronRight, ClipboardList, Copy, Plus, Trash2, X } from "lucide-react";
+import { ArrowLeft, CalendarDays, ChevronDown, ChevronRight, ClipboardList, Copy, Plus, Trash2, Users, X } from "lucide-react";
+import { EckdatenKachel } from "../../components/apple/EckdatenKachel";
 import { useId, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
@@ -698,7 +699,7 @@ export function LeistungsverzeichnisDetailPage({ layout = "kompakt" }: { layout?
   const dicht = layout === "dicht";
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 @container">
       <div className="flex items-center gap-2">
         <button
           onClick={() => navigate("/leistungsverzeichnis")}
@@ -738,6 +739,17 @@ export function LeistungsverzeichnisDetailPage({ layout = "kompakt" }: { layout?
             />
           </>
         )}
+      </div>
+
+      <div className="grid grid-cols-2 gap-2.5 @2xl:grid-cols-3">
+        <EckdatenKachel icon={ClipboardList} label="Positionen" wert={String(positionen?.length ?? 0)} zweiteZeile="Haupt- und Unterpunkte" />
+        <EckdatenKachel
+          icon={Users}
+          label="Gilt für"
+          wert={lv.kunden_ids.length === 0 ? "Alle Kunden" : `${lv.kunden_ids.length} ${lv.kunden_ids.length === 1 ? "Kunde" : "Kunden"}`}
+          zweiteZeile={lv.kunden_ids.length === 0 ? "ohne Einschränkung" : "per Zuweisung"}
+        />
+        <EckdatenKachel icon={CalendarDays} label="Zuletzt geändert" wert={new Date(lv.updated_at).toLocaleDateString("de-DE")} zweiteZeile={`Angelegt ${new Date(lv.created_at).toLocaleDateString("de-DE")}`} />
       </div>
 
       {/* Desktop: Zuweisung als schmale Seitenspalte, Positionen bekommen die

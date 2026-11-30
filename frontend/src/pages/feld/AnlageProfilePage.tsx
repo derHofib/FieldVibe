@@ -1,8 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { EckdatenKachel } from "../../components/apple/EckdatenKachel";
+import { VerknuepfungsLink } from "../../components/apple/VerknuepfungsLink";
 import { heuteIso } from "../../utils/format";
 import { useZuletztGeoeffnetMerken } from "../../components/suche/zuletztGeoeffnet";
 import { VorgangStatusPille } from "../../components/VorgangStatusPille";
-import { Inbox, Repeat, Trash2 } from "lucide-react";
+import { Inbox, Repeat, Timer, Trash2 } from "lucide-react";
 import { AktionsMenue } from "../../components/AktionsMenue";
 import { useId, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -445,14 +447,14 @@ export function AnlageProfilePage() {
 
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 @container">
       <button onClick={() => navigate(-1)} className="text-sekundaer text-label2">
         ← Zurück
       </button>
 
       <div className="card-ap p-4">
         <div className="flex items-start justify-between">
-          <h1 className="text-titel-mobil font-bold text-label">{profil.bezeichnung}</h1>
+          <h1 className="font-heading text-titel-desktop font-semibold text-label">{profil.bezeichnung}</h1>
           {kannVerwalten && (
             <AktionsMenue
               label="Weitere Aktionen"
@@ -476,12 +478,11 @@ export function AnlageProfilePage() {
         </div>
         {deleteError && <p className="mt-1 text-fliess text-st-fehlt ">{deleteError}</p>}
         {profil.kunde ? (
-          <button
-            onClick={() => navigate(`/kunden/${profil.kunde!.id}`)}
-            className="text-sekundaer text-tint underline-offset-2 hover:underline "
-          >
-            {profil.kunde.name}
-          </button>
+          <div className="mt-1.5">
+            <VerknuepfungsLink to={`/kunden/${profil.kunde.id}`} className="text-fliess">
+              {profil.kunde.name}
+            </VerknuepfungsLink>
+          </div>
         ) : (
           <p className="text-sekundaer text-label2">Internes Objekt (kein Kundenbezug)</p>
         )}
@@ -503,6 +504,12 @@ export function AnlageProfilePage() {
           </div>
         )}
         <DetailsBearbeiten profil={profil} kannVerwalten={kannVerwalten} />
+      </div>
+
+      <div className="grid grid-cols-2 gap-2.5 @2xl:grid-cols-3">
+        <EckdatenKachel icon={Inbox} label="Vorgänge" wert={String(Object.values(profil.vorgaenge_nach_status).reduce((a, b) => a + b, 0))} zweiteZeile="an dieser Anlage" />
+        <EckdatenKachel icon={Timer} label="Erfasste Zeit" wert={`${formatStundenAlsHHMM(Number(profil.zeiterfassung_stunden_gesamt))} Std.`} zweiteZeile="über alle Vorgänge" />
+        <EckdatenKachel icon={Repeat} label="Anlagentyp" wert={profil.anlagentyp ?? "–"} zweiteZeile={profil.anlagentyp ? "Betriebsmittel" : "nicht angegeben"} />
       </div>
 
       <div className="card-ap p-4">

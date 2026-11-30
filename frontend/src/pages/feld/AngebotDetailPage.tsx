@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Ban, ChevronDown, ChevronUp, FileText, Trash2 } from "lucide-react";
+import { Ban, CalendarClock, ChevronDown, ChevronUp, Euro, FileText, ListChecks, Send, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
@@ -13,6 +13,8 @@ import { ZeichenLeistungsort } from "../../components/rechnung/ZeichenLeistungso
 import { GueltigkeitSheet } from "../../components/angebot/GueltigkeitSheet";
 import { SegmentedControl } from "../../components/apple/SegmentedControl";
 import { StatusPille } from "../../components/apple/StatusPille";
+import { EckdatenKachel } from "../../components/apple/EckdatenKachel";
+import { VerknuepfungsLink } from "../../components/apple/VerknuepfungsLink";
 import { EmailSection } from "../../components/EmailSection";
 import { EmptyState } from "../../components/EmptyState";
 import { FehlerMeldung, Hinweiskasten } from "../../components/Hinweiskasten";
@@ -26,7 +28,7 @@ import {
   mwstSatzWert,
   verschiebePosition,
 } from "../../utils/angebot";
-import { formatIsoTag, heuteIso } from "../../utils/format";
+import { formatEuro, formatIsoTag, heuteIso } from "../../utils/format";
 import { openPdfBlob } from "../../utils/pdf";
 import type { AngebotMwstSatz, Leistungsort, AngebotPosition, AngebotPositionstyp } from "../../types";
 import { useBestaetigung } from "../../components/ConfirmDialog";
@@ -232,7 +234,7 @@ export function AngebotDetailPage({ id: idProp }: { id?: string } = {}) {
     .find(Boolean);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 @container">
       <div className="flex items-center justify-between">
         <button onClick={() => navigate(-1)} className="text-sekundaer text-label2">
           ← Zurück
@@ -262,7 +264,9 @@ export function AngebotDetailPage({ id: idProp }: { id?: string } = {}) {
         <div className="flex items-start justify-between">
           <div>
             <div className="text-meta text-label2">{angebot.angebotsnummer}</div>
-            <h1 className="text-titel-mobil font-bold text-label">{kunde?.name ?? "…"}</h1>
+            <h1 className="font-heading text-titel-desktop font-semibold text-label">
+              {kunde ? <VerknuepfungsLink to={`/kunden/${kunde.id}`}>{kunde.name}</VerknuepfungsLink> : "…"}
+            </h1>
           </div>
           <div className="flex flex-wrap justify-end gap-1.5">
             <StatusPille status={ANGEBOT_STATUS_TOKEN[angebot.status]} label={ANGEBOT_STATUS_LABEL[angebot.status]} />
@@ -297,6 +301,23 @@ export function AngebotDetailPage({ id: idProp }: { id?: string } = {}) {
         >
           <FileText size={14} strokeWidth={2} /> PDF anzeigen
         </button>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2.5 @2xl:grid-cols-4">
+        <EckdatenKachel icon={Euro} label="Brutto" wert={formatEuro(angebot.gesamt_brutto)} zweiteZeile={`${formatEuro(angebot.gesamt_netto)} netto`} />
+        <EckdatenKachel
+          icon={CalendarClock}
+          label="Gültig bis"
+          wert={angebot.gueltig_bis ? formatIsoTag(angebot.gueltig_bis) : "–"}
+          zweiteZeile={ablauf.art === "abgelaufen" ? <span className="text-st-fehlt">abgelaufen</span> : ablauf.art === "laeuft_bald_ab" ? <span className="text-st-arbeit">{ablaufText(ablauf)}</span> : "Angebotsfrist"}
+        />
+        <EckdatenKachel icon={ListChecks} label="Positionen" wert={String(angebot.positionen.length)} zweiteZeile="im Angebot" />
+        <EckdatenKachel
+          icon={Send}
+          label="Versendet"
+          wert={angebot.versendet_am ? new Date(angebot.versendet_am).toLocaleDateString("de-DE") : "–"}
+          zweiteZeile={angebot.angenommen_am ? `Angenommen ${new Date(angebot.angenommen_am).toLocaleDateString("de-DE")}` : angebot.abgelehnt_am ? `Abgelehnt ${new Date(angebot.abgelehnt_am).toLocaleDateString("de-DE")}` : "noch nicht versendet"}
+        />
       </div>
 
       <ZeichenLeistungsort

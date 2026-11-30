@@ -195,7 +195,7 @@ export function VerlaufInhalt({
       </div>
 
       {!kundenansicht && (
-        <div className="sticky bottom-[var(--klebe-abstand)] space-y-2 card-ap p-3">
+        <div className={`sticky bottom-[var(--klebe-abstand)] space-y-2 p-3 ${layout === "dicht" ? "rounded-[var(--radius-ap-card)] bg-fill" : "card-ap"}`}>
           <div className="relative">
             <textarea
               value={comment}

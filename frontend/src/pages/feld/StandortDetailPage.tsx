@@ -1,4 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { EckdatenKachel } from "../../components/apple/EckdatenKachel";
+import { VerknuepfungsLink } from "../../components/apple/VerknuepfungsLink";
 import { VorgangStatusPille } from "../../components/VorgangStatusPille";
 import { Boxes, Inbox, Repeat, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
@@ -307,7 +309,7 @@ export function StandortDetailPage() {
 
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 @container">
       <div className="flex items-center justify-between">
         <button onClick={() => navigate(-1)} className="text-sekundaer text-label2">
           ← Zurück
@@ -335,7 +337,7 @@ export function StandortDetailPage() {
 
       <div className="card-ap p-4">
         <div className="flex items-start justify-between">
-          <h1 className="text-titel-mobil font-bold text-label">{profil.bezeichnung}</h1>
+          <h1 className="font-heading text-titel-desktop font-semibold text-label">{profil.bezeichnung}</h1>
           {kannVerwalten && (
             <button
               onClick={() => toggleAktivMutation.mutate()}
@@ -352,14 +354,19 @@ export function StandortDetailPage() {
           </span>
         )}
         {profil.kunde && (
-          <button
-            onClick={() => navigate(`/kunden/${profil.kunde!.id}`)}
-            className="mt-1 block text-sekundaer text-tint underline-offset-2 hover:underline "
-          >
-            {profil.kunde.name}
-          </button>
+          <div className="mt-1.5">
+            <VerknuepfungsLink to={`/kunden/${profil.kunde.id}`} className="text-fliess">
+              {profil.kunde.name}
+            </VerknuepfungsLink>
+          </div>
         )}
         <AdresseBearbeiten standortId={id!} adresse={profil.adresse} kannVerwalten={kannVerwalten} />
+      </div>
+
+      <div className="grid grid-cols-2 gap-2.5 @2xl:grid-cols-3">
+        <EckdatenKachel icon={Inbox} label="Vorgänge" wert={String(Object.values(profil.vorgaenge_nach_status).reduce((a, b) => a + b, 0))} zweiteZeile="an diesem Standort" />
+        <EckdatenKachel icon={Boxes} label="Anlagen" wert={String(profil.anlagen.length)} zweiteZeile="Betriebsmittel am Standort" />
+        <EckdatenKachel icon={Repeat} label="Status" wert={profil.aktiv ? "Aktiv" : "Inaktiv"} zweiteZeile={profil.aktiv ? "wird bedient" : "keine neuen Vorgänge"} />
       </div>
 
       <div className="card-ap p-4">

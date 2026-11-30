@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { kundenApi } from "../../../api/endpoints";
 import { ApiError } from "../../../api/client";
+import { Karte } from "../../../components/apple/Karte";
 import { ERechnungFelder, zeigeERechnungFelder } from "../../../components/kunde/ERechnungFelder";
 import { SearchableSelect } from "../../../components/SearchableSelect";
 import { FehlerMeldung } from "../../../components/Hinweiskasten";
@@ -83,61 +84,54 @@ export function Stammdaten({
     const adressZeile = [adresse?.strasse, [adresse?.plz, adresse?.ort].filter(Boolean).join(" ")]
       .filter(Boolean)
       .join(", ");
+    const aktion = kannVerwalten ? (
+      <button
+        onClick={() => {
+          setForm({
+            ...leereAdresse(adresse),
+            notiz: notiz ?? "",
+            ustIdnr: ustIdnr ?? "",
+            ust13bBis: ust13bBis ?? "",
+            leitwegId: leitwegId ?? "",
+            eRechnungFormat: (eRechnungFormat ?? "") as ERechnungFormat | "",
+            debitorenkonto: debitorenkonto ?? "",
+            verwaltetVonId: verwaltetVon?.id ?? "",
+          });
+          speichernMutation.reset();
+          setBearbeiten(true);
+        }}
+        className="btn-touch text-sekundaer font-medium text-label hover:underline"
+      >
+        Bearbeiten
+      </button>
+    ) : undefined;
+    const zeilen: [string, ReactNode][] = [
+      ["Adresse", adressZeile || <span className="text-label2">Keine Adresse hinterlegt.</span>],
+      ["Debitorenkonto", debitorenkonto || <span className="text-label2">wird beim ersten Export vergeben</span>],
+      ...(brauchtUstIdnr
+        ? ([
+            ["USt-IdNr.", ustIdnr || <span className="text-label2">nicht hinterlegt</span>],
+            ["§ 13b-Nachweis", <Nachweis13bStatus key="13b" bis={ust13bBis} />],
+          ] as [string, ReactNode][])
+        : []),
+      ...(leitwegId || eRechnungFormat
+        ? ([
+            ["E-Rechnung", `${eRechnungFormat ? E_RECHNUNG_FORMAT_KURZ[eRechnungFormat] : "Format automatisch"}${leitwegId ? ` · Leitweg-ID ${leitwegId}` : ""}`],
+          ] as [string, ReactNode][])
+        : []),
+    ];
     return (
-      <div className="card-ap p-4">
-        <div className="mb-2 flex items-center justify-between">
-          <h2 className="text-fliess font-semibold text-label2">Stammdaten</h2>
-          {kannVerwalten && (
-            <button
-              onClick={() => {
-                setForm({
-                  ...leereAdresse(adresse),
-                  notiz: notiz ?? "",
-                  ustIdnr: ustIdnr ?? "",
-                  ust13bBis: ust13bBis ?? "",
-                  leitwegId: leitwegId ?? "",
-                  eRechnungFormat: (eRechnungFormat ?? "") as ERechnungFormat | "",
-                  debitorenkonto: debitorenkonto ?? "",
-                  verwaltetVonId: verwaltetVon?.id ?? "",
-                });
-                speichernMutation.reset();
-                setBearbeiten(true);
-              }}
-              className="btn-touch text-sekundaer font-medium text-tint "
-            >
-              Bearbeiten
-            </button>
-          )}
-        </div>
-        {adressZeile ? (
-          <p className="text-fliess text-label">{adressZeile}</p>
-        ) : (
-          <p className="text-sekundaer text-label2">Keine Adresse hinterlegt.</p>
-        )}
-        {notiz && <p className="mt-1 text-sekundaer text-label2">{notiz}</p>}
-        <p className="mt-1 text-sekundaer text-label2">
-          Debitorenkonto (DATEV):{" "}
-          {debitorenkonto || <span className="text-label2">wird beim ersten Export vergeben</span>}
-        </p>
-        {brauchtUstIdnr && (
-          <p className="mt-1 text-sekundaer text-label2">
-            USt-IdNr.:{" "}
-            {ustIdnr || <span className="text-label2">nicht hinterlegt</span>}
-          </p>
-        )}
-        {brauchtUstIdnr && (
-          <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sekundaer text-label2">
-            <span>§ 13b-Nachweis USt 1 TG:</span>
-            <Nachweis13bStatus bis={ust13bBis} />
-          </div>
-        )}
-        {(leitwegId || eRechnungFormat) && (
-          <p className="mt-1.5 text-sekundaer text-label2">
-            E-Rechnung: {eRechnungFormat ? E_RECHNUNG_FORMAT_KURZ[eRechnungFormat] : "Format automatisch"}
-            {leitwegId && ` · Leitweg-ID ${leitwegId}`}
-          </p>
-        )}
-      </div>
+      <Karte titel="Stammdaten" aktion={aktion}>
+        <dl className="divide-y-[0.5px] divide-sep text-fliess">
+          {zeilen.map(([label, wert]) => (
+            <div key={label} className="grid grid-cols-[110px_minmax(0,1fr)] gap-3 py-2 first:pt-0 last:pb-0">
+              <dt className="text-label3">{label}</dt>
+              <dd className="text-label">{wert}</dd>
+            </div>
+          ))}
+        </dl>
+        {notiz && <p className="mt-3 border-t-[0.5px] border-sep pt-3 text-sekundaer text-label2">{notiz}</p>}
+      </Karte>
     );
   }
 
