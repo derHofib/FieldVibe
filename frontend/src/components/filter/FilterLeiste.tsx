@@ -393,13 +393,13 @@ function FeldLeiste<T>({
 
   return (
     <div className={`space-y-2 ${className}`}>
-      {!ohneSuche && <SearchField groesse="mobil" value={zustand.suche} onChange={zustand.setSuche} placeholder={suchPlatzhalter} />}
-      <div className="scrollbar-none flex gap-2 overflow-x-auto">
+      {!ohneSuche && <SearchField groesse="feld" value={zustand.suche} onChange={zustand.setSuche} placeholder={suchPlatzhalter} />}
+      <div className="scrollbar-none -mx-3 flex gap-2 overflow-x-auto px-3 py-0.5">
         <button
           type="button"
           onClick={e.starten}
           aria-haspopup="dialog"
-          className="inline-flex h-[34px] shrink-0 items-center gap-1.5 rounded-full bg-tint-solid px-3.5 text-fliess font-semibold text-tint-on"
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-card px-3.5 text-[14.5px] font-semibold text-label shadow-card"
         >
           <Funnel size={16} strokeWidth={2} aria-hidden="true" />
           Filter

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { heuteIso, statusMetaZeile } from "../../utils/format";
-import { Bell, CheckCircle2, Clock, Inbox, MapPin, Map as MapIcon, MessageCircle, Play, Plus, Repeat, ScanLine, Search, Star, UserPlus, Users } from "lucide-react";
+import { Bell, CheckCircle2, Clock, Inbox, MapPin, Map as MapIcon, MessageCircle, Navigation, Play, Plus, Repeat, ScanLine, Search, Star, UserPlus, Users } from "lucide-react";
 import { Suspense, lazy, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -8,7 +8,11 @@ import { ApiError } from "../../api/client";
 import { anlagenApi, kundenApi, storiesApi, vorgaengeApi } from "../../api/endpoints";
 import Blueprint from "../../components/Blueprint";
 import { LaeuftPille } from "../../components/apple/LaeuftPille";
-import { SegmentedControl } from "../../components/apple/SegmentedControl";
+import { FilterChip } from "../../components/apple/FilterChip";
+import { FeldAbschnitt } from "../../components/feld/FeldListe";
+import { FeldSeitenkopf } from "../../components/feld/FeldSeitenkopf";
+import { LaufendeZeitKarte } from "../../components/feld/LaufendeZeitKarte";
+import { RundKnopf } from "../../components/feld/RundKnopf";
 import { StatusPille } from "../../components/apple/StatusPille";
 import { statusDotFarbe, vorgangStatusZuToken } from "../../components/apple/status";
 import { EmptyState } from "../../components/EmptyState";
@@ -18,12 +22,13 @@ import type { FeedMapPunkt } from "../../components/MapboxFeedMap";
 import { SkeletonList } from "../../components/Skeleton";
 import { VorgaengeSortierMenue } from "../../components/VorgaengeSortierMenue";
 import { GRUPPEN_LABEL, STATUS_LABEL, gruppiereNachFaelligkeit } from "../../config/vorgangDarstellung";
-import { ALLE_STATUS, OFFENE_STATUS_FILTER, alteVorlageUmrechnen } from "../../config/vorgaengeFilter";
+import { ALLE_STATUS, OFFENE_STATUS_FILTER, PERSON_ICH, alteVorlageUmrechnen } from "../../config/vorgaengeFilter";
 import { useAuth } from "../../context/AuthContext";
 import { useAlleSeitenLaden, useVorgangsListe } from "../../hooks/useVorgangsListe";
 import { useVorgaengeFilter } from "../../hooks/useVorgaengeFilter";
 import { istModulAktiv } from "../../utils/module";
 import { feedOrtZeile } from "../../utils/vorOrt";
+import type { FilterBedingung } from "../../components/filter/typen";
 import type { FeedCard, StoryItem, VorgangStatus } from "../../types";
 import { FehlerZustand } from "../../components/FehlerZustand";
 import { HauptkontaktZeile } from "./vorOrt/HauptkontaktZeile";
@@ -98,6 +103,27 @@ function tageUeberfaellig(iso: string): number {
 
 const OFFENE_STATUS: VorgangStatus[] = ["neu", "geplant"];
 
+type Schnellfilter = "heute" | "meine" | "ueberfaellig";
+const ALLE_SCHNELL: Schnellfilter[] = ["heute", "meine", "ueberfaellig"];
+
+function schnellfilterBedingung(art: Schnellfilter): FilterBedingung {
+  if (art === "meine") return { feld: "zugewiesen", op: "ist", wert: PERSON_ICH };
+  return { feld: "faellig", op: "relativ", wert: { relativ: art === "heute" ? "heute" : "ueberfaellig" } };
+}
+
+// Erkennt die Chip-Bedingungen auch nach dem Rundlauf über die URL (dort kann
+// aus dem String eine Liste werden).
+function istSchnellfilter(b: FilterBedingung, art: Schnellfilter): boolean {
+  if (art === "meine") return b.feld === "zugewiesen" && JSON.stringify(b.wert).includes(PERSON_ICH);
+  const relativ = (b.wert as { relativ?: string } | undefined)?.relativ;
+  return b.feld === "faellig" && b.op === "relativ" && relativ === (art === "heute" ? "heute" : "ueberfaellig");
+}
+
+function tagesgruss(): string {
+  const h = new Date().getHours();
+  return h < 11 ? "Guten Morgen" : h < 18 ? "Guten Tag" : "Guten Abend";
+}
+
 function FeedCardView({ card }: { card: FeedCard }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -134,133 +160,116 @@ function FeedCardView({ card }: { card: FeedCard }) {
         : "Keine Verbindung — bitte erneut versuchen"
       : null;
 
+  const ueberfaellig = !!faelligkeitIso && faelligkeitIso < heuteIso() && !["abgeschlossen", "abgerechnet", "storniert"].includes(card.status);
+  const ort = feedOrtZeile(card);
+  const routeZiel = card.geo_lat != null && card.geo_lng != null ? `${card.geo_lat},${card.geo_lng}` : ort || null;
+  const hauptaktion = zeigeUebernehmen
+    ? { icon: UserPlus, label: "Übernehmen", los: () => zuweisenMutation.mutate() }
+    : zeigeStarten
+      ? { icon: Play, label: "Starten", los: () => statusMutation.mutate("in_arbeit" as VorgangStatus) }
+      : zeigeFertigMelden
+        ? { icon: CheckCircle2, label: "Fertig melden", los: () => statusMutation.mutate("abgeschlossen" as VorgangStatus) }
+        : zeigeNachfragen
+          ? { icon: Bell, label: "Nachfragen", los: () => navigate(`/vorgaenge/${card.id}#email`) }
+          : null;
+  const fbtn = "inline-flex h-[38px] shrink-0 items-center gap-[7px] rounded-[12px] px-3.5 text-[14.5px] font-semibold";
+
   return (
-    <Blueprint className={card.status === "storniert" ? "opacity-60 grayscale" : ""}>
+    <Blueprint className={`card-feld ${card.status === "storniert" ? "opacity-60 grayscale" : ""}`}>
       <button
         onClick={() => navigate(`/vorgaenge/${card.id}`)}
-        className="btn-touch flex w-full flex-col gap-2 p-3 text-left"
+        className="flex w-full flex-col px-4 pt-3.5 pb-3.5 text-left"
       >
         <div className="flex items-start justify-between gap-2">
-          <div>
-            <div className="text-meta text-label2">{card.vorgangsnummer}</div>
-            <div className="mt-0.5 font-semibold text-label">{card.titel}</div>
-            <div className="text-meta text-label2">{card.kunde_name}</div>
-            {card.anlage_bezeichnung && <div className="text-meta text-label2">{card.anlage_bezeichnung}</div>}
-            {feedOrtZeile(card) && (
-              <div className="flex items-start gap-1 text-sekundaer text-label2">
-                <MapPin size={13} strokeWidth={1.5} className="mt-0.5 shrink-0" aria-hidden="true" />
-                <span>{feedOrtZeile(card)}</span>
-              </div>
-            )}
-            {card.ersteller_name && <div className="text-sekundaer text-label2">von {card.ersteller_name}</div>}
-            {!["abgeschlossen", "abgerechnet", "storniert"].includes(card.status) && (
-              <div className="text-sekundaer text-label2">
-                {card.zugewiesener_name ? `Zugewiesen: ${card.zugewiesener_name}` : "Nicht zugewiesen"}
-              </div>
-            )}
-          </div>
-          <div className="flex flex-none flex-col items-end gap-1">
-            {card.timer_laeuft && (
-              <LaeuftPille />
-            )}
+          <span className="pt-0.5 text-sekundaer font-medium text-label3">
+            {card.vorgangsnummer} · {LEISTUNGSTYP_LABEL[card.leistungstyp] ?? card.leistungstyp}
+          </span>
+          <span className="flex flex-wrap items-center justify-end gap-1.5">
+            {card.timer_laeuft && <LaeuftPille groesse="feld" />}
             {card.dauerauftrag_id && (
-              <span title="Dauerauftrag" className="text-st-arbeit">
-                <Repeat size={14} strokeWidth={1.5} aria-hidden="true" />
+              <span title="Dauerauftrag" className="text-label2">
+                <Repeat size={14} strokeWidth={1.75} aria-hidden="true" />
+                <span className="sr-only">Dauerauftrag</span>
               </span>
             )}
-            <StatusPille status={vorgangStatusZuToken(card.status)} label={STATUS_LABEL[card.status]} />
-            <span className="whitespace-nowrap text-sekundaer text-label2">
-              {LEISTUNGSTYP_LABEL[card.leistungstyp] ?? card.leistungstyp}
-            </span>
-          </div>
-        </div>
-        {card.status === "wartet_kunde" ? (
-          <span className="flex items-center gap-1 text-sekundaer text-label2">
-            <MessageCircle size={13} strokeWidth={1.5} aria-hidden="true" /> Wartet auf Rückmeldung
+            {ueberfaellig && <StatusPille groesse="feld" status="fehlt" label="Überfällig" />}
+            <StatusPille groesse="feld" status={vorgangStatusZuToken(card.status)} label={STATUS_LABEL[card.status]} />
           </span>
-        ) : (
-          faelligkeitIso && (
-            <span className={`flex items-center gap-1 text-sekundaer font-medium ${faelligkeitsFarbe(faelligkeitIso)}`}>
-              {faelligkeitIso < heuteIso() ? (
-                <>
-                  <Clock size={13} strokeWidth={1.5} aria-hidden="true" /> {tageUeberfaellig(faelligkeitIso)}{" "}
-                  {tageUeberfaellig(faelligkeitIso) === 1 ? "Tag" : "Tage"} überfällig
-                </>
-              ) : (
-                <>Fällig: {new Date(faelligkeitIso).toLocaleDateString("de-DE")}</>
-              )}
-            </span>
-          )
+        </div>
+        <span className="mt-1.5 block text-zeile leading-[22px] font-[650] tracking-[-0.015em] text-label">{card.titel}</span>
+        <span className="block text-[14.5px] text-label2">{card.kunde_name}</span>
+        {card.anlage_bezeichnung && <span className="block text-[14.5px] text-label2">{card.anlage_bezeichnung}</span>}
+        {ort && (
+          <span className="mt-1.5 flex items-start gap-1.5 text-[13.5px] text-label3">
+            <MapPin size={15} strokeWidth={1.75} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <span>{ort}</span>
+          </span>
+        )}
+        {ueberfaellig && faelligkeitIso && (
+          <span className="mt-1.5 flex items-center gap-1.5 text-sekundaer font-medium text-st-fehlt">
+            <Clock size={14} strokeWidth={1.75} aria-hidden="true" />
+            {tageUeberfaellig(faelligkeitIso)} {tageUeberfaellig(faelligkeitIso) === 1 ? "Tag" : "Tage"} überfällig
+          </span>
+        )}
+        {!ueberfaellig && card.status === "wartet_kunde" && (
+          <span className="mt-1.5 flex items-center gap-1.5 text-sekundaer text-label2">
+            <MessageCircle size={14} strokeWidth={1.75} aria-hidden="true" /> Wartet auf Rückmeldung
+          </span>
+        )}
+        {!ueberfaellig && card.status !== "wartet_kunde" && faelligkeitIso && (
+          <span className={`mt-1.5 text-sekundaer font-medium ${faelligkeitsFarbe(faelligkeitIso)}`}>
+            Fällig: {new Date(faelligkeitIso).toLocaleDateString("de-DE")}
+          </span>
+        )}
+        {!["abgeschlossen", "abgerechnet", "storniert"].includes(card.status) && (
+          <span className="mt-1 text-sekundaer text-label3">
+            {card.zugewiesener_name ? `Zugewiesen: ${card.zugewiesener_name}` : "Nicht zugewiesen"}
+            {card.ersteller_name ? ` · von ${card.ersteller_name}` : ""}
+          </span>
         )}
         {statusMeta ? (
-          <p className="text-sekundaer text-label2">{statusMeta}</p>
+          <span className="mt-1 text-sekundaer text-label3">{statusMeta}</span>
         ) : (
           card.letztes_event_vorschau &&
           card.letztes_event_vorschau !== "Status geändert" && (
-            <p className="line-clamp-2 rounded-[var(--radius-ap-sm)] bg-fill px-2 py-1.5 text-fliess text-label">
+            <span className="mt-2 line-clamp-2 rounded-[10px] bg-fill px-2.5 py-1.5 text-sekundaer text-label2">
               {card.letztes_event_vorschau}
-            </p>
+            </span>
           )
         )}
         {card.tags.length > 0 && (
-          <div className="flex flex-wrap gap-1">
+          <span className="mt-2 flex flex-wrap gap-1">
             {card.tags.map((tag) => (
-              <span key={tag} className="rounded-[var(--radius-ap-sm)] bg-fill px-2 py-0.5 text-meta text-label">
+              <span key={tag} className="rounded-[6px] bg-fill px-2 py-0.5 text-meta text-label2">
                 #{tag}
               </span>
             ))}
-          </div>
+          </span>
         )}
       </button>
       <HauptkontaktZeile kontakt={card.hauptkontakt_vor_ort} />
-      {(zeigeUebernehmen || zeigeStarten || zeigeFertigMelden || zeigeNachfragen) && (
-        <div className="flex items-center justify-end gap-1.5 border-t-[0.5px] border-sep px-3 py-2">
-          {aktionFehlerText && <span className="mr-auto text-sekundaer text-st-fehlt">{aktionFehlerText}</span>}
-          {zeigeUebernehmen && (
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                zuweisenMutation.mutate();
-              }}
-              disabled={aktionLaeuft}
-              className="btn-ap text-sekundaer"
+      {(hauptaktion || routeZiel) && (
+        <div className="mx-4 flex flex-wrap items-center gap-2 border-t border-sep py-3">
+          {aktionFehlerText && <span role="alert" className="w-full text-sekundaer text-st-fehlt">{aktionFehlerText}</span>}
+          {routeZiel && (
+            <a
+              href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(routeZiel)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`${fbtn} bg-fill text-label`}
             >
-              <UserPlus size={13} strokeWidth={1.5} aria-hidden="true" /> Übernehmen
-            </button>
+              <Navigation size={17} strokeWidth={1.75} aria-hidden="true" /> Route
+            </a>
           )}
-          {zeigeStarten && (
+          <span className="grow" />
+          {hauptaktion && (
             <button
-              onClick={(e) => {
-                e.stopPropagation();
-                statusMutation.mutate("in_arbeit");
-              }}
+              type="button"
+              onClick={hauptaktion.los}
               disabled={aktionLaeuft}
-              className="btn-ap text-sekundaer"
+              className={`${fbtn} bg-tint-solid text-tint-on disabled:opacity-50`}
             >
-              <Play size={13} strokeWidth={1.5} aria-hidden="true" /> Starten
-            </button>
-          )}
-          {zeigeFertigMelden && (
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                statusMutation.mutate("abgeschlossen");
-              }}
-              disabled={aktionLaeuft}
-              className="btn-ap text-sekundaer"
-            >
-              <CheckCircle2 size={13} strokeWidth={1.5} aria-hidden="true" /> Fertig melden
-            </button>
-          )}
-          {zeigeNachfragen && (
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                navigate(`/vorgaenge/${card.id}#email`);
-              }}
-              className="btn-ap text-sekundaer"
-            >
-              <Bell size={13} strokeWidth={1.5} aria-hidden="true" /> Nachfragen
+              <hauptaktion.icon size={17} strokeWidth={1.75} aria-hidden="true" /> {hauptaktion.label}
             </button>
           )}
         </div>
@@ -325,47 +334,36 @@ export function FeedPage() {
     }));
   const ohneKoordinatenAnzahl = cards.length - punkte.length;
 
+
+  const schnellAktiv = (art: Schnellfilter) => zustand.bedingungen.some((b) => istSchnellfilter(b, art));
+  // "Heute" und "Überfällig" sind beides Fälligkeitsfilter und schließen sich aus; null = alle Chips aus.
+  const schnellFilter = (art: Schnellfilter | null) => {
+    const war = art !== null && schnellAktiv(art);
+    const rest = zustand.bedingungen.filter((b) => !(art === null ? ALLE_SCHNELL : art === "meine" ? ["meine" as const] : (["heute", "ueberfaellig"] as const)).some((k) => istSchnellfilter(b, k)));
+    zustand.setBedingungen(art !== null && !war ? [...rest, schnellfilterBedingung(art)] : rest);
+  };
+  const heuteAktiv = schnellAktiv("heute");
+  const datumHeute = new Date().toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
+  const gruss = tagesgruss();
+  const vorname = currentUser?.name?.split(" ")[0];
+
   const keinKundeZugewiesen =
     !!currentUser?.nur_zugewiesene_kunden && kunden !== undefined && kunden.length === 0;
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2">
-        {hatRecht("vorgaenge", "erstellen") ? (
-          <button onClick={() => navigate("/neu")} className="btn-touch btn-ap-primary px-4">
-            <Plus size={16} strokeWidth={2} aria-hidden="true" /> Neuer Vorgang
-          </button>
-        ) : (
-          <span />
-        )}
-        <div className="flex min-w-0 items-center gap-1">
-          {istModulAktiv(currentUser, "highlights") && (
-            <button
-              onClick={() => navigate("/highlights")}
-              aria-label="Highlights ansehen"
-              className="btn-touch flex items-center gap-1 rounded-[13px] bg-fill px-2.5 text-sekundaer font-medium text-st-arbeit"
-            >
-              <Star size={14} strokeWidth={1.5} aria-hidden="true" /> Highlights
-            </button>
-          )}
-          <button
-            onClick={() => navigate("/suche")}
-            aria-label="Suchen"
-            title="Suchen"
-            className="btn-touch btn-ap-toolbar"
-          >
-            <Search size={18} strokeWidth={2} aria-hidden="true" />
-          </button>
-          <button
-            onClick={() => setZeigeScanner(true)}
-            aria-label="QR-Code scannen"
-            title="QR-Code scannen"
-            className="btn-touch btn-ap-toolbar"
-          >
-            <ScanLine size={18} strokeWidth={2} aria-hidden="true" />
-          </button>
-        </div>
-      </div>
+    <div className="space-y-4 px-1">
+      <FeldSeitenkopf
+        ueber={heuteAktiv ? datumHeute : undefined}
+        titel={heuteAktiv ? `${gruss}${vorname ? `, ${vorname}` : ""}` : "Vorgänge"}
+        aktionen={
+          <>
+            <RundKnopf icon={Search} label="Suchen" to="/suche" />
+            {hatRecht("vorgaenge", "erstellen") && <RundKnopf icon={Plus} label="Neuer Vorgang" to="/neu" primaer />}
+          </>
+        }
+      />
+
+      {heuteAktiv && <LaufendeZeitKarte />}
 
       {zeigeScanner && <QrScanner onScan={handleScan} onClose={() => setZeigeScanner(false)} />}
       {scanFehler && (
@@ -374,8 +372,32 @@ export function FeedPage() {
         </p>
       )}
 
+      <div className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 py-1">
+        <FilterChip groesse="feld" label="Heute" aktiv={schnellAktiv("heute")} onClick={() => schnellFilter("heute")} />
+        <FilterChip groesse="feld" label="Meine" aktiv={schnellAktiv("meine")} onClick={() => schnellFilter("meine")} />
+        <FilterChip groesse="feld" label="Überfällig" aktiv={schnellAktiv("ueberfaellig")} onClick={() => schnellFilter("ueberfaellig")} />
+        <FilterChip groesse="feld" label="Alle" aktiv={!ALLE_SCHNELL.some(schnellAktiv) && ansicht === "liste"} onClick={() => { schnellFilter(null); setAnsicht("liste"); }} />
+        <FilterChip groesse="feld" label="Karte" aktiv={ansicht === "karte"} onClick={() => setAnsicht(ansicht === "karte" ? "liste" : "karte")} />
+        {istModulAktiv(currentUser, "highlights") && (
+          <button
+            type="button"
+            onClick={() => navigate("/highlights")}
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-card px-3.5 text-[14.5px] font-medium whitespace-nowrap text-label2 shadow-card"
+          >
+            <Star size={15} strokeWidth={1.75} aria-hidden="true" /> Highlights
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => setZeigeScanner(true)}
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-card px-3.5 text-[14.5px] font-medium whitespace-nowrap text-label2 shadow-card"
+        >
+          <ScanLine size={15} strokeWidth={1.75} aria-hidden="true" /> QR-Code scannen
+        </button>
+      </div>
+
       {storyGroups.length > 0 && (
-        <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1">
+        <div className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
           {storyGroups.map((item) => (
             <StoryChip key={`${item.ziel_typ}-${item.ziel_id}`} item={item} />
           ))}
@@ -388,22 +410,8 @@ export function FeedPage() {
         suchPlatzhalter="Vorgang, Kunde, Anlage…"
         ansichten="vorgaenge"
         alteVorlageUmrechnen={alteVorlageUmrechnen}
+        hinten={<VorgaengeSortierMenue wert={sortierung} onWechsel={setSortierung} />}
       />
-      <div className="flex items-center justify-end gap-1">
-        <div className="flex shrink-0 items-center gap-1">
-          <VorgaengeSortierMenue wert={sortierung} onWechsel={setSortierung} />
-          <SegmentedControl
-            ariaLabel="Ansicht"
-            groesse="mobil"
-            wert={ansicht}
-            optionen={[
-              { wert: "liste", label: "Liste" },
-              { wert: "karte", label: "Karte" },
-            ]}
-            onChange={setAnsicht}
-          />
-        </div>
-      </div>
 
       {nurOffene && (
         <p className="text-sekundaer text-label2">
@@ -476,24 +484,14 @@ export function FeedPage() {
               }
             />
           ) : (
-            <div className="space-y-5">
+            <div>
               {gruppiereNachFaelligkeit(cards).map(({ gruppe, cards: gruppenCards }) => (
-                <div key={gruppe} className="space-y-3">
-                  <div className="flex items-baseline gap-1.5 px-1">
-                    <h2
-                      className={`text-meta font-medium ${
-                        gruppe === "ueberfaellig"
-                          ? "text-st-fehlt"
-                          : gruppe === "heute"
-                            ? "text-st-arbeit"
-                            : "text-label2"
-                      }`}
-                    >
-                      {GRUPPEN_LABEL[gruppe]}
-                    </h2>
-                    <span className="text-sekundaer text-label2">{gruppenCards.length}</span>
-                  </div>
-                  <div className="space-y-3">
+                <div key={gruppe}>
+                  <FeldAbschnitt
+                    titel={GRUPPEN_LABEL[gruppe]}
+                    rechts={`${gruppenCards.length} ${gruppenCards.length === 1 ? "Vorgang" : "Vorgänge"}`}
+                  />
+                  <div className="space-y-2.5">
                     {gruppenCards.map((card) => (
                       <FeedCardView key={card.id} card={card} />
                     ))}

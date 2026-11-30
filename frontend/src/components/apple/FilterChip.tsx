@@ -9,20 +9,32 @@ export function FilterChip({
   status,
   aktiv,
   onClick,
+  groesse = "desktop",
 }: {
   label: string;
   anzahl?: number;
   status?: StatusKey;
   aktiv: boolean;
   onClick: () => void;
+  /** "feld": 36 px, Karte statt Rand, aktiv invertiert (Mockup `.feld .chip`). */
+  groesse?: "desktop" | "feld";
 }) {
+  const feld = groesse === "feld";
   return (
     <button
       type="button"
       aria-pressed={aktiv}
       onClick={onClick}
-      className={`inline-flex h-[30px] items-center gap-1.5 rounded-[var(--radius-ap-pill)] px-[11px] text-sekundaer font-medium whitespace-nowrap ${
-        aktiv ? "bg-tint-solid text-tint-on" : "text-label2 shadow-[inset_0_0_0_1px_var(--sepstrong)] hover:bg-fill"
+      className={`inline-flex items-center gap-1.5 rounded-[var(--radius-ap-pill)] font-medium whitespace-nowrap ${
+        feld ? "h-9 px-3.5 text-[14.5px]" : "h-[30px] px-[11px] text-sekundaer"
+      } ${
+        feld
+          ? aktiv
+            ? "bg-label text-gbg"
+            : "bg-card text-label2 shadow-card"
+          : aktiv
+            ? "bg-tint-solid text-tint-on"
+            : "text-label2 shadow-[inset_0_0_0_1px_var(--sepstrong)] hover:bg-fill"
       }`}
     >
       {status && (

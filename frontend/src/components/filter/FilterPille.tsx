@@ -50,8 +50,8 @@ export const FilterPille = forwardRef<
       role={nurMessen ? undefined : "group"}
       aria-label={nurMessen ? undefined : `Filter: ${gruppe}`}
       aria-hidden={nurMessen || undefined}
-      className={`inline-flex shrink-0 items-center rounded-full bg-fill text-label ${
-        feld ? "h-[34px] text-fliess" : "h-7 text-sekundaer"
+      className={`inline-flex shrink-0 items-center rounded-full text-label ${
+        feld ? "h-9 bg-card text-[14.5px] shadow-card" : "h-7 bg-fill text-sekundaer"
       }`}
       style={bearbeitet ? { boxShadow: RAHMEN_BEARBEITET } : undefined}
     >

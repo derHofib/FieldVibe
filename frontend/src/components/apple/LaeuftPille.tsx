@@ -12,10 +12,20 @@ export function LaeuftPunkt({ className = "" }: { className?: string }) {
   );
 }
 
-export function LaeuftPille({ label = "Läuft", className = "" }: { label?: string; className?: string }) {
+export function LaeuftPille({
+  label = "Läuft",
+  className = "",
+  groesse = "desktop",
+}: {
+  label?: string;
+  className?: string;
+  groesse?: "desktop" | "feld";
+}) {
   return (
     <span
-      className={`inline-flex h-[22px] items-center gap-1.5 rounded-[var(--radius-ap-pill)] bg-live-bg pr-[9px] pl-2 text-meta font-semibold whitespace-nowrap text-live-text ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-[var(--radius-ap-pill)] bg-live-bg pr-[9px] pl-2 font-semibold ${
+        groesse === "feld" ? "h-6 text-[12.5px]" : "h-[22px] text-meta"
+      } whitespace-nowrap text-live-text ${className}`}
     >
       <LaeuftPunkt />
       {label}

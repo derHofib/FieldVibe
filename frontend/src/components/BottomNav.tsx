@@ -15,7 +15,7 @@ interface Tab {
   route: string;
 }
 
-// Abschnitt 5.3: genau 4 feste Tabs, kein wischbarer/individualisierbarer
+// Abschnitt 5.3 / Etappe E: schwebende Leiste mit genau 4 festen Tabs, aktiver Tab als Lime-Pille, kein wischbarer/individualisierbarer
 // Zusatzbereich mehr und kein schwebender Plus-Button (das ist Material
 // Design, nicht HIG -- "+" gehoert stattdessen in die Werkzeugleiste der
 // jeweiligen Liste). Alles, was vorher ueber die frei waehlbare Rotunde
@@ -60,44 +60,62 @@ export function BottomNav() {
   const unreadCount = unread?.length ?? 0;
   const aufFeed = location.pathname === "/feed";
   const heuteAktiv = aufFeed && istHeuteFilter(location.search);
+  // Unterseiten ordnen sich dem Tab zu, unter dem man sie öffnet (Vorgang
+  // unter "Vorgänge", Kunden/Material/Arbeitszeit usw. unter "Mehr"); Seiten
+  // ohne Zuordnung (z. B. /neu, /suche) lassen alle Tabs inaktiv.
+  const pfad = location.pathname;
+  const unter = (...praefixe: string[]) => praefixe.some((p) => pfad === p || pfad.startsWith(`${p}/`));
   const aktivByKey: Record<string, boolean> = {
     heute: heuteAktiv,
-    auftraege: aufFeed && !heuteAktiv,
-    projekte: location.pathname.startsWith("/projekte"),
-    mehr: location.pathname === "/mehr",
+    auftraege: (aufFeed && !heuteAktiv) || unter("/vorgaenge"),
+    projekte: unter("/projekte"),
+    mehr: unter(
+      "/mehr", "/kunden", "/partner", "/material", "/pruefmittel", "/meine-aufgaben", "/statistik", "/postfach",
+      "/benachrichtigungen", "/profil", "/einstellungen", "/anfragen", "/rechnungen", "/dispo", "/formulare",
+    ),
   };
 
   return (
-    <nav
-      className="fixed inset-x-0 bottom-0 z-40 flex items-stretch border-t-[0.5px] border-sepstrong bg-bar backdrop-blur-xl"
-      style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
-    >
-      {TABS.map((tab) => {
-        const isActive = aktivByKey[tab.key];
-        return (
-          <Link
-            key={tab.key}
-            to={tab.route}
-            aria-current={isActive ? "page" : undefined}
-            className={`btn-touch flex flex-1 flex-col items-center justify-center gap-0.5 ${
-              isActive ? "text-tint" : "text-label2"
-            }`}
-            style={{ height: 49 }}
-          >
-            <span className="relative">
-              <tab.icon size={25} strokeWidth={isActive ? 2.2 : 2} aria-hidden="true" />
-              {tab.key === "mehr" && unreadCount > 0 && (
-                <span className="absolute -right-2 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-st-fehlt-dot px-1 text-nav font-bold text-white">
-                  {unreadCount > 9 ? "9+" : unreadCount}
-                </span>
-              )}
-            </span>
-            {/* eigene Textfarbe statt vom Link geerbt: text-tint faellt bei
-             * 10px unter 4.5:1 (axe-core, Phase D), text-tint-text nicht. */}
-            <span className={`text-nav font-medium ${isActive ? "text-tint-text" : ""}`}>{tab.label}</span>
-          </Link>
-        );
-      })}
-    </nav>
+    <>
+      {/* Verlauf, damit Inhalt unter der schwebenden Leiste ausblendet statt hart abzureißen. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-20 h-[120px] bg-gradient-to-t from-gbg from-40% to-transparent"
+      />
+      <nav
+        aria-label="Hauptnavigation"
+        className="fixed inset-x-3 z-40 mx-auto flex h-[66px] max-w-[calc(42rem-1.5rem)] items-center rounded-[24px] bg-[color-mix(in_srgb,var(--card)_88%,transparent)] px-1.5 shadow-float backdrop-blur-xl"
+        style={{ bottom: "calc(14px + env(safe-area-inset-bottom))" }}
+      >
+        {TABS.map((tab) => {
+          const isActive = aktivByKey[tab.key];
+          return (
+            <Link
+              key={tab.key}
+              to={tab.route}
+              aria-current={isActive ? "page" : undefined}
+              className={`flex flex-1 flex-col items-center justify-center gap-[3px] text-[10.5px] font-[550] ${
+                isActive ? "text-label" : "text-label3"
+              }`}
+              style={{ minHeight: 56 }}
+            >
+              <span
+                className={`relative flex h-[30px] w-[52px] items-center justify-center rounded-full ${
+                  isActive ? "bg-acc text-acc-on" : ""
+                }`}
+              >
+                <tab.icon size={22} strokeWidth={1.75} aria-hidden="true" />
+                {tab.key === "mehr" && unreadCount > 0 && (
+                  <span className="absolute top-0 right-0 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-st-fehlt-dot px-1 text-nav font-bold text-white">
+                    {unreadCount > 9 ? "9+" : unreadCount}
+                  </span>
+                )}
+              </span>
+              {tab.label}
+            </Link>
+          );
+        })}
+      </nav>
+    </>
   );
 }

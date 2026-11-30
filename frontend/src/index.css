@@ -79,6 +79,8 @@
   --acc-tx: #466200;
   --acc-soft: #f0f6d3;
   --acc-line: #9cc81c;
+  /* Text/Symbol auf der vollen Akzentfläche (aktiver Tab der Feld-Navigation). */
+  --acc-on: #141610;
 
   /* Diagramme: eine Reihe in Aktionsfarbe, Vergleich in Grau. */
   --chart: #16181a;
@@ -198,6 +200,7 @@
   --color-acc-tx: var(--acc-tx);
   --color-acc-soft: var(--acc-soft);
   --color-acc-line: var(--acc-line);
+  --color-acc-on: var(--acc-on);
   --color-chart: var(--chart);
   --color-chart2: var(--chart2);
 
@@ -378,6 +381,7 @@ body {
   --acc-tx: #d4ff3b;
   --acc-soft: rgba(212, 255, 59, 0.085);
   --acc-line: #d4ff3b;
+  --acc-on: #141610;
 
   --chart: #d4ff3b;
   --chart2: #34383b;
@@ -856,4 +860,67 @@ textarea.field-ap {
 :focus-visible {
   outline: 2px solid var(--tint);
   outline-offset: 2px;
+}
+
+/* ---- Feld-App (Etappe E): Feld-Maße aus dem Mockup (.feld ...). Die Office-
+   Größen bleiben unberührt; Feld-Varianten hängen an Klassen bzw. an
+   `.feld-flaechen` (Wurzel in FeldLayout), nie an den Basisklassen. */
+
+/* Feld-Karten sind runder als die Standardkarte (.feld .card: 18 px). Steht
+   hinter .card-ap, weil beide unlayered sind und die spätere Regel gewinnt. */
+.card-feld {
+  border-radius: 18px;
+}
+.search-ap-feld {
+  background: var(--card);
+  border-color: transparent;
+  border-radius: 14px;
+  box-shadow: var(--shadow-card);
+}
+.search-ap-feld:focus-within {
+  outline: 2px solid var(--tint);
+  outline-offset: 2px;
+}
+
+/* Sheet in der Feld-App (nur mobil): Inhalt auf dem Seitengrund, Formularfelder
+   groß (52 px, 14 px Radius, weiße Fläche ohne Rand wie im Mockup `fNeu`). */
+@media (max-width: 767px) {
+  .sheet-feld .field-ap,
+  .sheet-feld .select-ap,
+  .sheet-feld .search-ap {
+    min-height: 52px;
+    border-radius: 14px;
+    border-color: transparent;
+    box-shadow: var(--shadow-card);
+    font-size: 17px;
+  }
+  .sheet-feld textarea.field-ap {
+    min-height: 96px;
+    padding-top: 0.8rem;
+  }
+  .sheet-feld .field-ap:focus-visible,
+  .sheet-feld .select-ap:focus-visible {
+    border-color: transparent;
+  }
+  .sheet-feld .field-ap[aria-invalid="true"],
+  .sheet-feld .select-ap[aria-invalid="true"] {
+    border-color: var(--st-fehlt-dot);
+  }
+  /* Hauptaktion der Anlegen-Formulare: der letzte gefüllte Knopf im Formular
+     bleibt unten stehen (54 px, 18 px Radius), statt am Ende eines langen
+     Formulars zu verschwinden. Nur direkte Kinder des Formulars bzw. des
+     Inhaltsblocks, damit Knöpfe in Zeilen (z. B. "Abbrechen"/"Anlegen"
+     nebeneinander) unberührt bleiben. */
+  .sheet-feld-inhalt > form > .btn-ap-primary:last-child:not(:first-child),
+  .sheet-feld-inhalt > div > .btn-ap-primary:last-child:not(:first-child),
+  .sheet-feld-inhalt > form > div > .btn-ap-primary:last-child:not(:first-child) {
+    position: sticky;
+    bottom: 0;
+    width: 100%;
+    min-height: 54px;
+    border-radius: 18px;
+    font-size: 16.5px;
+    font-weight: 650;
+    box-shadow: var(--float);
+  }
 }
