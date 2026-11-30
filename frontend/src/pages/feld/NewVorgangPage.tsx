@@ -22,6 +22,7 @@ import { queueVorgang } from "../../offline/outbox";
 import type { Anlage, KundeTyp, Leistungstyp, VorgangAbrechnungsart } from "../../types";
 import { useAuth } from "../../context/AuthContext";
 import { Select } from "../../components/apple/Select";
+import { istOfficeHost } from "../../office/hostname";
 
 const KUNDE_TYPEN: { value: KundeTyp; label: string }[] = [
   { value: "privat", label: "Privat" },
@@ -306,7 +307,7 @@ export function NewVorgangPage() {
           disabled={createMutation.isPending}
           className="text-zeile font-semibold text-tint disabled:opacity-40"
         >
-          Anlegen
+          {istOfficeHost() ? "Vorgang anlegen" : "Anlegen"}
         </button>
       }
     >
@@ -672,9 +673,11 @@ export function NewVorgangPage() {
             Button bleibt als zweite, gut sichtbare Erreichbarkeit am Ende
             des langen Formulars -- sonst müsste nach dem Ausfüllen wieder
             ganz nach oben gescrollt werden. */}
-        <button type="submit" disabled={createMutation.isPending} className="btn-ap-primary w-full">
-          Vorgang anlegen
-        </button>
+        {!istOfficeHost() && (
+          <button type="submit" disabled={createMutation.isPending} className="btn-ap-primary w-full">
+            Vorgang anlegen
+          </button>
+        )}
       </form>
     </Sheet>
   );

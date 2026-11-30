@@ -1,6 +1,9 @@
 import type { ReactNode } from "react";
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
+import { X } from "lucide-react";
+
+import { istOfficeHost } from "../../office/hostname";
 
 /** Sheet (Abschnitt 4.1/5.3): auf Mobil ein iOS-Sheet von unten mit Griff,
  * auf Desktop/Tablet (>=768px) derselbe Inhalt als zentrierter Dialog
@@ -37,6 +40,42 @@ export function Sheet({
   }, [offen, onClose]);
 
   if (!offen) return null;
+
+  // Office: derselbe Inhalt als schwebendes Seitenpanel mit Scrim (Zielbild office-anlegen-panel);
+  // die Leistenaktionen wandern in die Fußleiste, damit Hauptaktion und Abbrechen unten rechts liegen.
+  if (istOfficeHost()) {
+    const hatFuss = !!(links || rechts);
+    return createPortal(
+      <div className="panel-scrim fixed inset-0 z-50 flex justify-end" onClick={onClose}>
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={titel}
+          onClick={(e) => e.stopPropagation()}
+          className="ap-sheet-surface office-flaechen m-2.5 flex h-[calc(100%-1.25rem)] w-[460px] max-w-[calc(100%-1.25rem)] flex-col rounded-[var(--radius-ap-blatt)] bg-gbg shadow-float"
+        >
+          <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-3">
+            <h2 className="ap-heading min-w-0 truncate text-[18px] font-semibold text-label">{titel}</h2>
+            <button type="button" onClick={onClose} aria-label="Schließen" className="btn-ap-toolbar shrink-0">
+              <X size={16} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          </div>
+          <div className="flex-1 overflow-y-auto">{children}</div>
+          {hatFuss && (
+            <div className="flex items-center justify-end gap-2 border-t border-sep px-5 py-3.5">
+              <div className="[&_button]:inline-flex [&_button]:h-8 [&_button]:items-center [&_button]:rounded-[var(--radius-ap-sm)] [&_button]:px-3.5 [&_button]:text-sekundaer [&_button]:font-medium [&_button]:text-label [&_button]:shadow-[inset_0_0_0_1px_var(--sepstrong)]">
+                {links}
+              </div>
+              <div className="[&_button]:inline-flex [&_button]:h-8 [&_button]:items-center [&_button]:rounded-[var(--radius-ap-sm)] [&_button]:bg-tint-solid [&_button]:px-3.5 [&_button]:text-sekundaer [&_button]:font-medium [&_button]:text-tint-on">
+                {rechts}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>,
+      document.body,
+    );
+  }
 
   return createPortal(
     <div

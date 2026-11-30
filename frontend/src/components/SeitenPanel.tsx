@@ -3,7 +3,7 @@
 // Modal haben (z.B. verschachtelte Unterlisten) oder bei denen der Kontext
 // der dahinterliegenden Seite sichtbar bleiben soll. Ersetzt in diesen
 // Faellen das aeltere "fixed inset-0 flex items-center justify-center"-
-// Modal-Rezept. Haarlinie statt Schatten-Karte, eckig statt rounded-xl --
+// Modal-Rezept. Schwebendes Blatt mit Scrim (Zielbild office-anlegen-panel),
 // siehe fieldvibe-design-Skill.
 import { X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
@@ -36,7 +36,7 @@ export function SeitenPanel({ onClose, title, children, breit = false, versatzRe
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex justify-end bg-slate-900/35 transition-opacity duration-200 ${
+      className={`panel-scrim fixed inset-0 z-50 flex justify-end transition-opacity duration-200 ${
         eingeblendet ? "opacity-100" : "opacity-0"
       }`}
       onClick={onClose}
@@ -44,17 +44,18 @@ export function SeitenPanel({ onClose, title, children, breit = false, versatzRe
       <div
         onClick={(e) => e.stopPropagation()}
         style={{ marginRight: versatzRechtsPx }}
-        className={`flex h-full w-full ${breit ? "max-w-2xl" : "max-w-md"} flex-col border-l border-sep bg-card shadow-2xl transition-[transform,margin] duration-200 ease-out ${
+        className={`ap-sheet-surface office-flaechen m-2.5 flex h-[calc(100%-1.25rem)] w-full ${breit ? "max-w-2xl" : "max-w-[460px]"} flex-col rounded-[var(--radius-ap-blatt)] bg-gbg shadow-float transition-[transform,margin] duration-200 ease-out ${
           eingeblendet ? "translate-x-0" : "translate-x-full"
         }`}
       >
-        <div className="flex items-center justify-between gap-3 border-b border-sep px-5 py-4">
-          <h2 className="min-w-0 truncate text-zeile font-bold text-label">{title}</h2>
+        <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-3">
+          <h2 className="ap-heading min-w-0 truncate text-[18px] font-semibold text-label">{title}</h2>
           <button
             onClick={onClose}
+            aria-label="Schließen"
             className="btn-touch btn-ap-toolbar shrink-0"
           >
-            <X size={16} strokeWidth={1.5} />
+            <X size={16} strokeWidth={1.75} aria-hidden="true" />
           </button>
         </div>
         <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>

@@ -472,7 +472,8 @@ body {
   background: var(--glas);
 }
 /* Scrim als Klasse statt Inline-var(), damit Tailwind --scrim sicher ausgibt. */
-.suche-scrim {
+.suche-scrim,
+.panel-scrim {
   background: var(--scrim);
 }
 @media (prefers-reduced-motion: no-preference) {

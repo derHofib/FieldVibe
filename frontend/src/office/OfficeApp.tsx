@@ -25,7 +25,6 @@ import { LeistungsverzeichnisDetailPage } from "../pages/feld/Leistungsverzeichn
 import { LeistungsverzeichnisPage } from "../pages/feld/LeistungsverzeichnisPage";
 import { MeineAufgabeSeite } from "./aufgaben/MeineAufgabeSeite";
 import { MeineAufgabenOffice } from "./aufgaben/MeineAufgabenOffice";
-import { NewVorgangPage } from "../pages/feld/NewVorgangPage";
 import { PapierkorbPage } from "../pages/feld/PapierkorbPage";
 import { KiVerbindenPage } from "../pages/KiVerbindenPage";
 import { ProfilePage } from "../pages/feld/ProfilePage";
@@ -65,6 +64,7 @@ import { OfficeAnfragenPage } from "./anfragen/OfficeAnfragenPage";
 import { OfficeRechnungseingangPage } from "./rechnungseingang/OfficeRechnungseingangPage";
 import { OfficeTelefonatePage } from "./telefonate/OfficeTelefonatePage";
 import { OfficeVorgaengePage } from "./vorgaenge/OfficeVorgaengePage";
+import { NeuerVorgangPanel } from "./vorgaenge/NeuerVorgangPanel";
 import { NotificationsPage } from "../pages/feld/NotificationsPage";
 import { NichtGefunden } from "../components/NichtGefunden";
 
@@ -238,7 +238,7 @@ export function OfficeApp() {
           <Route path="/vorgaenge/:id/verlauf" element={<VorgangDetailPage ansicht="verlauf" />} />
           <Route path="/vorgaenge/:id/positionen" element={<VorgangDetailPage ansicht="positionen" />} />
           <Route path="/ki-verbinden" element={<KiVerbindenPage layout="office" />} />
-          <Route path="/neu" element={<NewVorgangPage />} />
+          <Route path="/neu" element={<NeuerVorgangPanel />} />
           <Route path="/suche" element={<SucheDeepLink startseite={startseite} />} />
           <Route path="/anlagen/:id" element={<AnlageProfilePage />} />
           <Route path="/standorte/:id" element={<StandortDetailPage />} />
