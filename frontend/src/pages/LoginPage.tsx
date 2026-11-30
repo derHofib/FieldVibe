@@ -3,8 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 
 import { useAuth } from "../context/AuthContext";
 import { ApiError } from "../api/client";
-import Blueprint from "../components/Blueprint";
-import { Logo } from "../components/brand/Logo";
+import { AuthLayout } from "../components/AuthLayout";
 import { RechtlicheLinks } from "../components/RechtlicheLinks";
 import { holeLoginZiel } from "../utils/loginZiel";
 
@@ -53,16 +52,13 @@ export function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-card p-4">
-      <form onSubmit={handleSubmit} className="w-full max-w-sm">
-        <div className="mb-6 flex justify-center">
-          <Logo variante="wortmarke" hoehe={32} />
-        </div>
-
-        <Blueprint className="bg-card p-8">
-          <h1 className="mb-6 text-center font-heading text-zeile font-semibold tracking-[0.14em] text-label2">
-            Anmeldung
+    <AuthLayout fuss={<RechtlicheLinks className="mt-8" />}>
+      <form onSubmit={handleSubmit}>
+        <div>
+          <h1 className="mb-1.5 text-titel-mobil font-semibold tracking-[-0.02em] text-label">
+            Anmelden
           </h1>
+          <p className="mb-6 text-fliess text-label2">Willkommen zurück.</p>
 
           {error && (
             <div className="mb-4 border rounded-[var(--radius-ap-md)] border-st-fehlt px-3 py-2 text-fliess text-st-fehlt ">
@@ -141,9 +137,8 @@ export function LoginPage() {
           <Link to="/passwort-vergessen" className="mt-4 block text-center text-sekundaer text-label2 hover:text-label">
             Passwort vergessen?
           </Link>
-        </Blueprint>
-        <RechtlicheLinks className="mt-6" />
+        </div>
       </form>
-    </div>
+    </AuthLayout>
   );
 }

@@ -80,6 +80,16 @@
   --acc-soft: #f0f6d3;
   --acc-line: #9cc81c;
 
+  /* Markenfläche der Anmeldeseiten: in beiden Modi dunkel (Konzept 7). */
+  --marke: #16181a;
+  --marke-text: #f1f2ef;
+  --marke-text2: #a6abaf;
+  --marke-lime: #d4ff3b;
+  --color-marke: var(--marke);
+  --color-marke-text: var(--marke-text);
+  --color-marke-text2: var(--marke-text2);
+  --color-marke-lime: var(--marke-lime);
+
   /* Diagramme: eine Reihe in Aktionsfarbe, Vergleich in Grau. */
   --chart: #16181a;
   --chart2: #d8d8d2;
