@@ -31,7 +31,7 @@ export function AnlagenPinNode({ id, data, selected }: NodeProps<BoardNode>) {
     <div className="relative">
       <button
         onClick={() => setZeigePopover((v) => !v)}
-        className={`flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-linear-to-r from-cyan-500 to-blue-600 text-xs font-extrabold text-white shadow-lg ${
+        className={`flex h-7 w-7 items-center justify-center rounded-full border-2 border-card bg-tint-solid text-xs font-extrabold text-tint-on shadow-float ${
           selected ? "ring-2 ring-tint ring-offset-2" : ""
         }`}
       >
