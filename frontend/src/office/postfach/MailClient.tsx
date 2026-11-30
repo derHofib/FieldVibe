@@ -304,7 +304,7 @@ export function MailClient({ account, accounts, onKontoWechsel }: Props) {
           {gruppen.standard.map(({ rolle, ordner: o }) => ordnerZeile(o, ROLLEN_LABEL[rolle], ROLLEN_ICON[rolle]))}
           {gruppen.eigene.length > 0 && (
             <>
-              <p className="hidden px-2.5 pt-4 pb-1 text-meta font-semibold tracking-wide text-label2 uppercase xl:block">
+              <p className="hidden px-2.5 pt-4 pb-1 text-meta font-semibold text-label2 xl:block">
                 Ordner
               </p>
               <div className="max-xl:mt-3 max-xl:space-y-0.5">
@@ -361,7 +361,7 @@ export function MailClient({ account, accounts, onKontoWechsel }: Props) {
               text={suche ? `Keine Treffer für „${suche}“.` : "Keine Nachrichten."}
               action={
                 suche && (
-                  <button onClick={() => setSuche("")} className="btn-touch text-sekundaer font-medium text-tint ">
+                  <button onClick={() => setSuche("")} className="btn-touch text-sekundaer font-medium text-tint">
                     Suche zurücksetzen
                   </button>
                 )

@@ -75,7 +75,7 @@ export function KatalogPanel({
 
       {gruppen.map((gruppe) => (
         <section key={gruppe.schluessel} aria-label={gruppe.label} className="pb-3">
-          <h3 className="px-4 pt-1 pb-1.5 text-meta font-semibold tracking-wide text-label2 uppercase">{gruppe.label}</h3>
+          <h3 className="px-4 pt-1 pb-1.5 text-meta font-semibold text-label2">{gruppe.label}</h3>
           <ul className="mx-3 divide-y-[0.5px] divide-sep rounded-[var(--radius-ap-md)] bg-cell">
             {gruppe.eintraege.map((def) => (
               <li key={def.schluessel} className="flex items-center gap-3 px-3 py-2.5">

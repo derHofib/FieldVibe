@@ -8,9 +8,9 @@ function initialenAus(name: string): string {
     .toUpperCase();
 }
 
-/** Monogramm-Avatar (Abschnitt 4.2): fester Verlauf (einzige erlaubte
- * Farbflaeche neben Symbol-Kacheln), weiße Initialen. `ueberlappend` fuer
- * gestapelte Team-Avatare (-5px Versatz + Ring in --win/--cell). */
+/** Monogramm-Avatar wie .av im Mockup: neutral (Fläche --fill2, Initialen
+ * --label2), kein Verlauf. `ueberlappend` fuer gestapelte Team-Avatare
+ * (-5px Versatz + Ring in --win/--cell). */
 export function Monogramm({
   name,
   groesse = 22,
@@ -27,7 +27,7 @@ export function Monogramm({
   return (
     <span
       title={name}
-      className={`inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-white ${
+      className={`inline-flex shrink-0 items-center justify-center rounded-full bg-fill2 font-[650] text-label2 ${
         ueberlappend ? `ring-[1.5px] ${ringKlasse}` : ""
       }`}
       style={{
@@ -35,7 +35,6 @@ export function Monogramm({
         height: groesse,
         fontSize: Math.round(groesse * 0.41),
         marginLeft: ueberlappend ? -5 : undefined,
-        backgroundImage: "linear-gradient(180deg, var(--mono-grad-1), var(--mono-grad-2))",
       }}
     >
       {initialenAus(name)}

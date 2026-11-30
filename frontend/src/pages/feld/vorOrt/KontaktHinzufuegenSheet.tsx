@@ -68,7 +68,7 @@ export function KontaktHinzufuegenSheet({
         ) : (
           gruppen.map((g) => (
             <section key={g.titel ?? "rest"} aria-label={g.titel ?? "Kontakte"}>
-              {g.titel && <h3 className="mb-1 px-1 text-meta font-semibold tracking-wide text-label2 uppercase">{g.titel}</h3>}
+              {g.titel && <h3 className="mb-1 px-1 text-meta font-semibold text-label2">{g.titel}</h3>}
               <GroupedList>
                 {g.kontakte.map((k, i) => (
                   <GroupedListRow key={k.id} onClick={() => waehlen(k.id)} last={i === g.kontakte.length - 1}>

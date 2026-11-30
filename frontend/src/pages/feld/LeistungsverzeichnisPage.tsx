@@ -109,7 +109,7 @@ function LvFormular({ onClose }: { onClose: () => void }) {
           />
         </div>
         <KundenZuweisung kundenIds={kundenIds} onChange={setKundenIds} />
-        {error && <p className="text-fliess text-st-fehlt ">{error}</p>}
+        {error && <p className="text-fliess text-st-fehlt">{error}</p>}
         <button
           onClick={() => erstellen.mutate()}
           disabled={!name.trim() || erstellen.isPending}
@@ -199,7 +199,7 @@ function LvZeile({ lv, kannVerwalten }: { lv: Leistungsverzeichnis; kannVerwalte
   const duplizieren = useLvDuplizieren(lv);
 
   return (
-    <div className="card-interactive flex items-center gap-2 rounded-lg bg-card p-3 shadow-xs dark:shadow-none dark:ring-1 ">
+    <div className="card-interactive flex items-center gap-2 rounded-lg bg-card p-3 shadow-xs dark:shadow-none dark:ring-1">
       <button onClick={() => navigate(`/leistungsverzeichnis/${lv.id}`)} className="min-w-0 flex-1 text-left">
         <p className="truncate text-fliess font-semibold text-label">{lv.name}</p>
         <p className="truncate text-sekundaer text-label2">
@@ -284,7 +284,7 @@ function StandardKalkulation({ layout }: { layout: "kompakt" | "dicht" }) {
         </span>
       </button>
       {offen && (
-        <div className="space-y-3 border-t border-sep px-3 py-3 ">
+        <div className="space-y-3 border-t border-sep px-3 py-3">
           <p className="text-sekundaer text-label2">
             Vorbelegung für neu angelegte Positionen im Modus "Berechnet". Gilt nicht rückwirkend für bereits
             angelegte Positionen.
@@ -449,12 +449,12 @@ export function LeistungsverzeichnisPage({ layout = "kompakt" }: { layout?: "kom
                 ).map(([key, k]) => (
                   <th
                     key={k}
-                    className={`px-3 py-2 text-left text-meta font-medium tracking-wide uppercase ${wirkt(key) ? "text-tint-text" : "text-label2"}`}
+                    className={`px-3 py-2 text-left text-meta font-medium ${wirkt(key) ? "text-tint-text" : "text-label2"}`}
                   >
                     {k}
                   </th>
                 ))}
-                <th className="px-3 py-2 text-right text-meta font-medium tracking-wide text-label2 uppercase">
+                <th className="px-3 py-2 text-right text-meta font-medium text-label2">
                   Aktionen
                 </th>
               </tr>

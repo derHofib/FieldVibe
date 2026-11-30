@@ -18,7 +18,7 @@ export function Abschnitt({
   return (
     <section aria-label={titel} className={`card-ap p-4 ${className}`}>
       <div className="mb-2 flex min-h-6 items-center justify-between gap-2">
-        <h2 className="text-sekundaer font-semibold tracking-wide text-label2 uppercase">{titel}</h2>
+        <h2 className="text-sekundaer font-semibold text-label2">{titel}</h2>
         {aktion}
       </div>
       {children}

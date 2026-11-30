@@ -23,7 +23,7 @@ import { useGlobaleSuche } from "../../components/suche/useGlobaleSuche";
 import { merkeZuletzt, useZuletztGeoeffnet } from "../../components/suche/zuletztGeoeffnet";
 import { useAuth } from "../../context/AuthContext";
 
-const GRUPPENKOPF = "flex items-center justify-between px-5 pt-4 pb-1.5 text-meta font-semibold tracking-wide text-label2 uppercase";
+const GRUPPENKOPF = "flex items-center justify-between px-5 pt-4 pb-1.5 text-meta font-semibold text-label2 ";
 
 /** Mobile Vollbild-Suche (Feld-App): dieselbe Logik wie das Office-Fenster, ohne Glas -- die Tastatur nimmt die halbe Höhe. */
 export function SearchPage() {

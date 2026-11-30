@@ -178,7 +178,7 @@ function PostenTabelle({
                   </td>
                   <td className="px-3.5 py-2.5 text-right">
                     {e.tage_ueberfaellig > 0 ? (
-                      <span className="rounded-full bg-st-fehlt-bg px-2 py-0.5 text-meta font-semibold text-st-fehlt ">
+                      <span className="rounded-full bg-st-fehlt-bg px-2 py-0.5 text-meta font-semibold text-st-fehlt">
                         {e.tage_ueberfaellig} Tage
                       </span>
                     ) : (
@@ -198,7 +198,7 @@ function PostenTabelle({
 function Th({ children, rechts = false }: { children: React.ReactNode; rechts?: boolean }) {
   return (
     <th
-      className={`border-b border-sep px-3.5 py-2 text-meta font-bold tracking-wide text-label2 uppercase 0 ${
+      className={`border-b border-sep px-3.5 py-2 text-meta font-bold text-label2 0 ${
         rechts ? "text-right" : "text-left"
       }`}
     >

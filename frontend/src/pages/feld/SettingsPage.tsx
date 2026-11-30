@@ -62,7 +62,7 @@ export function SettingsPage() {
       </div>
 
       <section className="space-y-2">
-        <h2 className="px-1 text-meta font-semibold uppercase tracking-wide text-label2">
+        <h2 className="px-1 text-meta font-semibold text-label2">
           Team
         </h2>
         {/* Custom-Rollen duerfen die Seite oeffnen, das Backend sperrt aber /api/users und
@@ -107,7 +107,7 @@ export function SettingsPage() {
 
       {zeigeBetrieb && (
         <section className="space-y-2">
-          <h2 className="px-1 text-meta font-semibold uppercase tracking-wide text-label2">
+          <h2 className="px-1 text-meta font-semibold text-label2">
             Betrieb
           </h2>
           {hatRecht("kunden", "sehen") && (
@@ -142,7 +142,7 @@ export function SettingsPage() {
 
       {istAdminRolle(currentUser) && (
         <section className="space-y-2">
-          <h2 className="px-1 text-meta font-semibold uppercase tracking-wide text-label2">
+          <h2 className="px-1 text-meta font-semibold text-label2">
             Unternehmen
           </h2>
           {istAdminRolle(currentUser) && (

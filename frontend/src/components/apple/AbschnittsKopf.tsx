@@ -15,7 +15,7 @@ export function AbschnittskopfA({ titel, anzahl }: { titel: string; anzahl?: num
  * einer Gruppierten Liste, z. B. "HERKUNFT"/"PROJEKT"/"OPTIONEN". */
 export function AbschnittskopfB({ titel }: { titel: string }) {
   return (
-    <p className="px-8 pt-[22px] pb-[7px] text-sekundaer font-semibold tracking-wide text-label2 uppercase">{titel}</p>
+    <p className="px-8 pt-[22px] pb-[7px] text-sekundaer font-semibold text-label2">{titel}</p>
   );
 }
 

@@ -95,12 +95,12 @@ export function SortierbareTabelle<T>({
                   aria-sort={
                     aktiv ? (sortierung?.absteigend ? "descending" : "ascending") : undefined
                   }
-                  className={`whitespace-nowrap px-3 py-2 text-meta font-medium tracking-wide uppercase ${spalte.align === "rechts" ? "text-right" : "text-left"} ${gefiltert ? "text-tint-text" : ""}`}
+                  className={`whitespace-nowrap px-3 py-2 text-meta font-medium ${spalte.align === "rechts" ? "text-right" : "text-left"} ${gefiltert ? "text-tint-text" : ""}`}
                 >
                   {spalte.sortWert ? (
                     <button
                       onClick={() => umschalten(spalte.key)}
-                      className={`inline-flex items-center gap-1 rounded-sm tracking-wide uppercase hover:text-label ${
+                      className={`inline-flex items-center gap-1 rounded-sm hover:text-label ${
                         aktiv && !gefiltert ? "text-label" : ""
                       }`}
                     >

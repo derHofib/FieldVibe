@@ -107,7 +107,7 @@ export function VorgaengeRaster({ vorgaenge }: { vorgaenge: FeedCard[] }) {
         let laufindex = -1;
         return gruppen.map(({ gruppe, cards }) => (
           <div key={gruppe} className="mb-4 last:mb-0">
-            <p className="mb-1.5 flex items-center gap-1.5 text-meta font-bold tracking-wide text-label3 uppercase">
+            <p className="mb-1.5 flex items-center gap-1.5 text-meta font-bold text-label3">
               {GRUPPEN_LABEL[gruppe]}
               <span className="font-medium normal-case text-label2">{cards.length}</span>
             </p>

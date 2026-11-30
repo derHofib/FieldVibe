@@ -41,7 +41,7 @@ export function PartnerAbschnitt({
       {kannPartnerVerwalten && (
         <div className="card-ap p-4">
           <div className="mb-2 flex min-h-6 items-center justify-between">
-            <h2 className="text-sekundaer font-semibold tracking-wide text-label2 uppercase">Nachunternehmer</h2>
+            <h2 className="text-sekundaer font-semibold text-label2">Nachunternehmer</h2>
             {!vorgang.partner_id && (
               <button
                 onClick={() => setShowPartnerForm((v) => !v)}

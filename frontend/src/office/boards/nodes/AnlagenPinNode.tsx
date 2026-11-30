@@ -41,7 +41,7 @@ export function AnlagenPinNode({ id, data, selected }: NodeProps<BoardNode>) {
         <div className="nodrag absolute top-9 left-1/2 z-10 w-60 -translate-x-1/2 rounded-xl border border-sep bg-card p-3 shadow-xl">
           {anlage ? (
             <>
-              <p className="text-[10px] font-bold tracking-wide text-label2 uppercase">Anlage</p>
+              <p className="text-[10px] font-bold text-label2">Anlage</p>
               <p className="mt-0.5 text-sm font-bold text-label">{anlage.bezeichnung}</p>
               <div className="mt-2 flex items-center gap-3">
                 <button

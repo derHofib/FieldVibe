@@ -2,24 +2,29 @@
 
 @custom-variant dark (&:is(.dark *));
 
-@theme {
-  /* Systemschrift (Apple HIG) statt der vorherigen "Industry"-Schriften
-     Barlow/Barlow Condensed -- siehe docs/ui-redesign/AUDIT.md. Kein
-     Google-Fonts-Link mehr noetig (index.html). */
+@theme static {
+  /* Systemschrift (Konzept "Graphit & Lime": Schrift bleibt wie bisher). Kein
+     Google-Fonts-Link noetig (index.html). */
   --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Helvetica Neue', sans-serif;
 
   /* Typografie-Skala: benannte Stufen statt freier Pixelwerte, Klassen
-     text-nav/-meta/-sekundaer/-fliess/-zeile/-titel-mobil/-titel-desktop.
-     Eingabefelder bleiben unabhaengig davon bei mindestens 16px (Regel
-     "font-size: 16px" weiter unten, iOS-Zoom bei Fokus). */
+     text-nav/-meta/-sekundaer/-fliess/-karte/-zeile/-titel-mobil/-titel-desktop.
+     Die Werte hier gelten fuer Feld-App/Portal/Login (Touch, Bilder `feld-*`);
+     die Office-Ansicht ueberschreibt einzelne Stufen am Wrapper
+     `.office-flaechen` (siehe unten), damit Seiten, die Feld und Office
+     gemeinsam nutzen, in jedem Kontext zu ihren Zielbildern passen.
+     Eingabefelder bleiben unabhaengig davon auf Touch-Geraeten bei mindestens
+     16px (Regel "font-size: 16px" weiter unten, iOS-Zoom bei Fokus). */
   --text-nav: 10px;
   --text-nav--line-height: 1.2;
-  --text-meta: 11px;
-  --text-meta--line-height: 1.4545;
+  --text-meta: 12px;
+  --text-meta--line-height: 1.4167;
   --text-sekundaer: 13px;
   --text-sekundaer--line-height: 1.4;
   --text-fliess: 15px;
   --text-fliess--line-height: 1.4667;
+  --text-karte: 14.5px;
+  --text-karte--line-height: 1.3793;
   --text-zeile: 17px;
   --text-zeile--line-height: 1.3;
   --text-titel-mobil: 22px;
@@ -27,153 +32,142 @@
   --text-titel-desktop: 28px;
   --text-titel-desktop--line-height: 1.2143;
 
-  /* ---- Apple-Design-Token -------------------------------------------
-     Kanonische Variablennamen 1:1 aus der Spezifikation (docs/ui-redesign,
-     Abschnitt 3), bewusst OHNE "--color-"-Praefix, damit backdrop-filter/
+  /* ---- Design-Token "Graphit & Lime" ---------------------------------
+     Variablennamen stammen noch aus der Apple-Phase und bleiben (hunderte
+     Verwendungen), nur die Werte folgen quelle/style.css des Konzepts
+     (docs/DESIGN.md). Bewusst OHNE "--color-"-Praefix, damit backdrop-filter/
      box-shadow/gradient-Deklarationen sie direkt per var(--tint) lesen
-     koennen. Zusaetzlich als --color-*-Alias registriert, damit Tailwind
-     v4 automatisch Utilities erzeugt (bg-cell, text-label2, border-sep,
-     bg-st-arbeit, ...). Werte hier = Hell-Modus (Standard); .dark
-     ueberschreibt dieselben Custom Properties weiter unten. */
-  --gbg: #f2f2f7;
+     koennen; zusaetzlich als --color-*-Alias registriert, damit Tailwind v4
+     Utilities erzeugt (bg-cell, text-label2, border-sep, bg-st-arbeit, ...).
+     Werte hier = Hell-Modus (Standard); .dark ueberschreibt weiter unten. */
+  --gbg: #f0f0ec;
   --cell: #ffffff;
   --win: #ffffff;
   --card: #ffffff;
-  --insp: #f7f7f9;
-  /* Heller als der graue Office-Inhalt (--gbg), sonst verschmelzen Seitenleiste
-     und Inhalt im Hell-Modus (beide ~#f2f2f7). Hellerer Grund hebt zugleich
-     den Kontrast von text-label2 in der Seitenleiste. */
-  --side: rgba(250, 250, 252, 0.94);
-  --bar: rgba(249, 249, 251, 0.9);
+  --panel: #fafaf8;
+  --insp: var(--panel);
+  --side: var(--panel);
+  --bar: rgba(250, 250, 248, 0.9);
   --menu: rgba(255, 255, 255, 0.96);
-  --fill: rgba(118, 118, 128, 0.12);
-  --fill2: rgba(118, 118, 128, 0.2);
+  --fill: #f1f1ed;
+  --fill2: #e6e6e1;
   --thumb: #ffffff;
-  --label: #000000;
-  --label2: #6c6c70;
-  --label3: #aeaeb2;
-  --sep: rgba(60, 60, 67, 0.16);
-  --sepstrong: rgba(60, 60, 67, 0.29);
-  --tint: #0071e3;
-  --tintbg: rgba(0, 113, 227, 0.12);
-  /* --tint-text/-solid (Phase D, axe-core-Befund): --tint selbst bleibt fuer
-     Icons/Ränder/Indikatoren unveraendert (die brauchen nur 3:1, WCAG
-     1.4.11). Fuer echten Text auf --bar (#f8f8fb, z. B. aktives BottomNav-
-     Label) reicht --tint knapp NICHT (4.43 statt 4.5) -- --tint-text
-     deshalb leicht abgedunkelt. --tint-solid (weisser Text auf Tint-
-     Flaeche) ist im Hell-Modus dagegen unveraendert ausreichend (4.69),
-     im Dunkel-Modus nicht (siehe .dark unten, dort in die jeweils
-     GEGENSAETZLICHE Richtung verschoben -- heller fuer Text, dunkler fuer
-     Flaeche). */
-  --tint-text: #0068cc;
+  --label: #16181a;
+  --label2: #585d62;
+  /* Mockup nutzt #7c8186 (3,4:1 auf --gbg); abgedunkelt, weil label3 auch als
+     Text (Meta, Platzhalter) dient und dort 4,5:1 auf Karte, Blatt, Grund und
+     --fill braucht. */
+  --label3: #686d72;
+  --sep: #e7e7e2;
+  --sepstrong: #d5d5cf;
+
+  /* Aktionsfarbe: hell Graphit mit weisser Schrift, dunkel Lime mit dunkler
+     Schrift. Text auf Aktionsflaeche immer --tint-on (nie weiss). */
+  --tint: #16181a;
   --tint-solid: var(--tint);
-  --shadow-card-value: 0 1px 2px rgba(0, 0, 0, 0.06), 0 4px 14px rgba(0, 0, 0, 0.05);
+  --tint-on: #ffffff;
+  /* Links/aktive Texte sind nicht mehr farbig, sondern normale Textfarbe;
+     die Auszeichnung traegt .link-fein bzw. Gewicht/Hintergrund. */
+  --tint-text: var(--label);
+  /* Gewaehlte Zeile / aktive Flaeche: zarte Lime-Flaeche. */
+  --tintbg: var(--acc-soft);
+
+  /* Akzent Lime: markiert "aktiv" und "laeuft". Auf Hell nie als Schrift auf
+     Weiss -- --acc-tx (6:1) ist der abgedunkelte Oliv-Ton fuer Text auf
+     --acc-soft, --acc-line fuer Striche/Punkte. */
+  --acc: #b4e22a;
+  --acc-tx: #466200;
+  --acc-soft: #f0f6d3;
+  --acc-line: #9cc81c;
+
+  /* Diagramme: eine Reihe in Aktionsfarbe, Vergleich in Grau. */
+  --chart: #16181a;
+  --chart2: #d8d8d2;
+
+  /* Karten: Haarlinie (Ring) statt Schatten; schwebende Elemente --float. */
+  --shadow-card-value: 0 1px 2px rgba(20, 22, 24, 0.06), 0 0 0 1px rgba(20, 22, 24, 0.04);
+  --float: 0 12px 32px rgba(20, 22, 24, 0.14), 0 0 0 1px rgba(20, 22, 24, 0.06);
   /* Glas nur fuer schwebende Fenster ueber Inhalt (globale Suche), nicht fuer
      Karten. 84 % Deckkraft, damit Text unabhaengig vom Untergrund 4,5:1 haelt. */
-  --glas: rgba(246, 246, 248, 0.84);
+  --glas: rgba(250, 250, 248, 0.84);
   --glas-rand: rgba(255, 255, 255, 0.6);
-  --scrim: rgba(0, 0, 0, 0.14);
-  --glas-schatten: 0 24px 70px rgba(0, 0, 0, 0.22), 0 2px 8px rgba(0, 0, 0, 0.08);
+  --scrim: rgba(14, 16, 18, 0.38);
+  --glas-schatten: var(--float);
 
-  /* Status (Abschnitt 3.2). "wartet"/"fehlt" (Vorgang-Status "wartet_kunde"
-     bzw. Mangel-Status "Material fehlt") sind Erweiterungen ueber die 5 im
-     Auftrag benannten Stati hinaus -- siehe AUDIT.md "Statusfarben-Mapping"
-     fuer die Begruendung; gleiche Systematik (dunklere Textfarbe als
-     Apples Standardton fuer 4.5:1-Kontrast). */
-  --st-neu-text: #0040dd;
-  --st-neu-bg: rgba(0, 122, 255, 0.12);
-  --st-neu-dot: #007aff;
-  --st-geplant-text: #56565b;
-  --st-geplant-bg: rgba(120, 120, 128, 0.14);
-  --st-geplant-dot: #c7c7cc;
-  --st-arbeit-text: #8f4000;
-  --st-arbeit-bg: rgba(255, 149, 0, 0.18);
-  --st-arbeit-dot: #ff9500;
-  --st-fehlt-text: #c4000f;
-  --st-fehlt-bg: rgba(255, 59, 48, 0.12);
-  --st-fehlt-dot: #ff3b30;
-  --st-erledigt-text: #17692b;
-  --st-erledigt-bg: rgba(52, 199, 89, 0.17);
-  --st-erledigt-dot: #34c759;
-  --st-wartet-text: #6e3ba8;
-  --st-wartet-bg: rgba(175, 82, 222, 0.14);
-  --st-wartet-dot: #af52de;
+  /* Status. "wartet"/"fehlt" (Vorgang-Status "wartet_kunde" bzw. Mangel-
+     Status "Material fehlt") sind Erweiterungen ueber die fuenf Basis-Status
+     hinaus. Text jeweils auf dem zugehoerigen -bg mit >= 4,5:1; -dot nur fuer
+     Punkte/Kreise (3:1). */
+  --st-neu-text: #1e4fd0;
+  --st-neu-bg: #e7eefe;
+  --st-neu-dot: #3b7bf6;
+  --st-geplant-text: #48535f;
+  --st-geplant-bg: #eceef0;
+  --st-geplant-dot: #8b97a5;
+  --st-arbeit-text: #8a4300;
+  --st-arbeit-bg: #fcefd6;
+  --st-arbeit-dot: #ee9a0c;
+  --st-fehlt-text: #b3221f;
+  --st-fehlt-bg: #fce8e6;
+  --st-fehlt-dot: #e5484d;
+  --st-erledigt-text: #086b4c;
+  --st-erledigt-bg: #def4e9;
+  --st-erledigt-dot: #12b07a;
+  --st-wartet-text: #6431c9;
+  --st-wartet-bg: #efe9fd;
+  --st-wartet-dot: #8b5cf6;
 
-  /* Herkunft (Abschnitt 3.3) -- Einzelauftrag nutzt bewusst --label2, kein
-     eigenes Token. */
-  --origin-projekt-text: #3634a3;
-  --origin-projekt-bg: rgba(88, 86, 214, 0.12);
+  /* Herkunft: Projekt ist neutral (Textfarbe + Ordner-Symbol), Einzelvorgang
+     eine Stufe leiser -- Farbe traegt nur Status. */
+  --origin-projekt-text: var(--label);
+  --origin-projekt-bg: var(--fill);
 
-  /* Symbol-Kachel-Farben (Abschnitt 3.3) -- in beiden Modi identisch,
-     deshalb keine .dark-Ueberschreibung noetig. */
-  --tile-blue: #007aff;
-  --tile-red: #ff3b30;
-  --tile-green: #34c759;
-  --tile-orange: #ff9500;
-  --tile-indigo: #5856d6;
-  --tile-gray: #8e8e93;
+  /* Bereichs-Toene (nur noch fuer IconBadge/StatusBadge-Tone-Namen und
+     vereinzelte Icon-Farben): Kategorie-Icons sind neutral, Farbe traegt nur
+     Status. Toene mit Statusbedeutung (rose/emerald/amber) zeigen deshalb die
+     Statuspunktfarbe, alle uebrigen die leise Textfarbe. */
+  --tone-sky: var(--label2);
+  --tone-violet: var(--label2);
+  --tone-amber: var(--st-arbeit-dot);
+  --tone-rose: var(--st-fehlt-dot);
+  --tone-emerald: var(--st-erledigt-dot);
+  --tone-indigo: var(--label2);
+  --tone-cyan: var(--label2);
+  --tone-slate: var(--label2);
+  --tone-teal: var(--label2);
 
-  /* Monogramm-Avatar (Abschnitt 4.1 Ausnahme "keine Farbverlaeufe als
-     Flaechen") -- fester Verlauf, in beiden Modi identisch. */
-  --mono-grad-1: #a5abb8;
-  --mono-grad-2: #858994;
+  /* Schalter: an = Aktionsfarbe (hell Graphit, dunkel Lime), aus = Linie.
+     Knopf an = --tint-on (Kontrast gegen die Aktionsfarbe), aus = --switch-
+     thumb. */
+  --switch-on: var(--tint);
+  --switch-off: var(--sepstrong);
+  --switch-thumb: #ffffff;
 
-  /* Bereichs-Toene (IconBadge/StatusBadge) -- rein illustrative
-     Kategorie-Unterscheidung zwischen fachlich unabhaengigen Bereichen
-     (Kunden/Partner/Material/...), kein Status/keine Herkunft, deshalb wie
-     die Symbol-Kachel-Farben in beiden Modi identisch. Apple-Systemfarben,
-     damit sie sich klar von den Status-Token (Abschnitt 3.2) unterscheiden. */
-  --tone-sky: #007aff;
-  --tone-violet: #af52de;
-  --tone-amber: #ff9500;
-  --tone-rose: #ff375f;
-  --tone-emerald: #34c759;
-  --tone-indigo: #5856d6;
-  --tone-cyan: #32ade6;
-  --tone-slate: #8e8e93;
-  --tone-teal: #30b0c7;
-  /* Flaechen-Varianten fuer die gefuellte Kachel mit weissem Icon (3:1,
-     WCAG 1.4.11): amber/emerald/cyan/teal erreichen auf der Rohfarbe nur
-     2.2-2.6:1 und sind deshalb abgedunkelt; die uebrigen Toene reichen
-     unveraendert (sky 4.0, violet 4.1, rose 3.5, indigo 5.7). */
-  --tone-sky-fill: #007aff;
-  --tone-violet-fill: #af52de;
-  --tone-amber-fill: #d17a00;
-  --tone-rose-fill: #ff375f;
-  --tone-emerald-fill: #2aa348;
-  --tone-indigo-fill: #5856d6;
-  --tone-cyan-fill: #2c99cc;
-  --tone-slate-fill: #8e8e93;
-  --tone-teal-fill: #2a9cb1;
-
-  /* Schalter (Switch, Abschnitt 4.2) -- an-Zustand ist Apple systemGreen,
-     in beiden Modi identisch (kein Statustoken, eigene Bedeutung). */
-  --switch-on: #34c759;
-
-  /* Markenakzent "Laeuft" (Logo-Gruen #d4ff3b): einzige Rolle ist "laeuft
-     gerade" (Zeiterfassung/Live). Das Logo-Neon-Gruen hat auf Hell nur ~1.2:1,
-     daher dort ein abgedunkelter Ton gleichen Farbtons (gelblich-oliv,
-     bewusst abseits von --st-erledigt); Dunkel nutzt das Logo-Gruen direkt. */
-  --live-dot: #5f8500;
-  --live-text: #4a6700;
-  --live-bg: rgba(143, 184, 0, 0.2);
+  /* Laeuft-Pille wie .pill.live im Mockup: dieselben Werte wie der Akzent. */
+  --live-dot: var(--acc-line);
+  --live-text: var(--acc-tx);
+  --live-bg: var(--acc-soft);
 
   --color-switch-on: var(--switch-on);
+  --color-switch-off: var(--switch-off);
+  --color-switch-thumb: var(--switch-thumb);
   --color-live: var(--live-dot);
   --color-live-text: var(--live-text);
   --color-live-bg: var(--live-bg);
 
-  /* Radien (Abschnitt 4.1). */
-  --radius-ap-sm: 7px;
-  /* Desktop-Buttons/Segment */
-  --radius-ap-input: 8px;
-  /* Suchfeld */
+  /* Radien: Felder/Buttons 9, Karten 14, Inhaltsblatt 16, Pillen rund. */
+  --radius-ap-sm: 9px;
+  /* Buttons, Segment-Knoepfe */
+  --radius-ap-input: 9px;
+  /* Eingabefelder, Suchfeld */
   --radius-ap-md: 10px;
-  /* Karten/Gruppen Desktop (untere Grenze) */
-  --radius-ap-card: 12px;
-  /* Karten/Gruppen Desktop (obere Grenze), Mobil-Gruppen, Sheet oben */
+  /* kleine Innenflaechen */
+  --radius-ap-card: 14px;
+  /* Karten/Gruppen */
   --radius-ap-tile: 14px;
-  /* Mobil-Kacheln */
+  /* Kacheln */
+  --radius-ap-blatt: 16px;
+  /* Inhaltsblatt (Office-Hauptflaeche, Seitenpanel) */
   --radius-ap-pill: 999px;
 
   /* Tailwind-Utility-Aliase. */
@@ -181,6 +175,7 @@
   --color-cell: var(--cell);
   --color-win: var(--win);
   --color-card: var(--card);
+  --color-panel: var(--panel);
   --color-insp: var(--insp);
   --color-side: var(--side);
   --color-bar: var(--bar);
@@ -197,6 +192,14 @@
   --color-tintbg: var(--tintbg);
   --color-tint-text: var(--tint-text);
   --color-tint-solid: var(--tint-solid);
+  --color-tint-on: var(--tint-on);
+
+  --color-acc: var(--acc);
+  --color-acc-tx: var(--acc-tx);
+  --color-acc-soft: var(--acc-soft);
+  --color-acc-line: var(--acc-line);
+  --color-chart: var(--chart);
+  --color-chart2: var(--chart2);
 
   --color-st-neu: var(--st-neu-text);
   --color-st-neu-bg: var(--st-neu-bg);
@@ -220,13 +223,6 @@
   --color-origin-projekt: var(--origin-projekt-text);
   --color-origin-projekt-bg: var(--origin-projekt-bg);
 
-  --color-tile-blue: var(--tile-blue);
-  --color-tile-red: var(--tile-red);
-  --color-tile-green: var(--tile-green);
-  --color-tile-orange: var(--tile-orange);
-  --color-tile-indigo: var(--tile-indigo);
-  --color-tile-gray: var(--tile-gray);
-
   --color-tone-sky: var(--tone-sky);
   --color-tone-violet: var(--tone-violet);
   --color-tone-amber: var(--tone-amber);
@@ -236,17 +232,9 @@
   --color-tone-cyan: var(--tone-cyan);
   --color-tone-slate: var(--tone-slate);
   --color-tone-teal: var(--tone-teal);
-  --color-tone-sky-fill: var(--tone-sky-fill);
-  --color-tone-violet-fill: var(--tone-violet-fill);
-  --color-tone-amber-fill: var(--tone-amber-fill);
-  --color-tone-rose-fill: var(--tone-rose-fill);
-  --color-tone-emerald-fill: var(--tone-emerald-fill);
-  --color-tone-indigo-fill: var(--tone-indigo-fill);
-  --color-tone-cyan-fill: var(--tone-cyan-fill);
-  --color-tone-slate-fill: var(--tone-slate-fill);
-  --color-tone-teal-fill: var(--tone-teal-fill);
 
   --shadow-card: var(--shadow-card-value);
+  --shadow-float: var(--float);
 
   --animate-livepulse: livepulse 2.4s ease-in-out infinite;
   --animate-twinkle: twinkle 4s ease-in-out infinite;
@@ -316,6 +304,23 @@ body {
   color: var(--label);
   -webkit-font-smoothing: antialiased;
   letter-spacing: -0.01em;
+  /* Feste Ziffernbreiten, damit Betraege/Zeiten in Spalten buendig laufen. */
+  font-variant-numeric: tabular-nums;
+}
+
+/* Office-Ansicht (Desktop): kleinere Schriftstufen als Feld-App/Portal, wie
+   die Office-Zielbilder (Seitentitel 22, Fliesstext 13,5, Meta 12). Die
+   Stufen sind Custom Properties, deshalb genuegt es, sie am Wrapper zu
+   ueberschreiben -- auch geteilte Feld-Seiten, die in der Office-Shell
+   laufen, folgen so automatisch der Office-Skala. */
+.office-flaechen {
+  --text-fliess: 13.5px;
+  --text-fliess--line-height: 1.4074;
+  --text-zeile: 14.5px;
+  --text-zeile--line-height: 1.3793;
+  --text-karte: 14.5px;
+  --text-titel-desktop: 22px;
+  --text-titel-desktop--line-height: 1.2727;
 }
 
 /* Ueberschriften ab 20px bekommen den staerkeren Tracking-Wert aus
@@ -341,76 +346,87 @@ body {
   }
 }
 
-/* Dunkle Werte der Apple-Design-Token -- ueberschreibt dieselben Custom
-   Properties aus dem @theme-Block oben. */
+/* Dunkle Werte der Design-Token -- ueberschreibt dieselben Custom
+   Properties aus dem @theme-Block oben. Aktionsfarbe dunkel ist Lime mit
+   dunkler Schrift (Lime auf #191b1d ca. 14:1, --tint-on auf Lime ca. 15:1). */
 .dark {
-  --gbg: #000000;
-  --cell: #1c1c1e;
-  --win: #1e1e1e;
-  --card: #2a2a2c;
-  --insp: #242426;
-  --side: rgba(38, 38, 40, 0.94);
-  --bar: rgba(22, 22, 24, 0.88);
-  --menu: rgba(44, 44, 46, 0.97);
-  --fill: rgba(118, 118, 128, 0.24);
-  --fill2: rgba(118, 118, 128, 0.34);
-  --thumb: #636366;
-  --label: #ffffff;
-  --label2: #98989f;
-  --label3: #5a5a5e;
-  --sep: rgba(84, 84, 88, 0.5);
-  --sepstrong: rgba(84, 84, 88, 0.7);
-  --tint: #0a84ff;
-  --tintbg: rgba(10, 132, 255, 0.22);
-  /* Siehe Begruendung im @theme-Block oben (Phase D, axe-core). Text:
-     derselbe aufgehellte Ton wie --st-neu-text (schon im System vorhanden,
-     6.37:1 gegen --card, statt einen weiteren Blauton zu erfinden). Solid:
-     abgedunkelte Flaeche, damit weisser Text darauf 4.5:1 erreicht
-     (5.25:1), nur fuer .btn-ap-primary/.btn-ap-capsule-primary und die
-     entsprechenden bg-tint-solid-Stellen -- NICHT fuer Icons/Raender, die
-     bleiben bei --tint. */
-  --tint-text: #6ab1ff;
-  --tint-solid: #0a6ad1;
-  --shadow-card-value: none;
-  --glas: rgba(38, 38, 40, 0.84);
+  --gbg: #0b0c0d;
+  --cell: #191b1d;
+  --win: #191b1d;
+  --card: #191b1d;
+  --panel: #121415;
+  --insp: #121415;
+  --side: #121415;
+  --bar: rgba(25, 27, 29, 0.88);
+  --menu: rgba(32, 35, 37, 0.97);
+  --fill: #202325;
+  --fill2: #2a2d30;
+  --thumb: #2a2d30;
+  --label: #f1f2ef;
+  --label2: #a6abaf;
+  /* Mockup #7e8388 liegt auf --fill bei 4,1:1; leicht aufgehellt (4,6:1). */
+  --label3: #868b90;
+  --sep: #24272a;
+  --sepstrong: #34383b;
+  --tint: #d4ff3b;
+  --tint-solid: #d4ff3b;
+  --tint-on: #12140c;
+  --tint-text: #f1f2ef;
+  --tintbg: rgba(212, 255, 59, 0.085);
+
+  --acc: #d4ff3b;
+  --acc-tx: #d4ff3b;
+  --acc-soft: rgba(212, 255, 59, 0.085);
+  --acc-line: #d4ff3b;
+
+  --chart: #d4ff3b;
+  --chart2: #34383b;
+
+  --shadow-card-value: 0 0 0 1px rgba(255, 255, 255, 0.05);
+  --float: 0 16px 40px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --glas: rgba(25, 27, 29, 0.84);
   --glas-rand: rgba(255, 255, 255, 0.12);
-  --scrim: rgba(0, 0, 0, 0.38);
-  --glas-schatten: 0 24px 70px rgba(0, 0, 0, 0.6), 0 2px 8px rgba(0, 0, 0, 0.4);
+  --scrim: rgba(0, 0, 0, 0.55);
+  --glas-schatten: var(--float);
 
-  --st-neu-text: #6ab1ff;
-  --st-neu-bg: rgba(10, 132, 255, 0.22);
-  --st-neu-dot: #0a84ff;
-  --st-geplant-text: #d1d1d6;
-  --st-geplant-bg: rgba(142, 142, 147, 0.22);
-  --st-geplant-dot: #48484a;
-  --st-arbeit-text: #ffb340;
-  --st-arbeit-bg: rgba(255, 159, 10, 0.2);
-  --st-arbeit-dot: #ff9f0a;
-  --st-fehlt-text: #ff7b73;
-  --st-fehlt-bg: rgba(255, 69, 58, 0.2);
-  --st-fehlt-dot: #ff453a;
-  --st-erledigt-text: #4ade6e;
-  --st-erledigt-bg: rgba(48, 209, 88, 0.18);
-  --st-erledigt-dot: #30d158;
-  --st-wartet-text: #c89eff;
-  --st-wartet-bg: rgba(191, 90, 242, 0.22);
-  --st-wartet-dot: #bf5af2;
+  --st-neu-text: #9dbbff;
+  --st-neu-bg: rgba(59, 123, 246, 0.17);
+  --st-neu-dot: #5b93ff;
+  --st-geplant-text: #bac3cd;
+  --st-geplant-bg: rgba(139, 151, 165, 0.17);
+  --st-geplant-dot: #8b97a5;
+  --st-arbeit-text: #ffc466;
+  --st-arbeit-bg: rgba(238, 154, 12, 0.17);
+  --st-arbeit-dot: #f5a524;
+  --st-fehlt-text: #ffa5a3;
+  --st-fehlt-bg: rgba(229, 72, 77, 0.18);
+  --st-fehlt-dot: #f0575c;
+  --st-erledigt-text: #74e3b8;
+  --st-erledigt-bg: rgba(18, 176, 122, 0.17);
+  --st-erledigt-dot: #1fc98d;
+  --st-wartet-text: #c8b3ff;
+  --st-wartet-bg: rgba(139, 92, 246, 0.2);
+  --st-wartet-dot: #a07cff;
 
-  --origin-projekt-text: #9c9aff;
-  --origin-projekt-bg: rgba(94, 92, 230, 0.28);
+  --origin-projekt-text: #f1f2ef;
+  --origin-projekt-bg: #202325;
+
+  --switch-on: #d4ff3b;
+  --switch-off: #34383b;
+  --switch-thumb: #a6abaf;
 
   --live-dot: #d4ff3b;
   --live-text: #d4ff3b;
-  --live-bg: rgba(212, 255, 59, 0.2);
+  --live-bg: rgba(212, 255, 59, 0.085);
 }
 
-/* Sheets (Modals von unten) weichen im Dunkelmodus von den sonstigen
-   Flaechenfarben ab (Abschnitt 3.1) -- eigene Klasse statt globaler
-   Umdefinition, damit nur der Sheet-Wrapper (Sheet.tsx) betroffen ist. */
-.dark .ap-sheet-surface {
-  --gbg: #1c1c1e;
-  --cell: #2c2c2e;
+/* Sheets und Seitenpanels liegen auf dem Inhaltsblatt (--panel) mit weissen
+   bzw. dunklen Karten darauf, nicht auf dem grauen Seitengrund. */
+.ap-sheet-surface {
+  --gbg: var(--panel);
+  --cell: var(--card);
 }
+
 
 /* Abstand, den klebende Elemente (z. B. die Kommentar-Leiste der
    Vorgangs-Detailseite) zum unteren Rand halten muessen. In der Feld-App
@@ -525,21 +541,14 @@ body {
    eigene React-Komponenten unter components/apple/ und benutzen diese
    Klassen nur fuer die reine Optik. */
 
+/* Karte: 14px Radius, Haarlinie als Ring (--shadow-card) statt Schatten. Der
+   Rand bleibt transparent statt "none", damit Inline-Ringe (Auswahl-
+   markierung) weiter greifen. */
 .card-ap {
   background-color: var(--card);
-  border: 0.5px solid var(--sep);
+  border: 0.5px solid transparent;
   border-radius: var(--radius-ap-card);
   box-shadow: var(--shadow-card);
-}
-
-/* Office: Karten sind reine Flaechen auf dem grauen Inhalt (--gbg), ohne
-   Schatten und Rand -- die Stufe Karte/Hintergrund traegt die Gliederung,
-   Haarlinien stehen nur in Tabellen/Kopfzeilen. Rand bleibt transparent
-   statt "none", damit Inline-Ringe (Auswahlmarkierung) weiter greifen. Die
-   Feld-App bleibt unberuehrt, weil der Selektor am Office-Wrapper haengt. */
-.office-flaechen .card-ap {
-  box-shadow: none;
-  border-color: transparent;
 }
 
 /* Detail-Panel (ListeMitPanel, Vorgangs-Detail): eine einzige Flaeche, die
@@ -547,6 +556,7 @@ body {
    Haarlinie getrennt (sonst Karte-in-Karte-in-Karte). */
 .office-flaechen .office-panel .card-ap {
   background-color: transparent;
+  box-shadow: none;
   border-width: 0 0 0.5px 0;
   border-color: var(--sep);
   border-radius: 0;
@@ -566,25 +576,29 @@ body {
    titel; hier auf die Groesse von SeitenKopf gebracht. Titel innerhalb
    von Karten (Detail-Ueberschriften) bleiben, wie sie sind. */
 .office-schmal h1:not(.card-ap h1) {
-  font-size: 1.5rem;
-  line-height: 2rem;
+  font-size: var(--text-titel-desktop);
+  line-height: 1.2727;
   font-weight: 600;
   letter-spacing: -0.02em;
 }
 
+/* Buttons wie .btn im Mockup: 32px hoch, 9px Radius, Gewicht 550. Sekundaer
+   mit Rand (--sepstrong), Primaer gefuellt in Aktionsfarbe, Ghost ohne
+   Rand/Flaeche, Icon-Button (-toolbar) quadratisch. */
 .btn-ap {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  height: 28px;
+  gap: 7px;
+  height: 32px;
   padding: 0 12px;
   border-radius: var(--radius-ap-sm);
-  border: 0.5px solid var(--sepstrong);
+  border: 1px solid var(--sepstrong);
   background: var(--card);
   color: var(--label);
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 550;
+  white-space: nowrap;
   cursor: pointer;
   transition: background-color 100ms ease;
 }
@@ -600,15 +614,16 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 7px;
   height: 32px;
   padding: 0 14px;
   border-radius: var(--radius-ap-sm);
   border: none;
   background: var(--tint-solid);
-  color: #ffffff;
+  color: var(--tint-on);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 550;
+  white-space: nowrap;
   cursor: pointer;
   transition: opacity 100ms ease;
 }
@@ -621,12 +636,38 @@ body {
   cursor: not-allowed;
 }
 
+.btn-ap-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--radius-ap-sm);
+  border: none;
+  background: transparent;
+  color: var(--label2);
+  font-size: 13px;
+  font-weight: 550;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 100ms ease;
+}
+.btn-ap-ghost:hover:not(:disabled) {
+  background: var(--fill);
+  color: var(--label);
+}
+.btn-ap-ghost:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .btn-ap-toolbar {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 28px;
-  width: 28px;
+  height: 32px;
+  width: 32px;
   border-radius: var(--radius-ap-sm);
   border: none;
   background: transparent;
@@ -636,6 +677,7 @@ body {
 }
 .btn-ap-toolbar:hover:not(:disabled) {
   background: var(--fill);
+  color: var(--label);
 }
 .btn-ap-toolbar:disabled {
   opacity: 0.4;
@@ -657,17 +699,20 @@ body {
 }
 .btn-ap-capsule-primary {
   background: var(--tint-solid);
-  color: #ffffff;
+  color: var(--tint-on);
 }
 .btn-ap-capsule-secondary {
   background: var(--fill);
-  color: var(--tint-text);
+  color: var(--label);
 }
 .btn-ap-capsule:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
 
+/* Eingabefeld wie .inp im Mockup: 9px Radius, Rand --sepstrong. Fehlerzustand
+   (aria-invalid) mit rotem Rahmen und Status-Flaeche; der Text darunter
+   kommt von der Aufrufer-Komponente (Feld in FormularFeld.tsx). */
 .field-ap {
   width: 100%;
   min-height: 36px;
@@ -679,7 +724,7 @@ body {
   font-size: 16px;
   color: var(--label);
   background: var(--card);
-  border: 0.5px solid var(--sep);
+  border: 1px solid var(--sepstrong);
   border-radius: var(--radius-ap-input);
 }
 .field-ap::placeholder {
@@ -689,6 +734,12 @@ body {
   outline: 2px solid var(--tint);
   outline-offset: 2px;
   border-color: var(--tint);
+}
+.field-ap[aria-invalid="true"],
+.select-ap[aria-invalid="true"] {
+  border-color: var(--st-fehlt-dot);
+  background: var(--st-fehlt-bg);
+  color: var(--st-fehlt-text);
 }
 textarea.field-ap {
   min-height: 90px;
@@ -707,6 +758,14 @@ textarea.field-ap {
 :where(input, select, textarea):not(.search-ap-input) {
   font-size: 16px;
 }
+/* Office-Desktop kennt keinen Zoom-bei-Fokus: dort Fliesstextgroesse des
+   Zielbilds (13,5px). Die Feld-App bleibt bei 16px. */
+@media (min-width: 768px) {
+  .office-flaechen :where(input, select, textarea):not(.search-ap-input),
+  .office-flaechen .field-ap {
+    font-size: 13.5px;
+  }
+}
 
 /* Nativer <select> im Look von .field-ap (siehe components/apple/Select.tsx);
    der Chevron liegt als eigenes Element im Wrapper. Mobil 44px Mindesthoehe
@@ -720,7 +779,7 @@ textarea.field-ap {
   appearance: none;
   color: var(--label);
   background: var(--card);
-  border: 0.5px solid var(--sep);
+  border: 1px solid var(--sepstrong);
   border-radius: var(--radius-ap-input);
 }
 .select-ap-transparent {
@@ -747,17 +806,20 @@ textarea.field-ap {
   }
 }
 
-/* Suchfeld (Abschnitt 4.2) -- randlos, Fuellung statt Rahmen. Groesse
-   (Desktop 28px/Radius 8 vs. Mobil 36px/Radius 10) wird von der
-   aufrufenden Komponente (SearchField.tsx) per Prop gesteuert. */
+/* Suchfeld wie .find im Mockup: 9px Radius, Rand --sepstrong, Platzhalter in
+   --label3. Groesse (Desktop 32px vs. Mobil 40px) wird von der aufrufenden
+   Komponente (SearchField.tsx) per Prop gesteuert. */
 .search-ap {
   display: flex;
   align-items: center;
-  gap: 6px;
-  background: var(--fill);
+  gap: 8px;
+  background: transparent;
   border-radius: var(--radius-ap-input);
-  border: none;
+  border: 1px solid var(--sepstrong);
   color: var(--label);
+}
+.search-ap:focus-within {
+  border-color: var(--tint);
 }
 .search-ap input {
   background: transparent;
@@ -770,7 +832,24 @@ textarea.field-ap {
   outline: none;
 }
 .search-ap input::placeholder {
-  color: var(--label2);
+  color: var(--label3);
+}
+
+/* Verknuepfung (Kunde/Auftrag/Projekt): normaler Text mit feiner Linie
+   darunter -- der kleine Pfeil (ArrowUpRight) kommt aus der Komponente. Nicht
+   blau; die Linie traegt die Klickbarkeit. */
+.link-fein {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 550;
+  color: var(--label);
+  border-bottom: 1px solid var(--sepstrong);
+  padding-bottom: 1px;
+  transition: border-color 100ms ease;
+}
+.link-fein:hover {
+  border-bottom-color: var(--label);
 }
 
 /* Fokusring app-weit (Abschnitt 6). */

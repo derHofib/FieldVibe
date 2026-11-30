@@ -349,12 +349,12 @@ export function ZeitenBuchenPage({ layout = "kompakt" }: { layout?: "kompakt" | 
         <th
           scope="col"
           aria-sort={aktiv ? (sortierung.absteigend ? "descending" : "ascending") : undefined}
-          className={`px-3 py-2 text-meta font-medium tracking-wide uppercase ${rechts ? "text-right" : "text-left"}`}
+          className={`px-3 py-2 text-meta font-medium ${rechts ? "text-right" : "text-left"}`}
         >
           {key ? (
             <button
               onClick={() => umschalten(key)}
-              className={`inline-flex items-center gap-1 rounded-sm tracking-wide uppercase hover:text-label ${aktiv ? "text-label" : ""}`}
+              className={`inline-flex items-center gap-1 rounded-sm hover:text-label ${aktiv ? "text-label" : ""}`}
             >
               {label}
               {aktiv ? (
@@ -915,10 +915,10 @@ function TimerTabelle({
       <table className="w-full border-collapse text-fliess">
         <thead className="border-b border-sepstrong text-sekundaer text-label2">
           <tr>
-            <th scope="col" className="px-3 py-2 text-left text-meta font-medium tracking-wide uppercase">Techniker</th>
-            <th scope="col" className="px-3 py-2 text-left text-meta font-medium tracking-wide uppercase">Vorgang</th>
-            <th scope="col" className="px-3 py-2 text-left text-meta font-medium tracking-wide uppercase">Seit</th>
-            <th scope="col" className="px-3 py-2 text-right text-meta font-medium tracking-wide uppercase">Laufzeit</th>
+            <th scope="col" className="px-3 py-2 text-left text-meta font-medium">Techniker</th>
+            <th scope="col" className="px-3 py-2 text-left text-meta font-medium">Vorgang</th>
+            <th scope="col" className="px-3 py-2 text-left text-meta font-medium">Seit</th>
+            <th scope="col" className="px-3 py-2 text-right text-meta font-medium">Laufzeit</th>
             <th scope="col" className="px-3 py-2 text-right"><span className="sr-only">Aktion</span></th>
           </tr>
         </thead>

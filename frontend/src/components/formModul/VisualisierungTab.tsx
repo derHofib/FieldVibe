@@ -132,7 +132,7 @@ export function VisualisierungTab({
     <div className="grid items-start gap-4 lg:grid-cols-[260px_minmax(0,1fr)] xl:grid-cols-[260px_minmax(0,1fr)_300px]">
       {/* Ansichten */}
       <section aria-label="Ansichten" className="card-ap p-3">
-        <h2 className="mb-2 px-1 text-meta font-semibold tracking-wide text-label2 uppercase">Ansichten</h2>
+        <h2 className="mb-2 px-1 text-meta font-semibold text-label2">Ansichten</h2>
         <ul className="space-y-1">
           {liste.map((v) => {
             const k = KACHEL[v.type];
@@ -310,7 +310,7 @@ function LayoutEigenschaften({
 
   return (
     <section aria-label="Eigenschaften" className="card-ap p-4 lg:col-span-2 xl:col-span-1">
-      <h2 className="mb-2 text-meta font-semibold tracking-wide text-label2 uppercase">Ausgewählt</h2>
+      <h2 className="mb-2 text-meta font-semibold text-label2">Ausgewählt</h2>
       {felder.length === 0 ? (
         <p className="text-sekundaer text-label2">Noch keine Felder.</p>
       ) : (

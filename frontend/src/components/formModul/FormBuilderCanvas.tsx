@@ -115,7 +115,7 @@ function FeldTypPalette({ ohneStruktur = false }: { ohneStruktur?: boolean }) {
           <div key={kat.name} className="border rounded-[var(--radius-ap-md)] border-sepstrong">
             <button
               onClick={() => toggeln(kat.name)}
-              className="flex w-full items-center gap-2 p-2 text-left text-meta font-bold tracking-wide text-label2 uppercase hover:bg-fill"
+              className="flex w-full items-center gap-2 p-2 text-left text-meta font-bold text-label2 hover:bg-fill"
             >
               {offen ? <ChevronDown size={14} strokeWidth={1.5} /> : <ChevronRight size={14} strokeWidth={1.5} />}
               {kat.name}
@@ -219,7 +219,7 @@ function GruppenKarte({
           <GripVertical size={15} strokeWidth={1.5} />
         </button>
         <h3 className="min-w-0 flex-1 truncate text-fliess font-semibold text-label">{gruppe.label.de ?? gruppe.key}</h3>
-        <span className="shrink-0 rounded-full bg-fill px-2 py-0.5 text-meta font-medium text-label ">
+        <span className="shrink-0 rounded-full bg-fill px-2 py-0.5 text-meta font-medium text-label">
           {gruppe.repeatable ? "Unterformular" : "Abschnitt"}
         </span>
       </div>

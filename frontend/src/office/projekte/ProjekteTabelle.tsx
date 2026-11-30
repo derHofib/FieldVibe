@@ -96,7 +96,7 @@ export function ProjekteTabelle({
                   <th
                     key={header.id}
                     onClick={header.column.getToggleSortingHandler()}
-                    className={`cursor-pointer px-3 py-2 text-left text-meta font-medium tracking-wide uppercase select-none hover:text-label ${
+                    className={`cursor-pointer px-3 py-2 text-left text-meta font-medium select-none hover:text-label ${
                       hervorgehoben?.includes(header.column.id) ? "text-tint-text" : "text-label2"
                     }`}
                   >

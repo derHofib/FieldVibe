@@ -605,7 +605,7 @@ export function RechnungDetailPage({ id: idProp }: { id?: string } = {}) {
       </div>
 
       {rechnung.ist_storno && (
-        <div className="rounded-lg bg-st-arbeit-bg p-3 text-fliess text-st-arbeit ">
+        <div className="rounded-lg bg-st-arbeit-bg p-3 text-fliess text-st-arbeit">
           Diese Rechnung storniert{" "}
           {storniertRechnung ? (
             <button
@@ -622,7 +622,7 @@ export function RechnungDetailPage({ id: idProp }: { id?: string } = {}) {
       )}
 
       {rechnung.xml_object_key && (
-        <div className="rounded-lg bg-st-erledigt-bg p-3 text-fliess text-st-erledigt ">
+        <div className="rounded-lg bg-st-erledigt-bg p-3 text-fliess text-st-erledigt">
           {eRechnungPruefHinweis(rechnung.e_rechnung_profil ?? "en16931", rechnung.leitweg_id)} Das PDF enthält die
           eingebettete E-Rechnungs-XML.
         </div>
@@ -670,7 +670,7 @@ export function RechnungDetailPage({ id: idProp }: { id?: string } = {}) {
           </p>
         )}
         {rechnung.mahnstufe > 0 && (
-          <p className="mt-1 text-sekundaer font-semibold text-st-fehlt ">
+          <p className="mt-1 text-sekundaer font-semibold text-st-fehlt">
             {rechnung.mahnstufe}. Mahnung
             {rechnung.letzte_mahnung_am &&
               ` am ${new Date(rechnung.letzte_mahnung_am).toLocaleDateString("de-DE")}`}
@@ -938,7 +938,7 @@ export function RechnungDetailPage({ id: idProp }: { id?: string } = {}) {
             {ohneVorgang.map(renderPosition)}
             {gruppen.map((g) => (
               <div key={g.vorgang.id} className="space-y-1.5 pt-2">
-                <p className="text-sekundaer font-semibold tracking-wide text-label2">
+                <p className="text-sekundaer font-semibold text-label2">
                   {g.vorgang.vorgangsnummer} · {g.vorgang.titel}
                 </p>
                 {g.positionen.map(renderPosition)}
@@ -1000,7 +1000,7 @@ export function RechnungDetailPage({ id: idProp }: { id?: string } = {}) {
                 ))}
               </Select>
               {addZahlungMutation.isError && (
-                <p className="text-sekundaer text-st-fehlt ">
+                <p className="text-sekundaer text-st-fehlt">
                   Zahlung übersteigt den offenen Betrag oder ist ungültig.
                 </p>
               )}

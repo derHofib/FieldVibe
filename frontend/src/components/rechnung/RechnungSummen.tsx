@@ -19,9 +19,9 @@ export function RechnungSummen({ rechnung }: { rechnung: Rechnung }) {
   return (
     <div className="mt-3 space-y-2 text-fliess" data-testid="steuergruppen">
       <div className="grid grid-cols-[1fr_auto_auto] gap-x-4 gap-y-2">
-        <span className="text-meta font-semibold uppercase tracking-wide text-label2">Steuergruppe</span>
-        <span className="text-right text-meta font-semibold uppercase tracking-wide text-label2">Netto</span>
-        <span className="text-right text-meta font-semibold uppercase tracking-wide text-label2">Steuer</span>
+        <span className="text-meta font-semibold text-label2">Steuergruppe</span>
+        <span className="text-right text-meta font-semibold text-label2">Netto</span>
+        <span className="text-right text-meta font-semibold text-label2">Steuer</span>
         {gruppen.map((g) => {
           const hinweise = g.hinweise?.length ? g.hinweise : g.hinweis ? [g.hinweis] : [];
           return (

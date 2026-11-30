@@ -137,7 +137,7 @@ export function AuftragDetailPanel({ auftrag, onClose }: { auftrag: Auftrag; onC
             </button>
           )}
           <div className="flex items-center gap-2">
-            <span className="text-meta font-semibold tracking-wide text-label2 uppercase">Auftrag</span>
+            <span className="text-meta font-semibold text-label2">Auftrag</span>
             <StatusPille status={auftragStatusZuToken(aktuell.status)} label={AUFTRAG_STATUS_LABEL[aktuell.status]} />
             {aktuell.erstellt_via === "ki" && <ClaudeMarke label="per KI" klein />}
           </div>

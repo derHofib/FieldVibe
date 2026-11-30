@@ -136,7 +136,7 @@ function FortschrittZeile({ a }: { a: ProjektAufgabe }) {
   return text ? <span className="block text-meta text-label2">{text}</span> : null;
 }
 
-const TH = "px-3 py-2 text-left text-meta font-medium tracking-wide text-label2 uppercase";
+const TH = "px-3 py-2 text-left text-meta font-medium text-label2 ";
 
 function AufgabenTabelle({ z, ausgewaehlt, onWaehle, linksAktiv }: { z: MeineAufgabenZustand; ausgewaehlt: string | null; onWaehle: (a: ProjektAufgabe) => void; linksAktiv: boolean }) {
   const navigate = useNavigate();
@@ -174,7 +174,7 @@ function AufgabenTabelle({ z, ausgewaehlt, onWaehle, linksAktiv }: { z: MeineAuf
                           type="button"
                           aria-expanded={!zu}
                           onClick={() => z.gruppeUmschalten(g.key)}
-                          className={`flex w-full items-center gap-1.5 px-3 py-1.5 text-left text-meta font-bold tracking-wide uppercase ${
+                          className={`flex w-full items-center gap-1.5 px-3 py-1.5 text-left text-meta font-bold ${
                             g.warnung ? "text-st-fehlt" : "text-label2"
                           }`}
                         >

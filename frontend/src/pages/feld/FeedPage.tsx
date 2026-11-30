@@ -142,7 +142,7 @@ function FeedCardView({ card }: { card: FeedCard }) {
       >
         <div className="flex items-start justify-between gap-2">
           <div>
-            <div className="text-meta tracking-wide text-label2">{card.vorgangsnummer}</div>
+            <div className="text-meta text-label2">{card.vorgangsnummer}</div>
             <div className="mt-0.5 font-semibold text-label">{card.titel}</div>
             <div className="text-meta text-label2">{card.kunde_name}</div>
             {card.anlage_bezeichnung && <div className="text-meta text-label2">{card.anlage_bezeichnung}</div>}
@@ -481,7 +481,7 @@ export function FeedPage() {
                 <div key={gruppe} className="space-y-3">
                   <div className="flex items-baseline gap-1.5 px-1">
                     <h2
-                      className={`text-meta font-medium tracking-wide uppercase ${
+                      className={`text-meta font-medium ${
                         gruppe === "ueberfaellig"
                           ? "text-st-fehlt"
                           : gruppe === "heute"

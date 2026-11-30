@@ -22,7 +22,7 @@ export interface ListenEintrag {
 export function Kopf({ children, variante }: { children: ReactNode; variante: Variante }) {
   return (
     <div
-      className={`text-meta font-medium uppercase tracking-wide text-label2 ${
+      className={`text-meta font-medium text-label2 ${
         variante === "feld" ? "px-4 pb-1.5 pt-3" : "px-2 pb-1 pt-1.5"
       }`}
     >

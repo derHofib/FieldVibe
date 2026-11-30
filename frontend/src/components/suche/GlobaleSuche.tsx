@@ -263,7 +263,7 @@ export function GlobaleSuche({ anfang, onSchliessen }: { anfang: string; onSchli
                 const kopfId = `${listeId}-kopf-${a.key}`;
                 return (
                   <div key={a.key}>
-                    <div className="flex items-center justify-between px-2.5 pt-2.5 pb-1 text-meta font-semibold tracking-wide text-label2 uppercase">
+                    <div className="flex items-center justify-between px-2.5 pt-2.5 pb-1 text-meta font-semibold text-label2">
                       <span id={kopfId}>{a.zahl ? `${a.titel} · ${a.zahl}` : a.titel}</span>
                       {a.rechts}
                     </div>
@@ -295,7 +295,7 @@ export function GlobaleSuche({ anfang, onSchliessen }: { anfang: string; onSchli
 
           {!hatEingabe && tags && tags.length > 0 && (
             <div>
-              <div className="px-2.5 pt-2.5 pb-1 text-meta font-semibold tracking-wide text-label2 uppercase">Tags</div>
+              <div className="px-2.5 pt-2.5 pb-1 text-meta font-semibold text-label2">Tags</div>
               <div className="flex flex-wrap gap-1.5 px-2.5 pt-1 pb-1.5">
                 {tags.map((tag) => (
                   <button

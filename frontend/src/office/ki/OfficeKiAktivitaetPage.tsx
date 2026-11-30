@@ -117,7 +117,7 @@ function AktionPanel({ aktion }: { aktion: KiAktion }) {
 
       {gruppen.length > 0 && (
         <section aria-label="Änderungen" className="space-y-2">
-          <h3 className="text-meta font-semibold tracking-wide text-label2 uppercase">Änderungen</h3>
+          <h3 className="text-meta font-semibold text-label2">Änderungen</h3>
           {gruppen.map((g) => (
             <div key={g.schluessel} className="rounded-[var(--radius-ap-md)] bg-fill p-3 text-fliess">
               <p className="mb-1 font-semibold text-label">
@@ -140,7 +140,7 @@ function AktionPanel({ aktion }: { aktion: KiAktion }) {
 
       {aktion.erzeugt.length > 0 && (
         <section aria-label="Angelegt" className="space-y-1">
-          <h3 className="text-meta font-semibold tracking-wide text-label2 uppercase">Angelegt</h3>
+          <h3 className="text-meta font-semibold text-label2">Angelegt</h3>
           <ul className="space-y-0.5 text-fliess">
             {aktion.erzeugt.map((r) => (
               <li key={`${r.typ}:${r.id}`}>
@@ -153,7 +153,7 @@ function AktionPanel({ aktion }: { aktion: KiAktion }) {
 
       {aktion.ziele.length > 0 && (
         <section aria-label="Betrifft" className="space-y-1">
-          <h3 className="text-meta font-semibold tracking-wide text-label2 uppercase">Betrifft</h3>
+          <h3 className="text-meta font-semibold text-label2">Betrifft</h3>
           <ul className="space-y-0.5 text-fliess">
             {aktion.ziele.map((r) => (
               <li key={`${r.typ}:${r.id}`}>
@@ -310,7 +310,7 @@ export function OfficeKiAktivitaetPage() {
     <TabellenRahmen>
       <table className="w-full text-left text-fliess">
         <caption className="sr-only">KI-Aktionen, neueste zuerst</caption>
-        <thead className="bg-fill text-meta tracking-wide text-label2 uppercase">
+        <thead className="bg-fill text-meta text-label2">
           <tr>
             <th scope="col" className="px-3 py-2">Zeit</th>
             <th scope="col" className="px-3 py-2">Mitarbeiter</th>

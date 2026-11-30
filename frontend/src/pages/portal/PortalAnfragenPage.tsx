@@ -59,7 +59,7 @@ function KontakteVorOrtEingabe({
     onChange(liste.map((k, j) => (j === i ? { ...k, ...teil } : k)));
   return (
     <fieldset className="space-y-3">
-      <legend className="mb-1 text-meta font-semibold uppercase tracking-wide text-label2">Ansprechpartner vor Ort</legend>
+      <legend className="mb-1 text-meta font-semibold text-label2">Ansprechpartner vor Ort</legend>
       {liste.map((k, i) => (
         <div key={i} className="space-y-2 rounded-[var(--radius-ap-card)] bg-fill p-3">
           {liste.length > 1 && (

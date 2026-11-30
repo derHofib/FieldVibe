@@ -90,10 +90,10 @@ export function OfficeNavSettingsPage() {
 
       {gruppen.map(({ kategorie, seiten }) => (
         <section key={kategorie} className="space-y-2">
-          <h2 className="px-1 text-meta font-semibold uppercase tracking-wide text-label2">
+          <h2 className="px-1 text-meta font-semibold text-label2">
             {kategorie}
           </h2>
-          <div className="divide-y divide-sep rounded-lg bg-card shadow-xs dark:shadow-none dark:ring-1 ">
+          <div className="divide-y divide-sep rounded-lg bg-card shadow-xs dark:shadow-none dark:ring-1">
             {seiten.map((seite) => (
               <label
                 key={seite.key}

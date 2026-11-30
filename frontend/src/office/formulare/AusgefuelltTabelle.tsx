@@ -32,7 +32,7 @@ export function AusgefuelltTabelle({
   ohneVorlage?: boolean;
 }) {
   const kopf = (id: string, label: string) => (
-    <th scope="col" className={`px-3 py-2 font-medium tracking-wide uppercase ${hervorgehoben.includes(id) ? "text-tint-text" : ""}`}>
+    <th scope="col" className={`px-3 py-2 font-medium ${hervorgehoben.includes(id) ? "text-tint-text" : ""}`}>
       {label}
     </th>
   );

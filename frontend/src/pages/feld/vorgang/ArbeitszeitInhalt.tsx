@@ -223,7 +223,7 @@ export function ArbeitszeitInhalt({
                   return (
                     <div key={e.id}>
                       {neuesDatum && (
-                        <div className="mb-1.5 text-meta font-bold tracking-wide text-label3 uppercase">
+                        <div className="mb-1.5 text-meta font-bold text-label3">
                           {datum}
                         </div>
                       )}

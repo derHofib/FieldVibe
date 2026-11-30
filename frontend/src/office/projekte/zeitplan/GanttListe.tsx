@@ -143,7 +143,7 @@ export function GanttListe({
   return (
     <div className="sticky left-0 z-20 shrink-0 bg-card" style={{ width: LISTE_BREITE + (vergleich ? DELTA_BREITE : 0) }}>
       <div className="sticky top-0 z-10 flex items-end bg-card px-3 pb-1.5" style={{ height: KOPF_HOEHE }}>
-        <span className="flex-1 text-meta font-bold tracking-wide text-label3 uppercase">Phasen &amp; Schritte</span>
+        <span className="flex-1 text-meta font-bold text-label3">Phasen &amp; Schritte</span>
         {vergleich && (
           <span className="text-right text-meta font-bold text-label3" style={{ width: DELTA_BREITE - 12 }} title="Abweichung zum Basisplan in Tagen (positiv = später)">
             Δ

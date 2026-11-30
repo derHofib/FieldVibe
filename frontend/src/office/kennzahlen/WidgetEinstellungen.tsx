@@ -48,7 +48,7 @@ const TITEL_MAX = 80;
 function Abschnitt({ titel, children }: { titel: string; children: React.ReactNode }) {
   return (
     <section className="space-y-2 px-4 py-3">
-      <h3 className="text-meta font-semibold tracking-wide text-label2 uppercase">{titel}</h3>
+      <h3 className="text-meta font-semibold text-label2">{titel}</h3>
       {children}
     </section>
   );

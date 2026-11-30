@@ -168,7 +168,7 @@ export function KundeVorOrtTab({
       ) : (
         gruppen.map((g) => (
           <section key={g.standortId ?? "ohne"} aria-label={g.titel ?? `Ohne ${begriff}`} className="card-ap p-4">
-            <h2 className="mb-1 text-sekundaer font-semibold tracking-wide text-label2 uppercase">
+            <h2 className="mb-1 text-sekundaer font-semibold text-label2">
               {g.titel ? `${begriff}: ${g.titel}` : `Ohne ${begriff}`}
               <span className="ml-2 font-normal">{g.kontakte.length}</span>
             </h2>

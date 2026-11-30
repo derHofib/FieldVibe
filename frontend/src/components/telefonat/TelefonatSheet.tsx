@@ -331,7 +331,7 @@ function TelefonatSheetInhalt({
         {uhr && (
           <div className="flex items-center justify-between gap-3 rounded-[var(--radius-ap-card)] bg-fill p-3" aria-live="off">
             <div>
-              <div className="text-meta font-semibold uppercase tracking-wide text-label2">
+              <div className="text-meta font-semibold text-label2">
                 {laeuft ? "Gespräch läuft" : "Gespräch beendet"}
               </div>
               <div className="font-heading text-[28px] font-semibold tabular-nums text-label" data-testid="anruf-uhr">
@@ -406,7 +406,7 @@ function TelefonatSheetInhalt({
         )}
 
         <div>
-          <div className="mb-1 text-meta font-semibold uppercase tracking-wide text-label2">Gespräch</div>
+          <div className="mb-1 text-meta font-semibold text-label2">Gespräch</div>
           <SegmentedControl
             ariaLabel="Richtung"
             groesse="touch"
@@ -546,7 +546,7 @@ function TelefonatSheetInhalt({
         </div>
 
         <div>
-          <div className="mb-1 text-meta font-semibold uppercase tracking-wide text-label2">Ergebnis</div>
+          <div className="mb-1 text-meta font-semibold text-label2">Ergebnis</div>
           <SegmentedControl<TelefonatErgebnis>
             ariaLabel="Ergebnis"
             groesse="touch"
@@ -575,7 +575,7 @@ function TelefonatSheetInhalt({
         </Feld>
 
         <div>
-          <div className="mb-1 text-meta font-semibold uppercase tracking-wide text-label2">Danach</div>
+          <div className="mb-1 text-meta font-semibold text-label2">Danach</div>
           <GroupedList>
             <GroupedListRow last={!zeigtArbeitszeit && !form.rueckrufAn}>
               <IconBadge icon={Bell} tone="violet" size="sm" />

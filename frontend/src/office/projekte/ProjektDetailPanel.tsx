@@ -151,7 +151,7 @@ export function ProjektDetailPanel({
     >
       <div className="space-y-2 px-4 pt-4">
         <div className="flex items-center gap-2">
-          <span className="text-meta font-semibold tracking-wide text-label2 uppercase">Projekt</span>
+          <span className="text-meta font-semibold text-label2">Projekt</span>
           <StatusPille status={aktiv.archiviert ? "geplant" : "arbeit"} label={aktiv.archiviert ? "Archiviert" : "Aktiv"} />
           {aktiv.erstellt_via === "ki" && <ClaudeMarke label="per KI" klein />}
         </div>

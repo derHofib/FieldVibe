@@ -168,7 +168,7 @@ export function ProfilUrlaubKarte({ mitLink }: { mitLink: boolean }) {
         </p>
       )}
       <div className="mt-3">
-        <p className="mb-1 text-meta font-semibold tracking-wide text-label2 uppercase">Nächste Abwesenheiten</p>
+        <p className="mb-1 text-meta font-semibold text-label2">Nächste Abwesenheiten</p>
         {kommende.length === 0 ? (
           <p className="text-fliess text-label2">Keine geplant.</p>
         ) : (

@@ -123,7 +123,7 @@ export function MeineAufgabenPage() {
                   type="button"
                   aria-expanded={!zu}
                   onClick={() => z.gruppeUmschalten(g.key)}
-                  className={`flex w-full items-center gap-1 px-1 pt-2 text-left text-meta font-bold tracking-wide uppercase ${
+                  className={`flex w-full items-center gap-1 px-1 pt-2 text-left text-meta font-bold ${
                     g.warnung ? "text-st-fehlt" : "text-label2"
                   }`}
                 >
