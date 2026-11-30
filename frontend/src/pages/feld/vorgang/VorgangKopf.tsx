@@ -65,7 +65,7 @@ export function ChipPopover({
 }
 
 const POPOVER_EINTRAG =
-  "flex min-h-[30px] w-full items-center gap-2 rounded-[6px] px-2 text-left text-sekundaer text-label hover:bg-tint-solid hover:text-white focus-visible:bg-tint-solid focus-visible:text-white focus-visible:outline-none disabled:opacity-40";
+  "flex min-h-[30px] w-full items-center gap-2 rounded-[6px] px-2 text-left text-sekundaer text-label hover:bg-tint-solid hover:text-tint-on focus-visible:bg-tint-solid focus-visible:text-tint-on focus-visible:outline-none disabled:opacity-40";
 
 function tageUeberfaellig(faelligkeitAm: string): number {
   return Math.round((new Date().setHours(0, 0, 0, 0) - new Date(faelligkeitAm).setHours(0, 0, 0, 0)) / (1000 * 60 * 60 * 24));

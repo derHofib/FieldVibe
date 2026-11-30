@@ -90,10 +90,10 @@ function Dialog({ optionen, aufloesen }: Offen) {
           <button
             type="button"
             onClick={() => aufloesen(true)}
-            className={`btn-touch rounded-md px-4 py-2 text-sekundaer font-semibold text-white ${
+            className={`btn-touch rounded-md px-4 py-2 text-sekundaer font-semibold ${
               destruktiv
-                ? "bg-red-700 hover:bg-red-800 dark:bg-red-600 dark:hover:bg-red-500"
-                : "bg-slate-800 hover:bg-slate-900 dark:bg-stone-200 dark:text-stone-900 dark:hover:bg-white"
+                ? "bg-red-700 text-white hover:bg-red-800 dark:bg-red-600 dark:hover:bg-red-500"
+                : "bg-tint-solid text-tint-on hover:opacity-88"
             }`}
           >
             {optionen.bestaetigenLabel ?? (destruktiv ? "Löschen" : "Bestätigen")}

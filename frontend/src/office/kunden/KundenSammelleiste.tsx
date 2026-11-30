@@ -189,18 +189,18 @@ export function KundenSammelleiste({
                     onClick={() => anwenden.mutate({ person: p, modus })}
                     onMouseEnter={() => setVorschau(p.id)}
                     onFocus={() => setVorschau(p.id)}
-                    className="group flex w-full items-center gap-2 rounded-[6px] px-2 py-1.5 text-left hover:bg-tint-solid hover:text-white focus-visible:bg-tint-solid focus-visible:text-white focus-visible:outline-none disabled:opacity-50"
+                    className="group flex w-full items-center gap-2 rounded-[6px] px-2 py-1.5 text-left hover:bg-tint-solid hover:text-tint-on focus-visible:bg-tint-solid focus-visible:text-tint-on focus-visible:outline-none disabled:opacity-50"
                   >
                     <Monogramm name={p.name} groesse={28} />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-fliess text-label group-hover:text-white group-focus-visible:text-white">{p.name}</span>
+                      <span className="block truncate text-fliess text-label group-hover:text-tint-on group-focus-visible:text-tint-on">{p.name}</span>
                       {p.untertitel && (
-                        <span className="block truncate text-meta text-label2 group-hover:text-white/80 group-focus-visible:text-white/80">
+                        <span className="block truncate text-meta text-label2 group-hover:text-tint-on/80 group-focus-visible:text-tint-on/80">
                           {p.untertitel}
                         </span>
                       )}
                     </span>
-                    <span className="shrink-0 text-sekundaer text-label2 group-hover:text-white/80 group-focus-visible:text-white/80">
+                    <span className="shrink-0 text-sekundaer text-label2 group-hover:text-tint-on/80 group-focus-visible:text-tint-on/80">
                       {kundenText(p.anzahl)}
                     </span>
                   </button>
@@ -223,7 +223,7 @@ export function KundenSammelleiste({
                     backgroundColor: auchHaupt ? "var(--tint)" : "transparent",
                   }}
                 >
-                  {auchHaupt && <Check size={12} strokeWidth={3} className="text-white" />}
+                  {auchHaupt && <Check size={12} strokeWidth={3} className="text-tint-on" />}
                 </span>
                 <span>
                   Gleich als Hauptbetreuer setzen,

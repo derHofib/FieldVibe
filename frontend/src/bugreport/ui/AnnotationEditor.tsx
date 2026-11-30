@@ -100,7 +100,7 @@ export function AnnotationEditor({
               setWerkzeug(key);
             }}
             className={`flex h-9 w-9 items-center justify-center rounded-[8px] ${
-              werkzeug === key ? "bg-tint-solid text-white" : "bg-fill text-label"
+              werkzeug === key ? "bg-tint-solid text-tint-on" : "bg-fill text-label"
             }`}
           >
             <Icon size={18} strokeWidth={2} aria-hidden="true" />

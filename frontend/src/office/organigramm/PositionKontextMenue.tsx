@@ -127,7 +127,7 @@ export function PositionKontextMenue({
               role="menuitem"
               type="button"
               onClick={() => onWahl(aktion)}
-              className={`flex h-[30px] w-full items-center gap-2 rounded-[6px] px-2 text-left hover:bg-tint-solid hover:text-white focus-visible:bg-tint-solid focus-visible:text-white focus-visible:outline-none ${
+              className={`flex h-[30px] w-full items-center gap-2 rounded-[6px] px-2 text-left hover:bg-tint-solid hover:text-tint-on focus-visible:bg-tint-solid focus-visible:text-tint-on focus-visible:outline-none ${
                 gefaehrlich ? "text-st-fehlt" : "text-label"
               }`}
             >

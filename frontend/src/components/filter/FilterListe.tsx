@@ -81,13 +81,13 @@ export function Liste({
                 onMouseEnter={() => onAktiv?.(i)}
                 onMouseMove={() => !hervor && onAktiv?.(i)}
                 className={`${ZEILE_OFFICE} ${
-                  hervor ? "bg-tint-solid text-white" : "text-label"
+                  hervor ? "bg-tint-solid text-tint-on" : "text-label"
                 }`}
               >
                 {Icon && <Icon size={15} strokeWidth={2} className={`shrink-0 ${hervor ? "" : "text-label2"}`} aria-hidden="true" />}
                 <span className="min-w-0 flex-1 truncate">{e.label}</span>
                 {e.rechts && (
-                  <span className={`shrink-0 text-meta ${hervor ? "text-white/85" : "text-label2"}`}>
+                  <span className={`shrink-0 text-meta ${hervor ? "text-tint-on/85" : "text-label2"}`}>
                     {e.rechts}
                   </span>
                 )}

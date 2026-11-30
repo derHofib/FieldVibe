@@ -276,7 +276,7 @@ function LvPositionFelder({
                   onClick={() => setKalkulationsmodus(modus)}
                   className={`flex-1 px-3 py-1.5 text-sekundaer font-semibold ${
                     kalkulationsmodus === modus
-                      ? "bg-tint-solid text-white"
+                      ? "bg-tint-solid text-tint-on"
                       : "text-label hover:bg-fill"
                   }`}
                 >

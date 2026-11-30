@@ -199,8 +199,8 @@ export function ProjektZeitplanMobilPage() {
                               {antragBereich(e)}
                             </div>
                             <div className="flex shrink-0 flex-col items-end gap-1 text-sekundaer text-label2 tabular-nums">
-                              {aktiv && <span className="rounded-full bg-tint-solid px-2 py-0.5 text-meta font-semibold text-white">Heute</span>}
-                              {dieseWoche && <span className="rounded-full bg-tint-solid px-2 py-0.5 text-meta font-semibold text-white">Diese Woche</span>}
+                              {aktiv && <span className="rounded-full bg-tint-solid px-2 py-0.5 text-meta font-semibold text-tint-on">Heute</span>}
+                              {dieseWoche && <span className="rounded-full bg-tint-solid px-2 py-0.5 text-meta font-semibold text-tint-on">Diese Woche</span>}
                               {e.typ === "schritt" && <span>{e.erledigt ? "Erledigt" : `${e.fortschritt} %`}</span>}
                               {e.typ === "meilenstein" && e.erledigt && <span>Erledigt</span>}
                             </div>

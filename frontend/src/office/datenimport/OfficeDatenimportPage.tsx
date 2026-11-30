@@ -186,7 +186,7 @@ export function OfficeDatenimportPage() {
                   disabled={!erreichbar(s) || beschaeftigt}
                   onClick={() => setSchritt(s)}
                   className={`h-8 rounded-full px-3 text-sekundaer font-semibold disabled:opacity-50 ${
-                    aktiv ? "bg-tint-solid text-white" : "bg-fill text-label"
+                    aktiv ? "bg-tint-solid text-tint-on" : "bg-fill text-label"
                   }`}
                 >
                   {s}. {SCHRITT_TITEL[s]}
@@ -213,7 +213,7 @@ export function OfficeDatenimportPage() {
                 <label
                   key={key}
                   className={`flex cursor-pointer items-center gap-2 rounded-[var(--radius-ap-md)] px-3 py-2 text-fliess ${
-                    entitaet === key ? "bg-tint-solid text-white" : "bg-fill text-label"
+                    entitaet === key ? "bg-tint-solid text-tint-on" : "bg-fill text-label"
                   }`}
                 >
                   <input

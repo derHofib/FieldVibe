@@ -51,7 +51,7 @@ export function NeueRechnungForm({
             onClick={() => setModus(m)}
             className={`flex-1 rounded-full py-1.5 text-meta font-semibold ${
               modus === m
-                ? "btn-ap-primary text-white"
+                ? "btn-ap-primary text-tint-on"
                 : "text-label2"
             }`}
           >

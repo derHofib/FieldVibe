@@ -96,13 +96,13 @@ export function ExportPanel({
                 onClick={() => setFormat(f.key)}
                 className={`rounded-xl p-3.5 text-center ${
                   format === f.key
-                    ? "btn-ap-primary text-white"
+                    ? "btn-ap-primary text-tint-on"
                     : "border border-sep text-label "
                 }`}
               >
                 <f.icon size={20} strokeWidth={2} className="mx-auto" />
                 <div className="mt-2 text-sekundaer font-bold">{f.label}</div>
-                <div className={`mt-0.5 text-meta ${format === f.key ? "text-white/85" : "text-label2"}`}>
+                <div className={`mt-0.5 text-meta ${format === f.key ? "text-tint-on/85" : "text-label2"}`}>
                   {f.sub}
                 </div>
               </button>

@@ -75,7 +75,7 @@ export function Layout() {
                     {item.to === "/bugfixes" && offeneBugfixes > 0 && (
                       <span
                         aria-label={`${offeneBugfixes} offene Fehler und neue Ideen`}
-                        className="absolute top-0.5 right-0.5 min-w-4 rounded-full bg-tint-solid px-1 text-center text-meta leading-4 font-semibold text-white tabular-nums sm:static sm:ml-auto"
+                        className="absolute top-0.5 right-0.5 min-w-4 rounded-full bg-tint-solid px-1 text-center text-meta leading-4 font-semibold text-tint-on tabular-nums sm:static sm:ml-auto"
                       >
                         {offeneBugfixes}
                       </span>

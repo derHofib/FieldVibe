@@ -125,7 +125,7 @@ function RegelForm({
                     setWertModus("fest");
                     setValue("");
                   }}
-                  className={`px-2 py-0.5 ${wertModus === "fest" ? "bg-tint-solid text-white" : "text-label2 hover:bg-fill"}`}
+                  className={`px-2 py-0.5 ${wertModus === "fest" ? "bg-tint-solid text-tint-on" : "text-label2 hover:bg-fill"}`}
                 >
                   Fester Wert
                 </button>
@@ -135,7 +135,7 @@ function RegelForm({
                     setWertModus("formel");
                     setValue(null);
                   }}
-                  className={`px-2 py-0.5 ${wertModus === "formel" ? "bg-tint-solid text-white" : "text-label2 hover:bg-fill"}`}
+                  className={`px-2 py-0.5 ${wertModus === "formel" ? "bg-tint-solid text-tint-on" : "text-label2 hover:bg-fill"}`}
                 >
                   Formel
                 </button>

@@ -133,7 +133,7 @@ export function GanttZeitleiste({
                 className={`absolute top-0 flex items-center justify-center text-meta tabular-nums ${wochenendTag ? "text-label3" : "text-label2"}`}
                 style={{ left: (s.von - bereich.ursprung) * px, width: (s.bis - s.von) * px, height: KOPF_ZEILE_HOEHE }}
               >
-                {istHeute ? <span className="rounded-full bg-tint-solid px-1.5 leading-[16px] font-semibold text-white">{s.label}</span> : s.label}
+                {istHeute ? <span className="rounded-full bg-tint-solid px-1.5 leading-[16px] font-semibold text-tint-on">{s.label}</span> : s.label}
               </div>
             );
           })}

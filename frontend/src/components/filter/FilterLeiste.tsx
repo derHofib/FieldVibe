@@ -335,7 +335,7 @@ function OfficeLeiste<T>({
               setAlleOffen(false);
               e.starten();
             }}
-            className="flex min-h-[30px] w-full items-center rounded-[6px] px-2 text-left text-sekundaer text-label hover:bg-tint-solid hover:text-white"
+            className="flex min-h-[30px] w-full items-center rounded-[6px] px-2 text-left text-sekundaer text-label hover:bg-tint-solid hover:text-tint-on"
           >
             Filter hinzufügen
           </button>
@@ -399,7 +399,7 @@ function FeldLeiste<T>({
           type="button"
           onClick={e.starten}
           aria-haspopup="dialog"
-          className="inline-flex h-[34px] shrink-0 items-center gap-1.5 rounded-full bg-tint-solid px-3.5 text-fliess font-semibold text-white"
+          className="inline-flex h-[34px] shrink-0 items-center gap-1.5 rounded-full bg-tint-solid px-3.5 text-fliess font-semibold text-tint-on"
         >
           <Funnel size={16} strokeWidth={2} aria-hidden="true" />
           Filter

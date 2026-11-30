@@ -23,7 +23,7 @@ export function AbhakKreis({
         backgroundColor: checked ? "var(--tint)" : "transparent",
       }}
     >
-      {checked && <Check size={14} strokeWidth={3} className="text-white" />}
+      {checked && <Check size={14} strokeWidth={3} className="text-tint-on" />}
     </button>
   );
 }

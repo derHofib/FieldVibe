@@ -222,7 +222,7 @@ export function DispoBoardPage() {
               aria-pressed={i === tagIndex}
               onClick={() => setTagIndex(i)}
               className={`btn-touch flex flex-col items-center justify-center rounded-lg py-1 text-sekundaer ${
-                i === tagIndex ? "bg-tint-solid font-semibold text-white" : "card-ap text-label"
+                i === tagIndex ? "bg-tint-solid font-semibold text-tint-on" : "card-ap text-label"
               }`}
             >
               {WOCHENTAGE[i]}

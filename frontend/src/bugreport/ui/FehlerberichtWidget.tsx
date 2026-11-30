@@ -127,7 +127,7 @@ export function FehlerberichtProvider({
       {darfMelden && modus !== null && (
         <div
           {...{ [IGNORIEREN_ATTRIBUT]: "" }}
-          className="fixed left-1/2 z-40 flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-1 rounded-full bg-tint-solid py-1 pr-1 pl-4 text-white shadow-[0_4px_16px_rgba(0,0,0,.3)]"
+          className="fixed left-1/2 z-40 flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-1 rounded-full bg-tint-solid py-1 pr-1 pl-4 text-tint-on shadow-[0_4px_16px_rgba(0,0,0,.3)]"
           style={{ bottom: "calc(76px + env(safe-area-inset-bottom))" }}
           role="region"
           aria-label={modus === "idee" ? "Idee einreichen – Aufnahmemodus" : "Fehler melden – Aufnahmemodus"}

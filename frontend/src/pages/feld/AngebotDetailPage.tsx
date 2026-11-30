@@ -381,7 +381,7 @@ export function AngebotDetailPage({ id: idProp }: { id?: string } = {}) {
                   onClick={() => setForm({ ...form, positionstyp: typ })}
                   className={`btn-touch rounded-md px-3 py-1.5 text-sekundaer font-medium ${
                     form.positionstyp === typ
-                      ? "bg-tint-solid text-white"
+                      ? "bg-tint-solid text-tint-on"
                       : "bg-white text-label ring-1 ring-sep dark:bg-stone-800 "
                   }`}
                 >
