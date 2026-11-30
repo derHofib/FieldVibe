@@ -199,6 +199,6 @@ describe("Hilfsfunktionen", () => {
     const farben = alterFarben(
       zeilen(["Nicht fällig", 1], ["1–30 Tage", 1], ["31–60 Tage", 1], ["61–90 Tage", 1], ["über 90 Tage", 1]),
     );
-    expect(farben).toEqual(["var(--tint)", "var(--st-arbeit-dot)", "var(--st-arbeit-dot)", "var(--st-fehlt-dot)", "var(--st-fehlt-dot)"]);
+    expect(farben).toEqual(["var(--chart)", "var(--st-arbeit-dot)", "var(--st-arbeit-dot)", "var(--st-fehlt-dot)", "var(--st-fehlt-dot)"]);
   });
 });

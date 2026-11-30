@@ -27,7 +27,7 @@ export function KlebezettelNode({ id, data, selected }: NodeProps<BoardNode>) {
         selected ? "ring-2 ring-tint" : ""
       }`}
     >
-      <Handle type="target" position={Position.Top} className="!h-2 !w-2 !border-none !bg-slate-300 dark:!bg-stone-600" />
+      <Handle type="target" position={Position.Top} className="!h-2 !w-2 !border-none !bg-sepstrong" />
       {/* Nur bei Auswahl sichtbar, sonst wuerde jeder Klebezettel dauerhaft
           vier Punkte mitschleppen -- analog zum Resize-Handle bei RahmenNode. */}
       {selected && (
@@ -51,7 +51,7 @@ export function KlebezettelNode({ id, data, selected }: NodeProps<BoardNode>) {
         placeholder="Notiz…"
         className="nodrag w-full resize-none bg-transparent text-xs font-medium outline-none placeholder:text-current placeholder:opacity-50"
       />
-      <Handle type="source" position={Position.Bottom} className="!h-2 !w-2 !border-none !bg-slate-300 dark:!bg-stone-600" />
+      <Handle type="source" position={Position.Bottom} className="!h-2 !w-2 !border-none !bg-sepstrong" />
     </div>
   );
 }

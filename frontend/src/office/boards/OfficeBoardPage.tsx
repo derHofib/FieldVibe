@@ -277,7 +277,7 @@ function OfficeBoardCanvas({ boardId }: { boardId: string }) {
     const { toPng } = await import("html-to-image");
     const viewport = wrapperRef.current?.querySelector<HTMLElement>(".react-flow__viewport");
     if (!viewport) return;
-    const dataUrl = await toPng(viewport, { backgroundColor: "#f8fafc" });
+    const dataUrl = await toPng(viewport, { backgroundColor: getComputedStyle(document.documentElement).getPropertyValue("--gbg").trim() || undefined });
     const a = document.createElement("a");
     a.href = dataUrl;
     a.download = `${board?.name ?? "board"}.png`;
@@ -289,7 +289,7 @@ function OfficeBoardCanvas({ boardId }: { boardId: string }) {
     const { default: jsPDF } = await import("jspdf");
     const viewport = wrapperRef.current?.querySelector<HTMLElement>(".react-flow__viewport");
     if (!viewport) return;
-    const dataUrl = await toPng(viewport, { backgroundColor: "#f8fafc" });
+    const dataUrl = await toPng(viewport, { backgroundColor: getComputedStyle(document.documentElement).getPropertyValue("--gbg").trim() || undefined });
     const bild = new Image();
     bild.src = dataUrl;
     await new Promise((resolve) => (bild.onload = resolve));
@@ -406,7 +406,7 @@ function OfficeBoardCanvas({ boardId }: { boardId: string }) {
           onNodeClick={() => setKontextMenu(null)}
           onMoveStart={() => setKontextMenu(null)}
         >
-          <Background gap={26} color="#cbd5e1" />
+          <Background gap={26} color="var(--sepstrong)" />
           <Controls showInteractive={false} />
         </ReactFlow>
 

@@ -7,7 +7,7 @@ export function TextNode({ id, data, selected }: NodeProps<BoardNode>) {
   const { text } = data as TextDaten;
   return (
     <div className={`w-[180px] ${selected ? "ring-2 ring-tint" : ""}`}>
-      <Handle type="target" position={Position.Top} className="!h-2 !w-2 !border-none !bg-slate-300 dark:!bg-stone-600" />
+      <Handle type="target" position={Position.Top} className="!h-2 !w-2 !border-none !bg-sepstrong" />
       <textarea
         value={text}
         onChange={(e) => updateNodeData(id, { text: e.target.value })}
@@ -15,7 +15,7 @@ export function TextNode({ id, data, selected }: NodeProps<BoardNode>) {
         placeholder="Text…"
         className="nodrag w-full resize-none bg-transparent text-sm font-semibold text-label outline-none placeholder:text-label3 "
       />
-      <Handle type="source" position={Position.Bottom} className="!h-2 !w-2 !border-none !bg-slate-300 dark:!bg-stone-600" />
+      <Handle type="source" position={Position.Bottom} className="!h-2 !w-2 !border-none !bg-sepstrong" />
     </div>
   );
 }

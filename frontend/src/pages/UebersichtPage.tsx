@@ -54,9 +54,9 @@ function SystemStatus() {
 // >90% kritisch -- dieselbe Einteilung fuer alle drei Metriken, damit die
 // Kacheln auf den ersten Blick vergleichbar sind.
 function ampelFarbe(percent: number): { bar: string; text: string; spark: string } {
-  if (percent >= 90) return { bar: "bg-st-fehlt-dot", text: "text-st-fehlt ", spark: "#ef4444" };
-  if (percent >= 70) return { bar: "bg-st-arbeit-dot", text: "text-st-arbeit ", spark: "#f59e0b" };
-  return { bar: "bg-st-erledigt-dot", text: "text-st-erledigt ", spark: "#10b981" };
+  if (percent >= 90) return { bar: "bg-st-fehlt-dot", text: "text-st-fehlt ", spark: "var(--st-fehlt-dot)" };
+  if (percent >= 70) return { bar: "bg-st-arbeit-dot", text: "text-st-arbeit ", spark: "var(--st-arbeit-dot)" };
+  return { bar: "bg-st-erledigt-dot", text: "text-st-erledigt ", spark: "var(--st-erledigt-dot)" };
 }
 
 function ResourceRow({

@@ -15,7 +15,7 @@ export function ChecklisteNode({ id, data, selected }: NodeProps<BoardNode>) {
         selected ? "ring-2 ring-tint" : ""
       }`}
     >
-      <Handle type="target" position={Position.Top} className="!h-2 !w-2 !border-none !bg-slate-300 dark:!bg-stone-600" />
+      <Handle type="target" position={Position.Top} className="!h-2 !w-2 !border-none !bg-sepstrong" />
       <input
         value={titel}
         onChange={(e) => updateNodeData(id, { titel: e.target.value })}
@@ -31,7 +31,7 @@ export function ChecklisteNode({ id, data, selected }: NodeProps<BoardNode>) {
               onChange={(e) =>
                 punkteSetzen(punkte.map((p, pi) => (pi === i ? { ...p, erledigt: e.target.checked } : p)))
               }
-              className="h-3.5 w-3.5 shrink-0 accent-blue-600"
+              className="h-3.5 w-3.5 shrink-0 accent-tint-solid"
             />
             <input
               value={punkt.text}
@@ -57,7 +57,7 @@ export function ChecklisteNode({ id, data, selected }: NodeProps<BoardNode>) {
       >
         <Plus size={12} strokeWidth={2.5} /> Punkt
       </button>
-      <Handle type="source" position={Position.Bottom} className="!h-2 !w-2 !border-none !bg-slate-300 dark:!bg-stone-600" />
+      <Handle type="source" position={Position.Bottom} className="!h-2 !w-2 !border-none !bg-sepstrong" />
     </div>
   );
 }

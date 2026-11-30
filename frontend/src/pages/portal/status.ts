@@ -1,4 +1,6 @@
-import type { AngebotStatus } from "../../types";
+import type { StatusKey } from "../../components/apple/status";
+import { vorgangStatusZuToken } from "../../components/apple/status";
+import type { AngebotStatus, VorgangStatus } from "../../types";
 
 // Gemeinsame Quelle fuer PortalAngebotePage (Liste) und
 // PortalAngebotDetailPage (Detail) -- vorher zwei identische Kopien, die bei
@@ -13,11 +15,11 @@ export const ANGEBOT_STATUS_LABEL: Record<AngebotStatus, string> = {
 };
 
 export const ANGEBOT_STATUS_BADGE: Record<AngebotStatus, string> = {
-  entwurf: "border rounded-[var(--radius-ap-pill)] border-slate-300 text-slate-500 dark:border-stone-700 dark:text-stone-400",
-  versendet: "border rounded-[var(--radius-ap-pill)] border-blue-400 text-blue-700 dark:border-blue-600 dark:text-blue-300",
-  angenommen: "border rounded-[var(--radius-ap-pill)] border-green-400 text-green-700 dark:border-green-600 dark:text-green-300",
-  abgelehnt: "border rounded-[var(--radius-ap-pill)] border-red-400 text-red-700 dark:border-red-600 dark:text-red-300",
-  widerrufen: "border rounded-[var(--radius-ap-pill)] border-st-arbeit text-st-arbeit",
+  entwurf: "rounded-[var(--radius-ap-pill)] bg-st-geplant-bg text-st-geplant",
+  versendet: "rounded-[var(--radius-ap-pill)] bg-st-neu-bg text-st-neu",
+  angenommen: "rounded-[var(--radius-ap-pill)] bg-st-erledigt-bg text-st-erledigt",
+  abgelehnt: "rounded-[var(--radius-ap-pill)] bg-st-fehlt-bg text-st-fehlt",
+  widerrufen: "rounded-[var(--radius-ap-pill)] bg-st-arbeit-bg text-st-arbeit",
 };
 
 // Laienverstaendliche Erklaerung fuer den Kunden -- nur auf der Detailseite
@@ -29,3 +31,41 @@ export const ANGEBOT_STATUS_ERKLAERUNG: Record<AngebotStatus, string> = {
   abgelehnt: "Sie haben dieses Angebot abgelehnt.",
   widerrufen: "Sie haben diesen Vertrag widerrufen.",
 };
+
+// Kurze, laienverstaendliche Erklaerung je Status -- die internen Labels
+// reichen fuer Techniker, aber ein Kunde ohne Vorwissen weiss bei "Wartet auf
+// Kunde" sonst nicht, was von ihm erwartet wird.
+export const STATUS_ERKLAERUNG: Record<VorgangStatus, string> = {
+  neu: "Ihr Auftrag ist eingegangen und wird eingeplant.",
+  geplant: "Für Ihren Auftrag ist bereits ein Termin vorgesehen.",
+  in_arbeit: "Der Techniker arbeitet aktuell an diesem Auftrag.",
+  wartet_kunde: "Wir warten auf eine Rückmeldung von Ihnen — bitte im Verlauf unten nachsehen.",
+  abgeschlossen: "Die Arbeiten sind abgeschlossen.",
+  abgerechnet: "Der Auftrag ist abgeschlossen und wurde bereits abgerechnet.",
+  storniert: "Dieser Auftrag wurde storniert.",
+};
+
+export const VORGANG_SCHRITTE = ["Angefragt", "Geplant", "In Arbeit", "Fertig", "Abgerechnet"];
+
+/** Position im Fortschrittsband; "abgerechnet" = alle Schritte erledigt. */
+export const VORGANG_SCHRITT_INDEX: Record<VorgangStatus, number> = {
+  neu: 0,
+  geplant: 1,
+  in_arbeit: 2,
+  wartet_kunde: 2,
+  abgeschlossen: 3,
+  abgerechnet: VORGANG_SCHRITTE.length,
+  storniert: -1,
+};
+
+const PILLE_KLASSE: Record<StatusKey, string> = {
+  neu: "bg-st-neu-bg text-st-neu",
+  geplant: "bg-st-geplant-bg text-st-geplant",
+  arbeit: "bg-st-arbeit-bg text-st-arbeit",
+  fehlt: "bg-st-fehlt-bg text-st-fehlt",
+  erledigt: "bg-st-erledigt-bg text-st-erledigt",
+  wartet: "bg-st-wartet-bg text-st-wartet",
+};
+export const VORGANG_STATUS_BADGE: Record<VorgangStatus, string> = Object.fromEntries(
+  (Object.keys(VORGANG_SCHRITT_INDEX) as VorgangStatus[]).map((k) => [k, `rounded-[var(--radius-ap-pill)] ${PILLE_KLASSE[vorgangStatusZuToken(k)]}`]),
+) as Record<VorgangStatus, string>;

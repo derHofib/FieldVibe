@@ -227,10 +227,10 @@ export function GanttZeitleiste({
               width={infoBreite}
               height={20}
               rx={6}
-              fill="#1c1c1e"
+              className="fill-tint-solid"
               fillOpacity={0.92}
             />
-            <text x={Math.max(2, Math.min(ziehGeo.x, breite - infoBreite - 2)) + 8} y={infoY + 14} fontSize={11} fontWeight={600} fill="#fff">
+            <text x={Math.max(2, Math.min(ziehGeo.x, breite - infoBreite - 2)) + 8} y={infoY + 14} fontSize={11} fontWeight={600} className="fill-tint-on">
               {zieh.info}
             </text>
           </g>

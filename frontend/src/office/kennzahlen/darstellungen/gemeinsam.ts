@@ -22,8 +22,8 @@ export interface DarstellungProps {
   gruppierungLabel?: string;
 }
 
-export const AKZENT = "var(--tint)";
-export const VORPERIODE_FARBE = "var(--fill2)";
+export const AKZENT = "var(--chart)";
+export const VORPERIODE_FARBE = "var(--chart2)";
 
 export function hatVorperiode(daten: KennzahlDaten, vergleich: boolean): boolean {
   return vergleich && daten.zeilen.some((z) => z.vorperiode !== null);

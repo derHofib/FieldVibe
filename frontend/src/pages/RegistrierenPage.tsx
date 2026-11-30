@@ -3,8 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { authApi } from "../api/endpoints";
 import { ApiError } from "../api/client";
-import Blueprint from "../components/Blueprint";
-import { Logo } from "../components/brand/Logo";
+import { AuthLayout } from "../components/AuthLayout";
 import { useAuth } from "../context/AuthContext";
 import { RechtlicheLinks } from "../components/RechtlicheLinks";
 import { MIN_PASSWORT_LAENGE } from "../utils/passwort";
@@ -36,14 +35,10 @@ export function RegistrierenPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-card p-4">
-      <div className="w-full max-w-sm">
-        <div className="mb-6 flex justify-center">
-          <Logo variante="wortmarke" hoehe={32} />
-        </div>
-
-        <Blueprint className="bg-card p-8">
-          <h1 className="mb-6 text-center font-heading text-zeile font-semibold text-label">
+    <AuthLayout fuss={<RechtlicheLinks className="mt-8" />}>
+      <div>
+        <div>
+          <h1 className="mb-1.5 text-titel-mobil font-semibold tracking-[-0.02em] text-label">
             Einladung annehmen
           </h1>
 
@@ -87,9 +82,8 @@ export function RegistrierenPage() {
               {submitting ? "Registrieren…" : "Konto erstellen"}
             </button>
           </form>
-        </Blueprint>
-        <RechtlicheLinks className="mt-6" />
+        </div>
       </div>
-    </div>
+    </AuthLayout>
   );
 }

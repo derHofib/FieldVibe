@@ -61,7 +61,7 @@ export function ExportPanel({
   const notizen = nodes.filter((n) => notizText(n) !== null);
 
   return (
-    <div className="absolute inset-0 z-20 flex justify-end bg-slate-900/40" onClick={onClose}>
+    <div className="absolute inset-0 z-20 flex justify-end bg-scrim" onClick={onClose}>
       <div
         onClick={(e) => e.stopPropagation()}
         className="flex h-full w-[420px] flex-col bg-card shadow-2xl"

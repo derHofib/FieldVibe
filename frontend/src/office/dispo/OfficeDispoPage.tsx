@@ -27,6 +27,9 @@ import { Karte, SeitenKopf } from "../OfficeUi";
 import { useAuth } from "../../context/AuthContext";
 import { useBestaetigung } from "../../components/ConfirmDialog";
 import { Select } from "../../components/apple/Select";
+import { Monogramm } from "../../components/apple/Monogramm";
+import { StatusPille } from "../../components/apple/StatusPille";
+import { STATUS_PILLE_KLASSE, type StatusKey } from "../../components/apple/status";
 import { SkeletonList } from "../../components/Skeleton";
 
 const START_STUNDE = 7;
@@ -38,6 +41,23 @@ const ROW_HOEHE = 64;
 const BAR_PAD = 8;
 const LABEL_BREITE = 160;
 const RASTER_MINUTEN = 15;
+
+// Terminstatus -> Statusfarbe des Blocks; "bestätigt" ist die zugesagte
+// Stufe und bekommt deshalb "neu" (Blau), abgesagt bleibt neutral.
+const TERMIN_STATUS_TOKEN: Record<Termin["status"], StatusKey> = {
+  geplant: "geplant",
+  bestaetigt: "neu",
+  abgeschlossen: "erledigt",
+  abgesagt: "geplant",
+};
+const TERMIN_KANTE: Record<StatusKey, string> = {
+  neu: "bg-st-neu-dot",
+  geplant: "bg-st-geplant-dot",
+  arbeit: "bg-st-arbeit-dot",
+  fehlt: "bg-st-fehlt-dot",
+  erledigt: "bg-st-erledigt-dot",
+  wartet: "bg-st-wartet-dot",
+};
 const GESAMT_MINUTEN = (ENDE_STUNDE - START_STUNDE) * 60;
 const GESAMT_BREITE = (ENDE_STUNDE - START_STUNDE) * PX_PRO_STUNDE;
 
@@ -292,12 +312,12 @@ export function OfficeDispoPage() {
       )}
 
       <div className="flex items-start gap-4">
-        <div className="w-64 shrink-0 space-y-2">
+        <div className="w-[228px] shrink-0 space-y-2">
           <div className="flex items-center justify-between px-1">
-            <span className="text-sekundaer font-bold text-label2">
-              Nicht disponiert
+            <span className="text-meta font-semibold text-label2">
+              Ungeplant
             </span>
-            <span className="rounded-full bg-fill px-1.5 text-meta font-bold text-label2">
+            <span className="rounded-full bg-fill px-2 text-meta font-semibold text-label2 tabular-nums">
               {backlog.length}
             </span>
           </div>
@@ -308,7 +328,7 @@ export function OfficeDispoPage() {
           ) : backlog.length === 0 ? (
             <EmptyState icon={Inbox} text="Alles disponiert." />
           ) : (
-            <div className="max-h-[calc(100vh-220px)] space-y-2 overflow-y-auto pr-1">
+            <div className="max-h-[calc(100vh-220px)] space-y-2 overflow-y-auto p-0.5">
               {backlog.map((v) => {
                 const ueberfaellig = istUeberfaellig(v.faelligkeit_am);
                 return (
@@ -320,11 +340,7 @@ export function OfficeDispoPage() {
                       e.dataTransfer.setData("application/x-vorgang-titel", v.titel);
                       e.dataTransfer.effectAllowed = "copy";
                     }}
-                    className={`card-interactive cursor-grab rounded-xl border bg-card p-2.5 ${
-                      ueberfaellig
-                        ? "border-st-fehlt "
-                        : "border-sep"
-                    }`}
+                    className="card-ap card-interactive cursor-grab rounded-[12px] px-3 py-2.5"
                   >
                     {/* Als Button: per Drag&Drop auf die Zeitachse ziehen bleibt
                         der Hauptweg, aber per Tastatur/Screenreader ist die Karte
@@ -336,13 +352,10 @@ export function OfficeDispoPage() {
                       disabled={technikers.length === 0}
                       className="flex w-full items-start gap-1.5 text-left disabled:cursor-not-allowed"
                     >
-                      <GripVertical
-                        size={14}
-                        className="mt-0.5 shrink-0 text-label2"
-                      />
                       <div className="min-w-0 flex-1">
-                        <p className="text-meta font-bold text-label2">
+                        <p className="flex items-center justify-between text-meta text-label3 tabular-nums">
                           {v.vorgangsnummer}
+                          <GripVertical size={14} aria-hidden="true" />
                         </p>
                         <p className="truncate text-sekundaer font-semibold text-label">
                           {v.titel}
@@ -351,16 +364,15 @@ export function OfficeDispoPage() {
                           {v.kunde_name}
                         </p>
                         {v.faelligkeit_am && (
-                          <span
-                            className={`mt-1 inline-block rounded-full px-2 py-0.5 text-meta font-semibold ${
-                              ueberfaellig
-                                ? "bg-st-fehlt-bg text-st-fehlt  "
-                                : "bg-fill text-label2 "
-                            }`}
-                          >
-                            {ueberfaellig
-                              ? `${tageSeit(v.faelligkeit_am)} Tage überfällig`
-                              : `fällig ${new Date(v.faelligkeit_am).toLocaleDateString("de-DE")}`}
+                          <span className="mt-1.5 block">
+                            <StatusPille
+                              status={ueberfaellig ? "fehlt" : "geplant"}
+                              label={
+                                ueberfaellig
+                                  ? `${tageSeit(v.faelligkeit_am)} Tage überfällig`
+                                  : `fällig ${new Date(v.faelligkeit_am).toLocaleDateString("de-DE")}`
+                              }
+                            />
                           </span>
                         )}
                       </div>
@@ -369,6 +381,9 @@ export function OfficeDispoPage() {
                 );
               })}
             </div>
+          )}
+          {backlog.length > 0 && (
+            <p className="pt-1 text-center text-meta text-label3">Vorgang in den Plan ziehen</p>
           )}
         </div>
 
@@ -435,7 +450,8 @@ export function OfficeDispoPage() {
                         className="absolute inset-x-0 flex items-center border-b border-sep px-2 text-sekundaer font-medium text-label "
                         style={{ top: i * ROW_HOEHE, height: ROW_HOEHE }}
                       >
-                        <span className="truncate">{t.name}</span>
+                        <Monogramm name={t.name} groesse={32} />
+                        <span className="ml-2 truncate">{t.name}</span>
                       </div>
                     ))}
                   </div>
@@ -467,7 +483,7 @@ export function OfficeDispoPage() {
                     ))}
                     {jetztOffsetPx !== null && (
                       <div
-                        className="absolute inset-y-0 z-20 w-px bg-st-fehlt-dot "
+                        className="absolute inset-y-0 z-20 w-0.5 bg-acc-line"
                         style={{ left: jetztOffsetPx }}
                       />
                     )}
@@ -485,7 +501,7 @@ export function OfficeDispoPage() {
                           {!!termin.fahrzeit_minuten && (
                             <div
                               title={`${termin.fahrzeit_minuten} Min. Fahrzeit`}
-                              className="absolute flex items-center justify-center rounded-l-md bg-fill text-label2"
+                              className="absolute flex items-center justify-center rounded-l-md bg-fill2 text-label2"
                               style={{
                                 left: (startMin - termin.fahrzeit_minuten) * PX_PRO_MINUTE,
                                 top: rowIndex * ROW_HOEHE + BAR_PAD,
@@ -499,7 +515,7 @@ export function OfficeDispoPage() {
                           {!!termin.pause_minuten && (
                             <div
                               title={`${termin.pause_minuten} Min. Pause`}
-                              className="absolute flex items-center justify-center rounded-r-md bg-fill text-label2"
+                              className="absolute flex items-center justify-center rounded-r-md bg-fill2 text-label2"
                               style={{
                                 left: (startMin + dauerMin) * PX_PRO_MINUTE,
                                 top: rowIndex * ROW_HOEHE + BAR_PAD,
@@ -526,14 +542,16 @@ export function OfficeDispoPage() {
                             <button
                               onClick={() => setBearbeitenId(termin.id)}
                               title={termin.titel}
-                              className={`btn-touch flex h-full w-full flex-col justify-center overflow-hidden border rounded-[var(--radius-ap-md)] border-sep px-2 text-left text-sekundaer ${
-                                abgesagt
-                                  ? "text-label2 line-through"
-                                  : "bg-fill text-label"
-                              }`}
+                              className={`btn-touch relative flex h-full w-full flex-col justify-center overflow-hidden rounded-[var(--radius-ap-md)] py-0 pr-2 pl-3.5 text-left text-sekundaer ${
+                                STATUS_PILLE_KLASSE[TERMIN_STATUS_TOKEN[termin.status]]
+                              } ${abgesagt ? "line-through opacity-70" : ""}`}
                             >
+                              <span
+                                aria-hidden="true"
+                                className={`absolute inset-y-1.5 left-1.5 w-[3px] rounded-full ${TERMIN_KANTE[TERMIN_STATUS_TOKEN[termin.status]]}`}
+                              />
                               <span className="truncate font-semibold">{termin.titel}</span>
-                              <span className="truncate text-meta opacity-80">
+                              <span className="truncate text-meta tabular-nums opacity-80">
                                 {formatUhrzeit(termin.start_at)}–{formatUhrzeit(termin.ende_at)}
                               </span>
                             </button>
@@ -651,7 +669,7 @@ function TerminBearbeitenPanel({
 
         <button
           onClick={onZumVorgang}
-          className="flex items-center gap-1 text-sekundaer text-cyan-700 hover:underline dark:text-cyan-400"
+          className="flex items-center gap-1 text-sekundaer text-label underline-offset-2 hover:underline"
         >
           Zum Vorgang <ExternalLink size={12} />
         </button>

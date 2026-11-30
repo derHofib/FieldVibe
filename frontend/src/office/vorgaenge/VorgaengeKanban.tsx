@@ -13,6 +13,7 @@ import {
   tageSeit,
 } from "../../config/vorgangDarstellung";
 import { Select } from "../../components/apple/Select";
+import { STATUS_ZUSTAND_FLAECHE, vorgangStatusZuToken } from "../../components/apple/status";
 import type { FeedCard, VorgangStatus } from "../../types";
 
 /** Spalten nach Status, per Drag&Drop verschiebbar. Ein Statuswechsel kann im
@@ -66,7 +67,7 @@ export function VorgaengeKanban({ vorgaenge }: { vorgaenge: FeedCard[] }) {
   return (
     <div>
       {fehler && (
-        <div className="mb-3 flex items-center justify-between gap-2 rounded-lg bg-st-fehlt-bg px-3 py-2 text-fliess text-st-fehlt">
+        <div className="mb-3 flex items-center justify-between gap-2 rounded-[var(--radius-ap-md)] bg-st-fehlt-bg px-3 py-2 text-fliess text-st-fehlt">
           <span className="flex items-center gap-1.5">
             <AlertTriangle size={14} strokeWidth={2} aria-hidden="true" /> {fehler}
           </span>
@@ -87,15 +88,17 @@ export function VorgaengeKanban({ vorgaenge }: { vorgaenge: FeedCard[] }) {
                 const vorgangId = e.dataTransfer.getData("text/plain");
                 if (vorgangId) handleDrop(status, vorgangId);
               }}
-              className="min-w-0 rounded-lg"
+              className="min-w-0 rounded-[14px] bg-fill/70 px-2 py-2.5"
             >
-              <div className="mb-2 flex items-center justify-between px-1">
-                <span className="text-sekundaer font-bold text-label2">
+              <div className="mb-2.5 flex items-center gap-2 px-1">
+                <span
+                  aria-hidden="true"
+                  className={`h-2 w-2 shrink-0 rounded-full ${STATUS_ZUSTAND_FLAECHE[vorgangStatusZuToken(status)]}`}
+                />
+                <span className="min-w-0 truncate text-sekundaer font-semibold text-label">
                   {STATUS_LABEL[status]}
                 </span>
-                <span className="rounded-full bg-fill px-1.5 text-meta font-bold text-label3">
-                  {spalte.length}
-                </span>
+                <span className="text-meta text-label3 tabular-nums">{spalte.length}</span>
               </div>
 
               <div className="min-h-[64px] space-y-2">

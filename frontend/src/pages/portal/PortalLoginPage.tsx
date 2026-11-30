@@ -1,11 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { Hexagon } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { kundenportalAuthApi } from "../../api/endpoints";
 import { ApiError } from "../../api/client";
-import Blueprint from "../../components/Blueprint";
+import { AuthLayout } from "../../components/AuthLayout";
 import { useKundenAuth } from "../../context/KundenAuthContext";
 import { RechtlicheLinks } from "../../components/RechtlicheLinks";
 
@@ -54,18 +53,10 @@ export function PortalLoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-card p-4">
-      <form onSubmit={handleSubmit} className="w-full max-w-sm">
-        <div className="mb-6 flex items-center justify-center gap-2.5">
-          <div className="flex h-[30px] w-[30px] shrink-0 items-center justify-center border rounded-[var(--radius-ap-md)] border-sepstrong text-tint">
-            <Hexagon size={17} strokeWidth={1.5} aria-hidden="true" />
-          </div>
-          <h1 className="font-heading text-titel-mobil font-semibold text-label">
-            Kunden<span className="text-tint-text">portal</span>
-          </h1>
-        </div>
-
-        <Blueprint className="bg-card p-8">
+    <AuthLayout variante="portal" fuss={<RechtlicheLinks className="mt-8" portalSlug={slug} barrierefreiheit />}>
+      <form onSubmit={handleSubmit}>
+        <h1 className="mb-1.5 text-titel-mobil font-semibold tracking-[-0.02em] text-label">Anmelden</h1>
+        <div>
           {logoInfo?.url && (
             <img
               src={logoInfo.url}
@@ -73,7 +64,7 @@ export function PortalLoginPage() {
               className="mx-auto mb-4 h-16 w-16 object-contain"
             />
           )}
-          <p className="mb-6 text-center text-sekundaer text-label2">
+          <p className="mb-6 text-fliess text-label2">
             {linkInfo
               ? `Willkommen, ${linkInfo.kunde_name} – bitte mit Ihrer E-Mail und Ihrem Passwort anmelden.`
               : "Anmeldung für Ihre Aufträge, Angebote und Rechnungen"}
@@ -123,9 +114,8 @@ export function PortalLoginPage() {
           >
             Passwort vergessen?
           </Link>
-        </Blueprint>
-        <RechtlicheLinks className="mt-6" portalSlug={slug} barrierefreiheit />
+        </div>
       </form>
-    </main>
+    </AuthLayout>
   );
 }

@@ -33,9 +33,9 @@ const WOCHENTAG_KURZ = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 // Kategorie, nicht Status: die Art wird ueber die Tone-Token unterschieden,
 // zusaetzlich traegt jede Zelle einen Buchstaben (Farbe allein reicht nicht).
 const ART_ZELLE: Record<AbwesenheitArt, { klasse: string; kuerzel: string }> = {
-  urlaub: { klasse: "bg-tone-sky/25", kuerzel: "U" },
-  krankheit: { klasse: "bg-tone-rose/25", kuerzel: "K" },
-  freizeitausgleich: { klasse: "bg-tone-amber/25", kuerzel: "F" },
+  urlaub: { klasse: "bg-[repeating-linear-gradient(135deg,var(--fill2)_0_4px,transparent_4px_8px)] bg-fill shadow-[inset_0_0_0_1px_var(--sep)]", kuerzel: "U" },
+  krankheit: { klasse: "bg-st-fehlt-bg", kuerzel: "K" },
+  freizeitausgleich: { klasse: "bg-st-arbeit-bg", kuerzel: "F" },
 };
 
 function fehlerText(err: unknown): string {

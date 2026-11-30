@@ -14,14 +14,19 @@ export function Zahl({ daten, vergleich, vorLabel }: Pick<DarstellungProps, "dat
     ? abweichung(daten.kennzahl, daten.einheit, daten.gesamt, daten.vorperiode_gesamt, vorLabel)
     : null;
   const bezug = daten.datumsbezug ? DATUMSBEZUG[daten.datumsbezug] : undefined;
-  const farbe = abw?.gut === true ? "text-st-erledigt" : abw?.gut === false ? "text-st-fehlt" : "text-label2";
+  const farbe =
+    abw?.gut === true
+      ? "bg-st-erledigt-bg text-st-erledigt"
+      : abw?.gut === false
+        ? "bg-st-fehlt-bg text-st-fehlt"
+        : "bg-fill text-label2";
 
   return (
-    <div className="flex flex-col gap-1">
-      <p className="ap-heading text-titel-desktop font-semibold tabular-nums text-label">
+    <div className="flex flex-col items-start gap-1.5">
+      <p className="ap-heading text-[28px] leading-[34px] font-semibold tracking-[-0.025em] tabular-nums text-label">
         {formatWert(daten.gesamt, daten.einheit)}
       </p>
-      {abw && <p className={`text-sekundaer font-semibold ${farbe}`}>{abw.text}</p>}
+      {abw && <p className={`rounded-[6px] px-1.5 py-px text-meta font-semibold ${farbe}`}>{abw.text}</p>}
       {bezug && <p className="text-sekundaer text-label2">{bezug}</p>}
     </div>
   );
