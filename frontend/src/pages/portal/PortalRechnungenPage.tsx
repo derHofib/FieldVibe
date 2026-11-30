@@ -35,11 +35,9 @@ function RechnungZeile({ rechnung }: { rechnung: PortalRechnung }) {
           )}
         </div>
         <span
-          className={
-            ueberfaellig
-              ? "border rounded-[var(--radius-ap-pill)] border-st-fehlt px-2 py-1 text-sekundaer font-semibold text-st-fehlt"
-              : "border rounded-[var(--radius-ap-pill)] border-sep px-2 py-1 text-sekundaer font-semibold text-label"
-          }
+          className={`rounded-[var(--radius-ap-pill)] px-2 py-1 text-sekundaer font-semibold ${
+            ueberfaellig ? "bg-st-fehlt-bg text-st-fehlt" : "bg-fill text-label"
+          }`}
         >
           {ueberfaellig ? "Überfällig" : RECHNUNG_STATUS_LABEL[rechnung.status]}
         </span>
@@ -50,7 +48,7 @@ function RechnungZeile({ rechnung }: { rechnung: PortalRechnung }) {
           pdfMutation.mutate();
         }}
         disabled={pdfMutation.isPending}
-        className="btn-touch mt-3 flex items-center justify-center gap-1 rounded-md bg-fill px-3 py-1.5 text-sekundaer font-medium text-label disabled:opacity-50 "
+        className="btn-touch mt-3 flex items-center justify-center gap-1 btn-ap px-3 py-1.5 text-sekundaer disabled:opacity-50"
       >
         <FileText size={14} strokeWidth={2} /> {pdfMutation.isPending ? "PDF wird geladen…" : "PDF anzeigen"}
       </button>

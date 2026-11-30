@@ -1,4 +1,4 @@
-function initialenAus(name: string): string {
+export function initialenAus(name: string): string {
   return name
     .split(" ")
     .filter(Boolean)

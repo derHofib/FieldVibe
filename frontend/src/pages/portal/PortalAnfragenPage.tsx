@@ -38,9 +38,9 @@ const STATUS_LABEL: Record<VorgangAnfrageStatus, string> = {
 };
 
 const STATUS_BADGE: Record<VorgangAnfrageStatus, string> = {
-  offen: "border rounded-[var(--radius-ap-pill)] border-st-arbeit text-st-arbeit ",
-  angenommen: "border rounded-[var(--radius-ap-pill)] border-st-erledigt text-st-erledigt ",
-  abgelehnt: "border rounded-[var(--radius-ap-pill)] border-sep text-label2 ",
+  offen: "rounded-[var(--radius-ap-pill)] bg-st-arbeit-bg text-st-arbeit",
+  angenommen: "rounded-[var(--radius-ap-pill)] bg-st-erledigt-bg text-st-erledigt",
+  abgelehnt: "rounded-[var(--radius-ap-pill)] bg-fill text-label2",
 };
 
 const KONTAKT_FELD = "btn-touch w-full border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-3 py-2 text-label";

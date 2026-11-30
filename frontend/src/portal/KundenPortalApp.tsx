@@ -13,6 +13,7 @@ import { PortalRechnungenPage } from "../pages/portal/PortalRechnungenPage";
 import { PortalRegistrierenPage } from "../pages/portal/PortalRegistrierenPage";
 import { PortalResetPasswordPage } from "../pages/portal/PortalResetPasswordPage";
 import { PortalVorgangDetailPage } from "../pages/portal/PortalVorgangDetailPage";
+import { PortalUebersichtPage } from "../pages/portal/PortalUebersichtPage";
 import { PortalVorgaengePage } from "../pages/portal/PortalVorgaengePage";
 import { NichtGefunden } from "../components/NichtGefunden";
 
@@ -29,11 +30,11 @@ function KundenPortalRoutes() {
     <Routes>
       <Route
         path="login"
-        element={isAuthenticated ? <Navigate to="/portal/vorgaenge" replace /> : <PortalLoginPage />}
+        element={isAuthenticated ? <Navigate to="/portal/uebersicht" replace /> : <PortalLoginPage />}
       />
       <Route
         path="l/:slug"
-        element={isAuthenticated ? <Navigate to="/portal/vorgaenge" replace /> : <PortalLoginPage />}
+        element={isAuthenticated ? <Navigate to="/portal/uebersicht" replace /> : <PortalLoginPage />}
       />
       <Route path="passwort-vergessen" element={<PortalForgotPasswordPage />} />
       <Route path="passwort-zuruecksetzen" element={<PortalResetPasswordPage />} />
@@ -43,6 +44,7 @@ function KundenPortalRoutes() {
 
       {isAuthenticated && (
         <Route element={<PortalLayout />}>
+          <Route path="uebersicht" element={<PortalUebersichtPage />} />
           <Route path="vorgaenge" element={<PortalVorgaengePage />} />
           <Route path="vorgaenge/:id" element={<PortalVorgangDetailPage />} />
           <Route path="anfragen" element={<PortalAnfragenPage />} />
@@ -50,7 +52,7 @@ function KundenPortalRoutes() {
           <Route path="angebote/:id" element={<PortalAngebotDetailPage />} />
           <Route path="angebote/:id/widerruf" element={<PortalAngebotWiderrufPage />} />
           <Route path="rechnungen" element={<PortalRechnungenPage />} />
-          <Route index element={<Navigate to="/portal/vorgaenge" replace />} />
+          <Route index element={<Navigate to="/portal/uebersicht" replace />} />
           <Route path="*" element={<NichtGefunden startRoute="/portal/vorgaenge" alsH1 />} />
         </Route>
       )}
