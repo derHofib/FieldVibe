@@ -12,6 +12,7 @@ export function EckdatenKachel({
   wert,
   zweiteZeile,
   extra,
+  iconKlasse,
   className = "",
 }: {
   icon: LucideIcon;
@@ -19,12 +20,14 @@ export function EckdatenKachel({
   wert: ReactNode;
   zweiteZeile?: ReactNode;
   extra?: ReactNode;
+  /** Überschreibt die Icon-Farbe (z. B. Statusfarbe der Priorität). */
+  iconKlasse?: string;
   className?: string;
 }) {
   return (
     <div className={`min-w-0 rounded-[12px] bg-card px-3.5 pt-[11px] pb-3 shadow-card ${className}`}>
       <div className="flex items-center gap-1.5 text-meta font-medium text-label3">
-        <Icon size={14} strokeWidth={1.75} aria-hidden="true" className="shrink-0" />
+        <Icon size={14} strokeWidth={1.75} aria-hidden="true" className={`shrink-0 ${iconKlasse ?? ""}`} />
         <span className="truncate">{label}</span>
       </div>
       <div className="mt-1.5 flex items-center gap-1.5 text-karte font-semibold text-label tabular-nums">{wert}</div>

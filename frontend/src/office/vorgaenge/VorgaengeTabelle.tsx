@@ -13,7 +13,7 @@ import { useNavigate } from "react-router-dom";
 import { ClaudeMarke } from "../../components/formModul/ClaudeMarke";
 import { StatusPille } from "../../components/apple/StatusPille";
 import { vorgangStatusZuToken } from "../../components/apple/status";
-import { STATUS_LABEL, istUeberfaellig } from "../../config/vorgangDarstellung";
+import { STATUS_LABEL, istUeberfaellig, prioritaetText } from "../../config/vorgangDarstellung";
 import type { FeedCard } from "../../types";
 import { Karte } from "../OfficeUi";
 
@@ -47,7 +47,7 @@ const SPALTEN = [
     header: "Status",
     cell: (info) => <StatusPille status={vorgangStatusZuToken(info.getValue())} label={STATUS_LABEL[info.getValue()]} />,
   }),
-  spalten.accessor("prioritaet", { header: "Prio." }),
+  spalten.accessor("prioritaet", { header: "Prio.", cell: (info) => prioritaetText(info.getValue()) }),
   spalten.accessor("faelligkeit_am", {
     header: "Fällig",
     cell: (info) => {

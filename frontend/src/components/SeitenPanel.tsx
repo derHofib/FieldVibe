@@ -49,7 +49,7 @@ export function SeitenPanel({ onClose, title, children, breit = false, versatzRe
         }`}
       >
         <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-3">
-          <h2 className="ap-heading min-w-0 truncate text-[18px] font-semibold text-label">{title}</h2>
+          <h2 className="ap-heading min-w-0 truncate text-zeile font-semibold text-label">{title}</h2>
           <button
             onClick={onClose}
             aria-label="Schließen"

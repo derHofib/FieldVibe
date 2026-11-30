@@ -35,6 +35,7 @@ export const AKTION_LABEL: Record<string, string> = {
   rechte_verwalten: "Rechte verwalten",
   zeitplan_sehen: "Zeitplan sehen",
   zeitplan_beantragen: "Zeitplan beantragen",
+  eigenstaendig_setzen: "Eigenständig setzen",
 };
 
 export function aktionLabel(aktion: string): string {

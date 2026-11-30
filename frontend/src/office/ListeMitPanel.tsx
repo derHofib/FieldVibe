@@ -40,10 +40,10 @@ export function ListeMitPanel({
     >
       {!alleinig && <div className="min-w-0">{liste}</div>}
       {panel !== null && (
-        <Karte innen={false} className="office-panel sticky top-5 max-h-[calc(100vh-2.5rem)] overflow-y-auto">
+        <Karte innen={false} className="sticky top-5 max-h-[calc(100vh-2.5rem)] overflow-y-auto">
           <section aria-label={panelTitel}>
             <div className="flex items-center justify-between border-b border-sep py-2 pr-2.5 pl-4">
-              <span className="text-sekundaer font-semibold text-label">{panelTitel}</span>
+              <span className="text-karte font-semibold text-label">{panelTitel}</span>
               <div className="flex items-center gap-1">
               {kopfAktionen}
               <button
@@ -56,7 +56,7 @@ export function ListeMitPanel({
               </button>
               </div>
             </div>
-            <div className="px-4 pb-4">{panel}</div>
+            <div className="px-4 pt-4 pb-4">{panel}</div>
           </section>
         </Karte>
       )}

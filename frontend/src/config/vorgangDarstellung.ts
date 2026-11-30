@@ -97,3 +97,23 @@ export function gruppiereNachFaelligkeit<T extends Pick<FeedCard, "faelligkeit_a
   }
   return GRUPPEN_REIHENFOLGE.filter((g) => buckets.has(g)).map((gruppe) => ({ gruppe, cards: buckets.get(gruppe)! }));
 }
+
+/** Priorität eines Vorgangs: 1 (niedrig) bis 5 (hoch), wie im Backend (`ge=1, le=5`). */
+export const PRIORITAET_LABEL: Record<number, string> = {
+  1: "Niedrig",
+  2: "Eher niedrig",
+  3: "Normal",
+  4: "Erhöht",
+  5: "Dringend",
+};
+
+export const PRIORITAET_STUFEN = [1, 2, 3, 4, 5] as const;
+
+export const prioritaetLabel = (p: number): string => PRIORITAET_LABEL[p] ?? String(p);
+
+/** "4 · Erhöht" für Kacheln und Auswahllisten. */
+export const prioritaetText = (p: number): string => `${p} · ${prioritaetLabel(p)}`;
+
+/** Flaggenfarbe: ab Stufe 4 Statusfarbe (Erhöht = arbeit, Dringend = fehlt), sonst neutral. */
+export const prioritaetIconKlasse = (p: number): string | undefined =>
+  p >= 5 ? "text-st-fehlt" : p === 4 ? "text-st-arbeit" : undefined;

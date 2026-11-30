@@ -5,6 +5,7 @@ import { StatusPille } from "../../components/apple/StatusPille";
 import { vorgangStatusZuToken } from "../../components/apple/status";
 import {
   GRUPPEN_LABEL,
+  prioritaetLabel,
   STATUS_LABEL,
   gruppiereNachFaelligkeit,
   istUeberfaellig,
@@ -168,7 +169,7 @@ export function VorgaengeListe({
                       <>
                         <StatusPille status={vorgangStatusZuToken(v.status)} label={STATUS_LABEL[v.status]} />
                         {v.timer_laeuft && <LaeuftPille />}
-                        {v.prioritaet >= 5 && <StatusPille status="fehlt" label="Dringend" />}
+                        {v.prioritaet >= 5 && <StatusPille status="fehlt" label={prioritaetLabel(v.prioritaet)} />}
                       </>
                     }
                   />

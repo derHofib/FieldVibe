@@ -49,13 +49,9 @@ const ABRECHNUNGSARTEN: { value: VorgangAbrechnungsart; label: string }[] = [
   { value: "gewaehrleistung", label: "Gewährleistung" },
 ];
 
-const PRIORITAET_OPTIONEN = [
-  { value: 1, label: "1 – Niedrig" },
-  { value: 2, label: "2" },
-  { value: 3, label: "3 – Normal" },
-  { value: 4, label: "4" },
-  { value: 5, label: "5 – Hoch" },
-];
+import { PRIORITAET_STUFEN, prioritaetText } from "../../config/vorgangDarstellung";
+
+const PRIORITAET_OPTIONEN = PRIORITAET_STUFEN.map((value) => ({ value, label: prioritaetText(value) }));
 
 // Sheet-DOM-Wurzel liegt ausserhalb des <form> (Sheet.tsx portalt die Kopf-
 // zeile mit den Aktionen als Geschwister statt als Vorfahre des Inhalts) --

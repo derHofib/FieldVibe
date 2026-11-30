@@ -7,6 +7,7 @@ import { PulldownMenu } from "../../../components/apple/PulldownMenu";
 import type { CurrentUser, UserAuswahl, Vorgang } from "../../../types";
 import { heuteIso } from "../../../utils/format";
 import { ChipPopover, POPOVER_EINTRAG } from "./ChipPopover";
+import { prioritaetIconKlasse, prioritaetText } from "../../../config/vorgangDarstellung";
 import { PRIORITAET_OPTIONEN, VORGANG_STATUS_GESCHLOSSEN } from "./konstanten";
 
 // Wert in der Kachel: sieht aus wie Text, ist aber der Auslöser des Editors (Pulldown/Popover).
@@ -157,16 +158,16 @@ export function VorgangEckdaten({
     );
 
   // Priorität: bei Dauerauftrag automatisch berechnet, bei geschlossenem Vorgang gesperrt.
-  const prioText = `Priorität ${vorgang.prioritaet}`;
+  const prioText = prioritaetText(vorgang.prioritaet);
   const prioWert = vorgang.dauerauftrag_id ? (
-    <span title="Wird beim Dauerauftrag automatisch anhand der Fälligkeit berechnet">{prioText} · automatisch</span>
+    <span title="Wird beim Dauerauftrag automatisch anhand der Fälligkeit berechnet">{prioText}</span>
   ) : geschlossen ? (
     <span>{prioText}</span>
   ) : (
     <PulldownMenu
       ariaLabel="Priorität ändern"
       items={PRIORITAET_OPTIONEN.map((p) => ({
-        label: `Priorität ${p}`,
+        label: prioritaetText(p),
         aktiv: p === vorgang.prioritaet,
         onSelect: () => onPrioritaet(p),
       }))}
@@ -201,7 +202,13 @@ export function VorgangEckdaten({
           )
         }
       />
-      <EckdatenKachel icon={Flag} label="Priorität" wert={prioWert} zweiteZeile="Stufe von 1 bis 5" />
+      <EckdatenKachel
+        icon={Flag}
+        iconKlasse={prioritaetIconKlasse(vorgang.prioritaet)}
+        label="Priorität"
+        wert={prioWert}
+        zweiteZeile={vorgang.dauerauftrag_id ? "Aus der Fälligkeit berechnet" : geschlossen ? "Vorgang ist abgeschlossen" : "Zum Ändern auswählen"}
+      />
       <EckdatenKachel
         icon={Timer}
         label="Erfasste Zeit"

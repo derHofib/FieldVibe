@@ -55,28 +55,28 @@ describe("VorgangEckdaten", () => {
 
   it("ändert die Priorität über das Menü in der Kachel", () => {
     const props = rendern();
-    const knopf = screen.getByRole("button", { name: /Priorität 2/ });
+    const knopf = screen.getByRole("button", { name: /2 · Eher niedrig/ });
     expect(knopf.getAttribute("aria-haspopup")).toBe("menu");
     fireEvent.click(knopf);
-    fireEvent.click(screen.getByRole("menuitemradio", { name: /Priorität 4/ }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: /4 · Erhöht/ }));
     expect(props.onPrioritaet).toHaveBeenCalledWith(4);
   });
 
   it("zeigt nach einer (fehlgeschlagenen) Änderung weiter den gespeicherten Wert", () => {
     rendern();
-    fireEvent.click(screen.getByRole("button", { name: /Priorität 2/ }));
-    fireEvent.click(screen.getByRole("menuitemradio", { name: /Priorität 5/ }));
-    expect(screen.getByRole("button", { name: /Priorität 2/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /2 · Eher niedrig/ }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: /5 · Dringend/ }));
+    expect(screen.getByRole("button", { name: /2 · Eher niedrig/ })).toBeTruthy();
   });
 
   it("zeigt die Priorität bei Dauerauftrag und geschlossenem Vorgang nur an", () => {
     rendern({ dauerauftrag_id: "d1" });
-    expect(screen.queryByRole("button", { name: /Priorität/ })).toBeNull();
-    expect(screen.getByText(/Priorität 2 · automatisch/).getAttribute("title")).toMatch(/automatisch/);
+    expect(screen.queryByRole("button", { name: /Eher niedrig|Priorität ändern/ })).toBeNull();
+    expect(screen.getByText("2 · Eher niedrig").getAttribute("title")).toMatch(/automatisch/);
     cleanup();
     rendern({ status: "abgeschlossen" });
-    expect(screen.queryByRole("button", { name: /Priorität/ })).toBeNull();
-    expect(screen.getByText("Priorität 2")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Eher niedrig|Priorität ändern/ })).toBeNull();
+    expect(screen.getByText("2 · Eher niedrig")).toBeTruthy();
   });
 
   it("weist per Kachel zu und entfernt die Zuweisung nur mit Personenauswahl", () => {

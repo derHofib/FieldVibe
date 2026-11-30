@@ -28,6 +28,7 @@ const AKTION_HINWEIS: Record<string, string> = {
   rechte_verwalten: "Rechte und Account-Typen vergeben (Eskalationsschutz: nur, was man selbst hat).",
   freigeben: "Freigabe-Schritte ausführen (z. B. Angebote, Zeitplan-Anträge).",
   exportieren: "Daten exportieren.",
+  eigenstaendig_setzen: "Vorgang unabhängig vom Auftrag führen (Verknüpfung lösen und eigenständig setzen).",
 };
 
 function RechteMatrixEditor({ accountTypId, registry }: { accountTypId: string; registry: RechteRegistry }) {

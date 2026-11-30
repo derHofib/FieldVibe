@@ -63,7 +63,7 @@ export function Sheet({
           className="ap-sheet-surface office-flaechen m-2.5 flex h-[calc(100%-1.25rem)] w-[460px] max-w-[calc(100%-1.25rem)] flex-col rounded-[var(--radius-ap-blatt)] bg-gbg shadow-float"
         >
           <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-3">
-            <h2 className="ap-heading min-w-0 truncate text-[18px] font-semibold text-label">{titel}</h2>
+            <h2 className="ap-heading min-w-0 truncate text-zeile font-semibold text-label">{titel}</h2>
             <button type="button" onClick={onClose} aria-label="Schließen" className="btn-ap-toolbar shrink-0">
               <X size={16} strokeWidth={1.75} aria-hidden="true" />
             </button>
