@@ -50,13 +50,10 @@ export function OfficePostfachPage() {
   }
 
   return (
-    <div>
-      <SeitenKopf titel="Postfach" />
-      <MailClient
-        account={aktivesKonto}
-        accounts={accounts}
-        onKontoWechsel={(id) => setParams({ konto: id }, { replace: true })}
-      />
-    </div>
+    <MailClient
+      account={aktivesKonto}
+      accounts={accounts}
+      onKontoWechsel={(id) => setParams({ konto: id }, { replace: true })}
+    />
   );
 }
