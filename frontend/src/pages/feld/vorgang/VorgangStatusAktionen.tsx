@@ -29,6 +29,7 @@ export function VorgangStatusAktionen({
   onWaehle,
   primaer = true,
   ersatzSchritt,
+  spalte = false,
   children,
 }: {
   status: VorgangStatus;
@@ -39,6 +40,8 @@ export function VorgangStatusAktionen({
   primaer?: boolean;
   /** Hauptaktion für Status ohne eigenen nächsten Schritt (abgeschlossen: "Rechnung erstellen"). */
   ersatzSchritt?: { label: string; onClick: () => void; disabled?: boolean };
+  /** Untereinander, volle Breite (Statuskarte im Office) statt umbrechender Reihe. */
+  spalte?: boolean;
   /** Zusatzaktionen hinter dem Status-Menü. */
   children?: ReactNode;
 }) {
@@ -62,7 +65,7 @@ export function VorgangStatusAktionen({
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className={spalte ? "flex flex-col items-stretch gap-2 [&>button]:justify-center" : "flex flex-wrap items-center gap-2"}>
       {darfAendern && schritt && (
         <button onClick={() => onWaehle(schritt.nach)} disabled={pending} className={`min-h-11 md:min-h-8 text-sekundaer whitespace-nowrap px-4 ${primaer ? "btn-ap-primary" : "btn-ap"}`}>
           <schritt.icon size={15} strokeWidth={2} aria-hidden="true" /> {schritt.label}
@@ -84,7 +87,7 @@ export function VorgangStatusAktionen({
               onClick={toggeln}
               aria-haspopup="menu"
               aria-expanded={offen}
-              className="min-h-11 md:min-h-8 btn-ap text-sekundaer whitespace-nowrap px-3"
+              className={`min-h-11 md:min-h-8 btn-ap text-sekundaer whitespace-nowrap px-3 ${spalte ? "w-full justify-center" : ""}`}
             >
               Status ändern <ChevronDown size={14} strokeWidth={2} aria-hidden="true" />
             </button>

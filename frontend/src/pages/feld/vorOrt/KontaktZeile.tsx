@@ -1,4 +1,4 @@
-import { AlertTriangle, KeyRound, Pencil, Phone, Star, Trash2, UserRound } from "lucide-react";
+import { AlertTriangle, KeyRound, Mail, Pencil, Phone, Star, Trash2, UserRound } from "lucide-react";
 
 import { AktionsMenue, type AktionsMenueEintrag } from "../../../components/AktionsMenue";
 import { Monogramm } from "../../../components/apple/Monogramm";
@@ -23,27 +23,29 @@ export function HauptkontaktTag() {
   );
 }
 
-/** Anruf-Knopf als `tel:`-Link. Feld: grüner Kreis (44 px Tippfläche), Office: kompakter Link. */
+/** Anruf-Knopf als `tel:`-Link, nur das Symbol (Nummer steht in der Textzeile). Feld: runder Knopf mit 44 px Tippfläche, Office: quadratisch wie die Icon-Knöpfe der Karten. */
 export function AnrufKnopf({ telefon, name, layout }: { telefon: string; name: string; layout: "feld" | "office" }) {
-  if (layout === "feld") {
-    return (
-      <a
-        href={telHref(telefon)}
-        aria-label={`${name} anrufen`}
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-st-erledigt-bg text-st-erledigt"
-      >
-        <Phone size={20} strokeWidth={2} aria-hidden="true" />
-      </a>
-    );
-  }
   return (
     <a
       href={telHref(telefon)}
       aria-label={`${name} anrufen`}
-      className="inline-flex shrink-0 items-center gap-1.5 text-sekundaer font-medium text-tint-text hover:underline"
+      className={`flex shrink-0 items-center justify-center text-label shadow-[inset_0_0_0_1px_var(--sepstrong)] hover:bg-fill ${
+        layout === "feld" ? "h-11 w-11 rounded-full" : "h-[34px] w-[34px] rounded-[var(--radius-ap-sm)]"
+      }`}
     >
-      <Phone size={14} strokeWidth={2} aria-hidden="true" />
-      {telefon}
+      <Phone size={layout === "feld" ? 20 : 16} strokeWidth={1.75} aria-hidden="true" />
+    </a>
+  );
+}
+
+export function MailKnopf({ email, name }: { email: string; name: string }) {
+  return (
+    <a
+      href={`mailto:${email}`}
+      aria-label={`${name} per E-Mail schreiben`}
+      className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[var(--radius-ap-sm)] text-label shadow-[inset_0_0_0_1px_var(--sepstrong)] hover:bg-fill"
+    >
+      <Mail size={16} strokeWidth={1.75} aria-hidden="true" />
     </a>
   );
 }
@@ -95,11 +97,14 @@ export function KontaktZeile({
   const k = eintrag.kontakt;
   const anonym = istAnonymisiert(k);
   const name = kontaktAnzeigename(k);
-  const unterzeile = anonym ? [k.einheit].filter(Boolean).join("") : kontaktUnterzeile(k);
+  const feld = layout === "feld";
+  // Office zeigt die Nummer als Text, weil der Anruf-Knopf nur noch ein Symbol ist.
+  const unterzeile = anonym
+    ? [k.einheit].filter(Boolean).join("")
+    : [kontaktUnterzeile(k), !feld ? k.telefon : null].filter(Boolean).join(" · ");
   const herkunftVoll = herkunftText(eintrag, ziel);
   const eigen = herkunftVoll === null;
   const herkunft = herkunftAusblenden ? null : herkunftVoll;
-  const feld = layout === "feld";
 
   // Wer nur korrigieren darf, sieht allein "Bearbeiten" -- auch an geerbten Einträgen, weil der Kontakt selbst geändert wird.
   const nurKorrigieren = darfKorrigieren && !(eigen && darfBearbeiten);
@@ -133,7 +138,6 @@ export function KontaktZeile({
       {unterzeile && <p className="text-sekundaer text-label2">{unterzeile}</p>}
       {herkunft && <p className="text-meta text-label2">{herkunft}</p>}
       {!anonym && k.hinweis && <HinweisZeile text={k.hinweis} layout={layout} />}
-      {!anonym && k.telefon && !feld && <AnrufKnopf telefon={k.telefon} name={name} layout={layout} />}
     </>
   );
 
@@ -171,7 +175,8 @@ export function KontaktZeile({
       ) : (
         <div className="min-w-0 flex-1 space-y-1">{textspalte}</div>
       )}
-      {!anonym && k.telefon && feld && <AnrufKnopf telefon={k.telefon} name={name} layout={layout} />}
+      {!anonym && k.telefon && <AnrufKnopf telefon={k.telefon} name={name} layout={layout} />}
+      {!anonym && k.email && !feld && <MailKnopf email={k.email} name={name} />}
       {!feld && eintraege && <AktionsMenue label={`Aktionen für ${name}`} eintraege={eintraege} />}
     </li>
   );

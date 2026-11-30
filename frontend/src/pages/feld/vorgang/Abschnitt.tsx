@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 
-/** Benannter Abschnitt der Vorgang-Übersicht: Versal-Überschrift (gleiche
- * Schrift wie AbschnittskopfB) mit der Aktion rechts im Kopf, damit klar ist,
- * was ein "Bearbeiten" bearbeitet. Im Office-Panel macht `.office-panel` aus
- * der Karte eine Fläche mit Haarlinie, in der Feld-App bleibt es eine Karte. */
+import { Karte } from "../../../components/apple/Karte";
+
+/** Benannter Abschnitt der Vorgang-Übersicht: Karte mit Kopfzeile, die Aktion
+ * steht rechts im Kopf, damit klar ist, was ein "Bearbeiten" bearbeitet. */
 export function Abschnitt({
   titel,
   aktion,
@@ -16,14 +16,10 @@ export function Abschnitt({
   className?: string;
 }) {
   return (
-    <section aria-label={titel} className={`card-ap p-4 ${className}`}>
-      <div className="mb-2 flex min-h-6 items-center justify-between gap-2">
-        <h2 className="text-sekundaer font-semibold text-label2">{titel}</h2>
-        {aktion}
-      </div>
+    <Karte titel={titel} aktion={aktion} className={className}>
       {children}
-    </section>
+    </Karte>
   );
 }
 
-export const ABSCHNITT_AKTION = "inline-flex min-h-11 items-center whitespace-nowrap text-sekundaer font-medium text-tint-text md:min-h-6";
+export const ABSCHNITT_AKTION = "inline-flex min-h-11 items-center whitespace-nowrap text-sekundaer font-medium text-tint-text hover:underline md:min-h-6";

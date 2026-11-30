@@ -34,7 +34,6 @@ import { RechnungDetailPage } from "../pages/feld/RechnungDetailPage";
 import { SettingsPage } from "../pages/feld/SettingsPage";
 import { StandortDetailPage } from "../pages/feld/StandortDetailPage";
 import { TeamZeitenPage } from "../pages/feld/TeamZeitenPage";
-import { Karte } from "./OfficeUi";
 import { VorgangDetailPage } from "../pages/feld/VorgangDetailPage";
 import { ZeitenBuchenPage } from "../pages/feld/ZeitenBuchenPage";
 import { RouteGuard } from "../components/RouteGuard";
@@ -156,9 +155,7 @@ export function OfficeApp() {
             path="/vorgaenge/:id/vollbild"
             element={
               <div className="max-w-[1400px]">
-                <Karte className="office-panel p-4">
-                  <VorgangDetailPage layout="dicht" breit />
-                </Karte>
+                <VorgangDetailPage layout="dicht" breit />
               </div>
             }
           />

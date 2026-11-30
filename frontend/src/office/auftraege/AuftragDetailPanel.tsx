@@ -18,7 +18,7 @@ import { ZeitSummenBlock } from "../../components/ZeitSummenBlock";
 import { VorgangStatusPille } from "../../components/VorgangStatusPille";
 import { BezugAufgabenAbschnitt } from "../../pages/feld/aufgaben/BezugAufgabenAbschnitt";
 import { ABSCHNITT_AKTION, Abschnitt } from "../../pages/feld/vorgang/Abschnitt";
-import { CHIP_BUTTON, CHIP_NEUTRAL, ChipPopover } from "../../pages/feld/vorgang/VorgangKopf";
+import { CHIP_BUTTON, CHIP_NEUTRAL, ChipPopover } from "../../pages/feld/vorgang/ChipPopover";
 import type { Auftrag, AuftragStatus } from "../../types";
 import { formatDatum } from "../../utils/format";
 import { auftragStatusZuToken, istVorgangErledigt, projektLink } from "../../utils/verknuepfung";

@@ -11,7 +11,6 @@ import {
 } from "../../config/vorgangDarstellung";
 import { VorgangDetailPage } from "../../pages/feld/VorgangDetailPage";
 import type { FeedCard } from "../../types";
-import { Karte } from "../OfficeUi";
 
 // Merkt sich die Listenbreite als Browser-Komfort (kein Sync noetig,
 // analog zu SeitenPanel.tsx) -- gleiche Ziehgriff-Mechanik wie dort.
@@ -196,7 +195,7 @@ export function VorgaengeListe({
         className="w-[10px] shrink-0 cursor-col-resize self-stretch hover:bg-tint/20"
       />
 
-      <Karte className="office-panel max-h-[calc(100vh-13rem)] min-w-0 flex-1 overflow-y-auto p-4">
+      <div className="max-h-[calc(100vh-13rem)] min-w-0 flex-1 overflow-y-auto p-1">
         {aktiv ? (
           <VorgangDetailPage
             id={aktiv}
@@ -206,7 +205,7 @@ export function VorgaengeListe({
         ) : (
           <p className="py-10 text-center text-sekundaer text-label2">Links einen Vorgang auswählen.</p>
         )}
-      </Karte>
+      </div>
     </div>
   );
 }

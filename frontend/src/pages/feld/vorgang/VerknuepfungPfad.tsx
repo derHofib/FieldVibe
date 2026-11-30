@@ -11,6 +11,7 @@ export function VerknuepfungPfad({
   vorgang,
   linksAktiv,
   navigate,
+  className = "",
 }: {
   vorgang: Pick<
     Vorgang,
@@ -18,6 +19,7 @@ export function VerknuepfungPfad({
   >;
   linksAktiv: boolean;
   navigate: (to: string) => void;
+  className?: string;
 }) {
   const projekt = vorgang.projekt_name ?? null;
   const auftrag = vorgang.auftrag_titel ?? null;
@@ -25,7 +27,7 @@ export function VerknuepfungPfad({
 
   if (vorgang.verknuepfung_eigenstaendig) {
     return (
-      <p className="mb-1 inline-flex items-center gap-1.5 text-sekundaer text-label2">
+      <p className={`mb-1 inline-flex items-center gap-1.5 text-sekundaer text-label2 ${className}`}>
         <Lock size={13} strokeWidth={1.5} aria-hidden="true" />
         Eigenständig geführt · Rückmeldung an {auftrag ?? projekt} aktiv
       </p>
@@ -44,7 +46,7 @@ export function VerknuepfungPfad({
   return (
     <nav
       aria-label="Zuordnung"
-      className={`mb-1 flex min-w-0 flex-wrap items-center gap-x-1.5 text-sekundaer ${linksAktiv ? "" : "text-label2"}`}
+      className={`mb-1 flex min-w-0 flex-wrap items-center gap-x-1.5 text-sekundaer ${linksAktiv ? "" : "text-label2"} ${className}`}
     >
       {projekt && (
         <span className="inline-flex min-w-0 items-center gap-1.5">
