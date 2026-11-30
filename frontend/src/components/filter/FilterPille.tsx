@@ -51,7 +51,7 @@ export const FilterPille = forwardRef<
       aria-label={nurMessen ? undefined : `Filter: ${gruppe}`}
       aria-hidden={nurMessen || undefined}
       className={`inline-flex shrink-0 items-center rounded-full bg-fill text-label ${
-        feld ? "h-[34px] text-fliess" : "h-7 text-sekundaer"
+        feld ? "h-[34px] text-fliess" : "h-[30px] text-sekundaer"
       }`}
       style={bearbeitet ? { boxShadow: RAHMEN_BEARBEITET } : undefined}
     >
@@ -86,7 +86,7 @@ export const FilterPille = forwardRef<
 export function EntwurfsPille({ teile }: { teile: Partial<PillenTeile> }) {
   return (
     <div
-      className="inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-card px-[11px] text-sekundaer text-label"
+      className="inline-flex h-[30px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-card px-[11px] text-sekundaer text-label"
       style={{ boxShadow: RAHMEN_BEARBEITET }}
       aria-hidden="true"
     >
