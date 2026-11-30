@@ -14,8 +14,8 @@ export function EmptyState({
   className?: string;
 }) {
   return (
-    <div className={`flex flex-col items-center gap-2 py-8 text-center ${className}`}>
-      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-fill text-label2">
+    <div className={`flex flex-col items-center gap-2 py-10 text-center ${className}`}>
+      <span className="flex h-11 w-11 items-center justify-center rounded-[var(--radius-ap-card)] bg-fill text-label2">
         <Icon size={20} strokeWidth={2} aria-hidden="true" />
       </span>
       <p className="max-w-xs text-sekundaer text-label2">{text}</p>
@@ -43,7 +43,7 @@ export function GesperrtZustand({
   const Titel = alsH1 ? "h1" : "h2";
   return (
     <div className={`mx-auto flex max-w-sm flex-col items-center gap-3 py-12 text-center ${className}`}>
-      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-fill text-label2">
+      <span className="flex h-11 w-11 items-center justify-center rounded-[var(--radius-ap-card)] bg-fill text-label2">
         <Lock size={20} strokeWidth={2} aria-hidden="true" />
       </span>
       <Titel className="text-zeile font-semibold text-label">{titel}</Titel>

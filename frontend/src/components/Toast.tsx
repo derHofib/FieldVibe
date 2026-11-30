@@ -31,10 +31,17 @@ const KEIN_TOAST: ToastApi = { erfolg: () => {}, fehler: () => {}, info: () => {
 const DAUER_MS: Record<ToastArt, number> = { erfolg: 4000, info: 4000, fehler: 8000 };
 const DAUER_MIT_AKTION_MS = 6000;
 
+// Schwebende Leiste: Karte mit --float; nur der Fehler trägt Statusfarbe, Erfolg und Info bleiben neutral.
 const STIL: Record<ToastArt, string> = {
-  erfolg: "bg-emerald-50 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200",
-  fehler: "bg-red-50 text-red-900 dark:bg-red-950 dark:text-red-200",
-  info: "bg-slate-800 text-white dark:bg-stone-700 dark:text-stone-100",
+  erfolg: "bg-card text-label",
+  fehler: "bg-st-fehlt-bg text-st-fehlt",
+  info: "bg-card text-label",
+};
+
+const ICON_STIL: Record<ToastArt, string> = {
+  erfolg: "text-st-erledigt-dot",
+  fehler: "",
+  info: "text-label3",
 };
 
 const ICON = { erfolg: CheckCircle2, fehler: XCircle, info: Info };
@@ -104,9 +111,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               key={t.id}
               // Fehler als assertive Ansage (alert), sonst höfliches status
               role={t.art === "fehler" ? "alert" : "status"}
-              className={`pointer-events-auto flex w-full max-w-sm items-start gap-2 rounded-lg px-3 py-2.5 text-fliess shadow-lg ${STIL[t.art]}`}
+              className={`pointer-events-auto flex w-full max-w-sm items-start gap-2.5 rounded-[14px] px-3.5 py-3 text-fliess shadow-float ${STIL[t.art]}`}
             >
-              <Icon size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
+              <Icon size={18} className={`mt-0.5 shrink-0 ${ICON_STIL[t.art]}`} aria-hidden="true" />
               <span className="min-w-0 flex-1">{t.text}</span>
               {t.aktion && (
                 <button

@@ -1,10 +1,10 @@
 export function Skeleton({ className = "" }: { className?: string }) {
-  return <div className={`animate-pulse rounded-md bg-fill ${className}`} />;
+  return <div className={`animate-pulse rounded-[var(--radius-ap-sm)] bg-fill ${className}`} />;
 }
 
 export function SkeletonCard({ className = "" }: { className?: string }) {
   return (
-    <div className={`card-ap p-3 ${className}`}>
+    <div className={`card-ap px-4 py-3.5 ${className}`}>
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0 flex-1 space-y-2">
           <Skeleton className="h-2.5 w-1/4" />
