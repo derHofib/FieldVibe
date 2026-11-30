@@ -52,6 +52,7 @@ import { useBestaetigung } from "../../components/ConfirmDialog";
 import { DetailSkeleton } from "../../components/Skeleton";
 import { Select } from "../../components/apple/Select";
 import { AktionsMenue } from "../../components/AktionsMenue";
+import { VerknuepfungsLink } from "../../components/apple/VerknuepfungsLink";
 
 const VORSCHLAG_QUELLE_LABEL: Record<RechnungPositionQuelle, string> = {
   material: "Material",
@@ -652,9 +653,9 @@ export function RechnungDetailPage({ id: idProp }: { id?: string } = {}) {
             {rechnung.bezug_rechnung_id && (
               <p className="text-label2">
                 Zu Rechnung{" "}
-                <Link to={`/rechnungen/${rechnung.bezug_rechnung_id}`} className="font-medium text-tint-text">
+                <VerknuepfungsLink to={`/rechnungen/${rechnung.bezug_rechnung_id}`}>
                   {bezugRechnung?.rechnungsnummer ?? "anzeigen"}
-                </Link>
+                </VerknuepfungsLink>
               </p>
             )}
           </div>

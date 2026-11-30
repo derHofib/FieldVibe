@@ -8,11 +8,11 @@ import {
 } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 
 import type { Auftrag, AuftragStatus } from "../../types";
 import { projektLink } from "../../utils/verknuepfung";
 import { Karte } from "../OfficeUi";
+import { VerknuepfungsLink } from "../../components/apple/VerknuepfungsLink";
 
 // "Industry"-Design (siehe docs/DESIGN.md): Rahmen-Tag statt gefuellter
 // Pastell-Pille, gleiches Prinzip wie STATUS_BADGE in config/
@@ -63,9 +63,9 @@ function baueSpalten(projektNamen: Map<string, string> | undefined) {
         if (!name || !a.projekt_id) return "—";
         return (
           // Zeilenklick öffnet das Auftrag-Panel, der Link darf es nicht mitauslösen.
-          <Link to={projektLink(a.projekt_id)} onClick={(e) => e.stopPropagation()} className="text-tint-text hover:underline">
+          <VerknuepfungsLink to={projektLink(a.projekt_id)} onClick={(e) => e.stopPropagation()}>
             {name}
-          </Link>
+          </VerknuepfungsLink>
         );
       },
     }),

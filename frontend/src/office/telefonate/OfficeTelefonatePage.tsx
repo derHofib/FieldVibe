@@ -1,6 +1,5 @@
 import { Bell, Check, CircleDot, Phone, PhoneIncoming, PhoneOutgoing, Search, User } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
-import { Link } from "react-router-dom";
 
 import { EmptyState } from "../../components/EmptyState";
 import { FehlerZustand } from "../../components/FehlerZustand";
@@ -25,6 +24,7 @@ import {
 } from "../../utils/telefonat";
 import { SeitenKopf } from "../OfficeUi";
 import { SortierbareTabelle, type Spalte } from "../SortierbareTabelle";
+import { VerknuepfungsLink } from "../../components/apple/VerknuepfungsLink";
 
 const LIMIT = 200;
 
@@ -127,9 +127,9 @@ export function OfficeTelefonatePage() {
       label: "Kunde",
       render: (t) =>
         t.kunde_id ? (
-          <Link to={`/kunden/${t.kunde_id}`} onClick={(e) => e.stopPropagation()} className="text-tint-text hover:underline">
+          <VerknuepfungsLink to={`/kunden/${t.kunde_id}`} onClick={(e) => e.stopPropagation()}>
             {t.kunde_name ?? "Kunde"}
-          </Link>
+          </VerknuepfungsLink>
         ) : (
           "–"
         ),
@@ -140,9 +140,9 @@ export function OfficeTelefonatePage() {
       label: "Vorgang",
       render: (t) =>
         t.vorgang_id ? (
-          <Link to={`/vorgaenge/${t.vorgang_id}`} onClick={(e) => e.stopPropagation()} title={t.vorgang_titel ?? undefined} className="text-tint-text hover:underline">
+          <VerknuepfungsLink to={`/vorgaenge/${t.vorgang_id}`} onClick={(e) => e.stopPropagation()} title={t.vorgang_titel ?? undefined}>
             {t.vorgang_nummer ?? "Vorgang"}
-          </Link>
+          </VerknuepfungsLink>
         ) : (
           <span className="text-label2">ohne Vorgang</span>
         ),

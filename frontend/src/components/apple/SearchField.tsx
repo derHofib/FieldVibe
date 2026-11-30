@@ -1,6 +1,6 @@
 import { Mic, Search } from "lucide-react";
 
-/** Suchfeld (Abschnitt 4.2): randlos, Fuellung statt Rahmen. Mobil-Variante
+/** Suchfeld wie .find im Mockup: 9px Radius, Rand --sepstrong. Mobil-Variante
  * zusaetzlich mit Mikrofon-Symbol rechts. */
 export function SearchField({
   value,
@@ -23,11 +23,8 @@ export function SearchField({
 }) {
   const mobil = groesse === "mobil";
   return (
-    <div
-      className={`search-ap ${mobil ? "h-9 px-2.5" : "h-7 px-2"} ${className}`}
-      style={{ borderRadius: mobil ? 10 : "var(--radius-ap-input)" }}
-    >
-      <Search size={mobil ? 17 : 14} strokeWidth={2} className="shrink-0 text-label2" aria-hidden="true" />
+    <div className={`search-ap ${mobil ? "h-10 px-3" : "h-8 pr-2 pl-2.5"} ${className}`}>
+      <Search size={mobil ? 18 : 16} strokeWidth={1.75} className="shrink-0 text-label3" aria-hidden="true" />
       <input
         type="search"
         value={value}
@@ -39,7 +36,7 @@ export function SearchField({
       />
       {mobil && onMikrofon && (
         <button type="button" onClick={onMikrofon} aria-label="Spracheingabe" className="shrink-0 text-label2">
-          <Mic size={17} strokeWidth={2} />
+          <Mic size={17} strokeWidth={1.75} />
         </button>
       )}
     </div>

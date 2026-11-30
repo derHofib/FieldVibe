@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { CalendarDays, ChevronLeft, ChevronRight, Sparkles, Undo2, User as UserIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 
 import { usersApi } from "../../api/endpoints";
 import { SegmentedControl } from "../../components/apple/SegmentedControl";
@@ -25,6 +25,7 @@ import { datumServerParameter } from "../../utils/datumFilterParameter";
 import { ListeMitPanel } from "../ListeMitPanel";
 import { Karte, SeitenKopf, TabellenRahmen } from "../OfficeUi";
 import { seitenText } from "../protokoll/protokollUtils";
+import { VerknuepfungsLink } from "../../components/apple/VerknuepfungsLink";
 import {
   datumUhrzeit,
   gruppiereAenderungen,
@@ -63,9 +64,9 @@ function StufeAbzeichen({ stufe }: { stufe: 1 | 2 | 3 }) {
 function ObjektLink({ typ, id, label }: { typ: string; id: string; label: string }) {
   const ziel = objektLink({ typ, id, label });
   return ziel ? (
-    <Link to={ziel} className="text-tint-text hover:underline">
+    <VerknuepfungsLink to={ziel}>
       {label}
-    </Link>
+    </VerknuepfungsLink>
   ) : (
     <span>{label}</span>
   );
