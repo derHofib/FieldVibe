@@ -5,6 +5,8 @@ import { Download, FileUp, History, Undo2 } from "lucide-react";
 import { ApiError } from "../../api/client";
 import { datenimportApi } from "../../api/endpoints";
 import { FilterChip } from "../../components/apple/FilterChip";
+import { Karte as Karte2 } from "../../components/apple/Karte";
+import { StatusSchritte } from "../../components/apple/StatusSchritte";
 import { EmptyState } from "../../components/EmptyState";
 import { FehlerZustand } from "../../components/FehlerZustand";
 import { Hinweiskasten } from "../../components/Hinweiskasten";
@@ -174,28 +176,33 @@ export function OfficeDatenimportPage() {
         </button>
       </SeitenKopf>
 
-      <nav aria-label="Importschritte">
-        <ol className="flex flex-wrap gap-2">
-          {([1, 2, 3, 4] as Schritt[]).map((s) => {
-            const aktiv = s === schritt;
-            return (
-              <li key={s}>
+      <Karte2
+        titel="Fortschritt"
+        aktion={
+          <nav aria-label="Importschritte" className="flex flex-wrap gap-1">
+            {([1, 2, 3, 4] as Schritt[])
+              .filter((s) => s !== schritt && erreichbar(s))
+              .map((s) => (
                 <button
+                  key={s}
                   type="button"
-                  aria-current={aktiv ? "step" : undefined}
-                  disabled={!erreichbar(s) || beschaeftigt}
+                  disabled={beschaeftigt}
                   onClick={() => setSchritt(s)}
-                  className={`h-8 rounded-full px-3 text-sekundaer font-semibold disabled:opacity-50 ${
-                    aktiv ? "bg-tint-solid text-tint-on" : "bg-fill text-label"
-                  }`}
+                  className="btn-ap-ghost h-7 px-2 text-sekundaer disabled:opacity-50"
                 >
-                  {s}. {SCHRITT_TITEL[s]}
+                  Zu {s}. {SCHRITT_TITEL[s]}
                 </button>
-              </li>
-            );
-          })}
-        </ol>
-      </nav>
+              ))}
+          </nav>
+        }
+      >
+        <StatusSchritte
+          ariaLabel="Fortschritt"
+          schritte={([1, 2, 3, 4] as Schritt[]).map((s) => `${s}. ${SCHRITT_TITEL[s]}`)}
+          aktuell={abgeschlossen ? 4 : schritt - 1}
+          status="arbeit"
+        />
+      </Karte2>
 
       {fehler && (
         <Hinweiskasten ton="fehler">

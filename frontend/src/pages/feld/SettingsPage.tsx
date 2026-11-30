@@ -12,9 +12,14 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
+import { ChevronRight } from "lucide-react";
+import type { ReactNode } from "react";
+
+import { Karte } from "../../components/apple/Karte";
 import { IconBadge, type IconTone } from "../../components/IconBadge";
 import { useAuth } from "../../context/AuthContext";
 import { istOfficeHost } from "../../office/hostname";
+import { SeitenKopf } from "../../office/OfficeUi";
 import { istModulAktiv } from "../../utils/module";
 import { darfRechteVerwalten, istAdminRolle } from "../../utils/rollen";
 
@@ -31,6 +36,22 @@ function SettingsLink({
   beschreibung: string;
   onClick: () => void;
 }) {
+  if (istOfficeHost()) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        className="flex w-full items-center gap-3 border-t border-sep px-4 py-3 text-left first:border-t-0 hover:bg-fill"
+      >
+        <IconBadge icon={icon} tone={tone} />
+        <span className="min-w-0 flex-1">
+          <span className="block text-fliess font-medium text-label">{label}</span>
+          <span className="block text-sekundaer text-label2">{beschreibung}</span>
+        </span>
+        <ChevronRight size={14} strokeWidth={1.75} className="shrink-0 text-label3" aria-hidden="true" />
+      </button>
+    );
+  }
   return (
     <button
       onClick={onClick}
@@ -46,6 +67,23 @@ function SettingsLink({
   );
 }
 
+/** Themenblock: Office = Karte mit Zeilen, Feld = Überschrift plus einzelne Karten. */
+function Block({ titel, children }: { titel: string; children: ReactNode }) {
+  if (istOfficeHost()) {
+    return (
+      <Karte titel={titel} innen={false} className="overflow-hidden">
+        <div className="pt-1">{children}</div>
+      </Karte>
+    );
+  }
+  return (
+    <section className="space-y-2">
+      <h2 className="px-1 text-meta font-semibold text-label2">{titel}</h2>
+      {children}
+    </section>
+  );
+}
+
 export function SettingsPage() {
   const navigate = useNavigate();
   const { currentUser, hatRecht } = useAuth();
@@ -54,17 +92,19 @@ export function SettingsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-titel-mobil font-bold text-label">Einstellungen</h1>
-        <p className="mt-1 text-sekundaer text-label2">
-          Verwaltung für {currentUser?.mandant_name ?? "diesen Mandanten"}.
-        </p>
-      </div>
+      {istOfficeHost() ? (
+        <SeitenKopf titel="Einstellungen" untertitel={`Verwaltung für ${currentUser?.mandant_name ?? "diesen Mandanten"}.`} />
+      ) : (
+        <div>
+          <h1 className="text-titel-mobil font-bold text-label">Einstellungen</h1>
+          <p className="mt-1 text-sekundaer text-label2">
+            Verwaltung für {currentUser?.mandant_name ?? "diesen Mandanten"}.
+          </p>
+        </div>
+      )}
+      <div className={istOfficeHost() ? "grid max-w-[1100px] items-start gap-4 lg:grid-cols-2" : "space-y-6"}>
 
-      <section className="space-y-2">
-        <h2 className="px-1 text-meta font-semibold text-label2">
-          Team
-        </h2>
+      <Block titel="Team">
         {/* Custom-Rollen duerfen die Seite oeffnen, das Backend sperrt aber /api/users und
             die Integrationen fuer sie -- diese Links nur fuer Admin-Rollen. */}
         {istAdminRolle(currentUser) && (
@@ -103,13 +143,10 @@ export function SettingsPage() {
             onClick={() => navigate("/einstellungen/arbeitszeit")}
           />
         )}
-      </section>
+      </Block>
 
       {zeigeBetrieb && (
-        <section className="space-y-2">
-          <h2 className="px-1 text-meta font-semibold text-label2">
-            Betrieb
-          </h2>
+        <Block titel="Betrieb">
           {hatRecht("kunden", "sehen") && (
             <SettingsLink
               icon={Tags}
@@ -137,14 +174,11 @@ export function SettingsPage() {
               onClick={() => navigate("/insights")}
             />
           )}
-        </section>
+        </Block>
       )}
 
       {istAdminRolle(currentUser) && (
-        <section className="space-y-2">
-          <h2 className="px-1 text-meta font-semibold text-label2">
-            Unternehmen
-          </h2>
+        <Block titel="Unternehmen">
           {istAdminRolle(currentUser) && (
             <SettingsLink
               icon={Plug}
@@ -164,8 +198,9 @@ export function SettingsPage() {
               onClick={() => navigate("/einstellungen/export")}
             />
           )}
-        </section>
+        </Block>
       )}
+      </div>
     </div>
   );
 }

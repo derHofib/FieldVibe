@@ -14,6 +14,9 @@ import { EmptyState } from "../../components/EmptyState";
 import { FehlerZustand } from "../../components/FehlerZustand";
 import { Feld, FELD_KLASSE, NEU_BUTTON_KLASSE } from "../../components/FormularFeld";
 import { SkeletonList } from "../../components/Skeleton";
+import { Karte } from "../../components/apple/Karte";
+import { istOfficeHost } from "../../office/hostname";
+import { SeitenKopf } from "../../office/OfficeUi";
 
 const FELD_TYP_LABEL: Record<AnlagenFeldTyp, string> = {
   text: "Text",
@@ -31,6 +34,7 @@ export function AnlagenFelderPage() {
   const [error, setError] = useState<string | null>(null);
   const [fehlerFeld, setFehlerFeld] = useState<"typ" | "name" | null>(null);
   const [panelOffen, setPanelOffen] = useState(false);
+  const office = istOfficeHost();
 
   const { data: definitionen, isLoading, error: ladeFehler, refetch: neuLaden } = useQuery({
     queryKey: ["anlagen-feld-definitionen"],
@@ -100,21 +104,35 @@ export function AnlagenFelderPage() {
 
   return (
     <div className="space-y-4">
-      <button onClick={() => navigate(-1)} className="text-sekundaer text-label2">
-        ← Zurück
-      </button>
+      {office ? (
+        <SeitenKopf
+          titel="Anlagen-Zusatzfelder"
+          anzahl={definitionen?.length}
+          untertitel="Lege je Anlagentyp (z. B. „Fahrzeug“, „Ladestation“, „Elektroanlage“) eigene Felder fest, die beim Anlegen oder Bearbeiten einer Anlage dieses Typs zusätzlich abgefragt werden."
+        >
+          <button type="button" onClick={() => setPanelOffen(true)} className="btn-ap-primary">
+            + Neues Zusatzfeld
+          </button>
+        </SeitenKopf>
+      ) : (
+        <>
+          <button onClick={() => navigate(-1)} className="text-sekundaer text-label2">
+            ← Zurück
+          </button>
 
-      <div>
-        <h1 className="text-titel-mobil font-bold text-label">Anlagen-Zusatzfelder</h1>
-        <p className="mt-1 text-sekundaer text-label2">
-          Lege je Anlagentyp (z. B. „Fahrzeug", „Ladestation", „Elektroanlage") eigene Felder fest, die
-          beim Anlegen/Bearbeiten einer Anlage dieses Typs zusätzlich abgefragt werden.
-        </p>
-      </div>
+          <div>
+            <h1 className="text-titel-mobil font-bold text-label">Anlagen-Zusatzfelder</h1>
+            <p className="mt-1 text-sekundaer text-label2">
+              Lege je Anlagentyp (z. B. „Fahrzeug", „Ladestation", „Elektroanlage") eigene Felder fest, die
+              beim Anlegen/Bearbeiten einer Anlage dieses Typs zusätzlich abgefragt werden.
+            </p>
+          </div>
 
-      <button type="button" onClick={() => setPanelOffen(true)} className={NEU_BUTTON_KLASSE}>
-        + Neues Zusatzfeld
-      </button>
+          <button type="button" onClick={() => setPanelOffen(true)} className={NEU_BUTTON_KLASSE}>
+            + Neues Zusatzfeld
+          </button>
+        </>
+      )}
 
       <AnlegenPanel offen={panelOffen} titel="Neues Zusatzfeld" onClose={() => setPanelOffen(false)}>
         <form onSubmit={handleSubmit} noValidate className="space-y-3 p-4">
@@ -185,18 +203,14 @@ export function AnlagenFelderPage() {
           }
         />
       ) : (
-        <div className="space-y-3">
+        <div className={office ? "grid max-w-[1100px] grid-cols-1 gap-3 xl:grid-cols-2" : "space-y-3"}>
           {gruppen.map(([typ, felder]) => (
-            <div
-              key={typ}
-              className="card-ap p-4"
-            >
-              <h2 className="mb-2 text-fliess font-semibold text-label2">{typ}</h2>
+            <Karte key={typ} titel={typ} className="p-1">
               <div className="space-y-1.5">
                 {felder!.map((f) => (
                   <div
                     key={f.id}
-                    className="flex items-center justify-between rounded-md bg-fill px-3 py-2"
+                    className="flex items-center justify-between rounded-[var(--radius-ap-sm)] bg-fill px-3 py-2"
                   >
                     <span className="text-fliess text-label">{f.feld_name}</span>
                     <div className="flex items-center gap-2">
@@ -226,7 +240,7 @@ export function AnlagenFelderPage() {
                   </div>
                 ))}
               </div>
-            </div>
+            </Karte>
           ))}
         </div>
       )}
