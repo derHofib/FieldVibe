@@ -35,14 +35,22 @@ const TYP_LABEL: Record<KundeTyp, string> = {
 const ORT = (k: Kunde) => [k.adresse?.plz, k.adresse?.ort].filter(Boolean).join(" ");
 
 const SPALTEN: Spalte<Kunde>[] = [
-  { key: "nr", label: "Kundennr.", render: (k) => k.kundennummer, sortWert: (k) => k.kundennummer },
-  { key: "name", label: "Name", haupt: true, render: (k) => k.name, sortWert: (k) => k.name },
   {
-    key: "typ",
-    label: "Typ",
-    render: (k) =>
-      k.typ ? <span className="rounded-[var(--radius-ap-pill)] bg-fill px-2 py-0.5 text-meta font-semibold text-label">{TYP_LABEL[k.typ]}</span> : "–",
-    sortWert: (k) => (k.typ ? TYP_LABEL[k.typ] : ""),
+    key: "name",
+    label: "Kunde",
+    haupt: true,
+    render: (k) => (
+      <span className="flex items-center gap-3">
+        <Monogramm name={k.name} groesse={36} />
+        <span className="min-w-0">
+          <span className="block truncate">{k.name}</span>
+          <span className="block truncate text-meta font-normal text-label3">
+            {[k.kundennummer, k.typ ? TYP_LABEL[k.typ] : null].filter(Boolean).join(" · ")}
+          </span>
+        </span>
+      </span>
+    ),
+    sortWert: (k) => k.name,
   },
   { key: "ort", label: "Ort", render: (k) => <span className="whitespace-nowrap">{ORT(k) || "–"}</span>, sortWert: ORT },
   {
@@ -136,6 +144,24 @@ export function OfficeKundenPage() {
       return neuesSet;
     });
 
+  const typBedingung = zustand.bedingungen.find((b) => b.feld === "typ" && b.op === "ist");
+  const typWert = Array.isArray(typBedingung?.wert) ? typBedingung.wert[0] : typeof typBedingung?.wert === "string" ? typBedingung.wert : undefined;
+  const nurTyp = (typ: KundeTyp | null) => {
+    const rest = zustand.bedingungen.filter((b) => !(b.feld === "typ" && b.op === "ist"));
+    zustand.setBedingungen(typ ? [...rest, { feld: "typ", op: "ist", wert: [typ] }] : rest);
+  };
+  const typAnzahl = (typ: KundeTyp) => (data ?? []).filter((k) => k.typ === typ).length;
+  const schnellfilter = [
+    { key: "alle", label: "Alle", aktiv: !typBedingung, onClick: () => nurTyp(null) },
+    ...(["gewerbe", "privat"] as KundeTyp[]).map((t) => ({
+      key: t,
+      label: TYP_LABEL[t],
+      anzahl: typAnzahl(t),
+      aktiv: typWert === t,
+      onClick: () => nurTyp(typWert === t ? null : t),
+    })),
+  ];
+
   const waehlen = (kunde: Kunde) => {
     navigate(`/kunden/${kunde.id}`);
   };
@@ -159,21 +185,21 @@ export function OfficeKundenPage() {
         )}
       </SeitenKopf>
 
-      {kannBetreuen && ausgewaehlt.length > 0 ? (
+      <FilterLeiste
+        felder={FELDER}
+        zustand={zustand}
+        variante="office"
+        suchPlatzhalter="Kunden suchen…"
+        ansichten="kunden"
+        alteVorlageUmrechnen={() => []}
+        schnellfilter={schnellfilter}
+        className="mb-4"
+      />
+      {kannBetreuen && ausgewaehlt.length > 0 && (
         <KundenSammelleiste
           ausgewaehlt={ausgewaehlt}
           kandidaten={kandidaten}
           onLeeren={() => setGewaehlteIds(new Set())}
-        />
-      ) : (
-        <FilterLeiste
-          felder={FELDER}
-          zustand={zustand}
-          variante="office"
-          suchPlatzhalter="Kunden suchen…"
-          ansichten="kunden"
-          alteVorlageUmrechnen={() => []}
-          className="mb-4"
         />
       )}
 
@@ -212,7 +238,7 @@ export function OfficeKundenPage() {
             <SortierbareTabelle
               zeilen={gefiltert}
               // Bei offenem Panel ist die Tabelle schmal -- Nebenspalte weglassen statt abschneiden
-              spalten={id ? SPALTEN.filter((sp) => sp.key !== "kontakt" && sp.key !== "typ" && sp.key !== "ort") : SPALTEN}
+              spalten={id ? SPALTEN.filter((sp) => sp.key !== "kontakt" && sp.key !== "ort") : SPALTEN}
               zeilenKey={(k) => k.id}
               gewaehlt={id}
               onWaehlen={waehlen}

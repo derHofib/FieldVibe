@@ -375,7 +375,7 @@ export function MeineAufgabenOffice() {
       <div className={`grid items-start gap-4 ${panelOffen ? "grid-cols-[minmax(0,1fr)_minmax(420px,520px)]" : "grid-cols-1"}`}>
         <div className="min-w-0">{liste}</div>
         {panelOffen && (
-          <Karte className="office-panel sticky top-16 max-h-[calc(100vh-6rem)] overflow-y-auto">
+          <Karte className="office-panel sticky top-5 max-h-[calc(100vh-2.5rem)] overflow-y-auto">
             <section aria-label="Aufgabe">
               <AufgabePanelHost
                 aufgabe={panelAufgabe ?? null}

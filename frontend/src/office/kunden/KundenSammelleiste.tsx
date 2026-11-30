@@ -8,7 +8,6 @@ import { SearchField } from "../../components/apple/SearchField";
 import { useToast } from "../../components/Toast";
 import { betreuerUnterzeile } from "../../utils/betreuung";
 import type { BetreuerKandidat, Kunde, KundeBetreuungSammelAktion } from "../../types";
-import { Karte } from "../OfficeUi";
 
 type Modus = KundeBetreuungSammelAktion;
 
@@ -134,8 +133,8 @@ export function KundenSammelleiste({
         setVorschau(null);
         setModus(modus === m ? null : m);
       }}
-      className="btn-ap flex items-center gap-1.5 px-3 py-1.5 text-sekundaer font-semibold"
-      style={modus === m ? { borderColor: "var(--tint)" } : undefined}
+      className="btn-ap-ghost flex items-center gap-1.5 px-3 py-1.5 text-sekundaer font-medium"
+      style={modus === m ? { boxShadow: "inset 0 0 0 1.5px var(--tint)" } : undefined}
     >
       {icon}
       {MODUS_LABEL[m]}
@@ -143,7 +142,8 @@ export function KundenSammelleiste({
   );
 
   return (
-    <Karte className="mb-4 px-3 py-2" style={{ borderColor: "var(--tint)", borderWidth: 1.5 }}>
+    <div className="pointer-events-none fixed inset-x-0 bottom-6 z-30 flex justify-center">
+      <div className="pointer-events-auto rounded-[14px] bg-card px-3 py-2 shadow-float">
       <div ref={wurzel} className="relative flex flex-wrap items-center gap-2">
         <span className="pr-2 text-fliess font-semibold text-label" aria-live="polite">
           {kundenText(ausgewaehlt.length)} ausgewählt
@@ -151,7 +151,7 @@ export function KundenSammelleiste({
         {knopf("hinzufuegen", <Plus size={15} strokeWidth={2} aria-hidden="true" />)}
         {knopf("hauptbetreuer", <Star size={15} strokeWidth={2} aria-hidden="true" />)}
         {knopf("entfernen", <UserMinus size={15} strokeWidth={2} aria-hidden="true" />)}
-        <button type="button" onClick={onLeeren} className="ml-auto text-sekundaer font-semibold text-tint-text">
+        <button type="button" onClick={onLeeren} className="ml-3 text-sekundaer font-medium text-label2 hover:text-label">
           Auswahl aufheben
         </button>
 
@@ -165,13 +165,13 @@ export function KundenSammelleiste({
                 schliessen();
               }
             }}
-            className="absolute top-full left-0 z-30 mt-2 w-[380px] max-w-full rounded-[10px] border-[0.5px] p-1.5"
+            className="absolute bottom-full left-0 z-30 mb-3 w-[380px] max-w-full rounded-[10px] border-[0.5px] p-1.5"
             style={{
               backgroundColor: "var(--menu)",
               backdropFilter: "blur(30px)",
               WebkitBackdropFilter: "blur(30px)",
               borderColor: "var(--sepstrong)",
-              boxShadow: "0 10px 30px rgba(0,0,0,.22)",
+              boxShadow: "var(--float)",
             }}
           >
             <SearchField value={suche} onChange={setSuche} placeholder="Mitarbeiter suchen…" ariaLabel="Mitarbeiter suchen" autoFocus />
@@ -244,6 +244,7 @@ export function KundenSammelleiste({
           </div>
         )}
       </div>
-    </Karte>
+      </div>
+    </div>
   );
 }

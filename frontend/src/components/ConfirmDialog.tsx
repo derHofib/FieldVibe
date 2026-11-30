@@ -56,7 +56,7 @@ function Dialog({ optionen, aufloesen }: Offen) {
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-end justify-center bg-black/40 p-3 sm:items-center"
+      className="panel-scrim fixed inset-0 z-[70] flex items-end justify-center p-3 sm:items-center"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) aufloesen(false);
       }}
@@ -68,13 +68,13 @@ function Dialog({ optionen, aufloesen }: Offen) {
         aria-modal="true"
         aria-labelledby={titelId}
         aria-describedby={optionen.text ? textId : undefined}
-        className="w-full max-w-sm space-y-3 rounded-xl bg-white p-4 shadow-xl dark:bg-stone-900 dark:ring-1 dark:ring-stone-800"
+        className="ap-sheet-surface office-flaechen w-full max-w-sm space-y-3 rounded-[var(--radius-ap-blatt)] bg-gbg p-5 shadow-float"
       >
-        <h2 id={titelId} className="text-zeile font-semibold text-slate-900 dark:text-stone-100">
+        <h2 id={titelId} className="ap-heading text-[17px] font-semibold text-label">
           {optionen.titel}
         </h2>
         {optionen.text && (
-          <p id={textId} className="text-fliess text-slate-600 dark:text-stone-300">
+          <p id={textId} className="text-fliess text-label2">
             {optionen.text}
           </p>
         )}
@@ -83,16 +83,16 @@ function Dialog({ optionen, aufloesen }: Offen) {
             ref={abbrechenRef}
             type="button"
             onClick={() => aufloesen(false)}
-            className="btn-touch rounded-md border border-slate-300 px-4 py-2 text-sekundaer font-medium text-slate-700 hover:bg-slate-50 dark:border-stone-700 dark:text-stone-200 dark:hover:bg-stone-800"
+            className="btn-ap btn-touch px-4"
           >
             {optionen.abbrechenLabel ?? "Abbrechen"}
           </button>
           <button
             type="button"
             onClick={() => aufloesen(true)}
-            className={`btn-touch rounded-md px-4 py-2 text-sekundaer font-semibold ${
+            className={`btn-touch inline-flex items-center justify-center rounded-[var(--radius-ap-sm)] px-4 text-sekundaer font-medium ${
               destruktiv
-                ? "bg-red-700 text-white hover:bg-red-800 dark:bg-red-600 dark:hover:bg-red-500"
+                ? "bg-st-fehlt text-card hover:opacity-90"
                 : "bg-tint-solid text-tint-on hover:opacity-88"
             }`}
           >

@@ -12,14 +12,13 @@ import { FilterLeiste } from "../../components/filter/FilterLeiste";
 import type { FilterFeld } from "../../components/filter/typen";
 import { useFilterZustand } from "../../components/filter/useFilterZustand";
 import { SkeletonList } from "../../components/Skeleton";
-import { StatusBadge } from "../../components/StatusBadge";
+import { StatusPille } from "../../components/apple/StatusPille";
 import { useAuth } from "../../context/AuthContext";
 import type { Pruefmittel } from "../../types";
 import { heuteIso } from "../../utils/format";
 import {
   BALD_FAELLIG_TAGE,
   FAELLIGKEIT_LABEL,
-  FAELLIGKEIT_TONE,
   PRUEFMITTEL_STATUS_LABEL,
   faelligkeitsStufe,
 } from "../../utils/pruefmittel";
@@ -118,7 +117,9 @@ export function OfficePruefmittelPage() {
         return (
           <span className="flex items-center gap-2 whitespace-nowrap">
             {new Date(p.naechste_kalibrierung_am).toLocaleDateString("de-DE")}
-            {p.status === "aktiv" && stufe !== "ok" && <StatusBadge label={FAELLIGKEIT_LABEL[stufe]} tone={FAELLIGKEIT_TONE[stufe]} />}
+            {p.status === "aktiv" && stufe !== "ok" && (
+              <StatusPille status={stufe === "ueberfaellig" ? "fehlt" : "arbeit"} label={FAELLIGKEIT_LABEL[stufe]} />
+            )}
           </span>
         );
       },
@@ -127,7 +128,7 @@ export function OfficePruefmittelPage() {
     {
       key: "status",
       label: "Status",
-      render: (p) => <StatusBadge label={PRUEFMITTEL_STATUS_LABEL[p.status]} tone={p.status === "aktiv" ? "emerald" : "rose"} />,
+      render: (p) => <StatusPille status={p.status === "aktiv" ? "erledigt" : "fehlt"} label={PRUEFMITTEL_STATUS_LABEL[p.status]} />,
       sortWert: (p) => PRUEFMITTEL_STATUS_LABEL[p.status],
     },
   ];

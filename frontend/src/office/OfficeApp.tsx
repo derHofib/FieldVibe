@@ -25,7 +25,6 @@ import { LeistungsverzeichnisDetailPage } from "../pages/feld/Leistungsverzeichn
 import { LeistungsverzeichnisPage } from "../pages/feld/LeistungsverzeichnisPage";
 import { MeineAufgabeSeite } from "./aufgaben/MeineAufgabeSeite";
 import { MeineAufgabenOffice } from "./aufgaben/MeineAufgabenOffice";
-import { NewVorgangPage } from "../pages/feld/NewVorgangPage";
 import { PapierkorbPage } from "../pages/feld/PapierkorbPage";
 import { KiVerbindenPage } from "../pages/KiVerbindenPage";
 import { ProfilePage } from "../pages/feld/ProfilePage";
@@ -65,6 +64,7 @@ import { OfficeAnfragenPage } from "./anfragen/OfficeAnfragenPage";
 import { OfficeRechnungseingangPage } from "./rechnungseingang/OfficeRechnungseingangPage";
 import { OfficeTelefonatePage } from "./telefonate/OfficeTelefonatePage";
 import { OfficeVorgaengePage } from "./vorgaenge/OfficeVorgaengePage";
+import { NeuerVorgangPanel } from "./vorgaenge/NeuerVorgangPanel";
 import { NotificationsPage } from "../pages/feld/NotificationsPage";
 import { NichtGefunden } from "../components/NichtGefunden";
 
@@ -230,6 +230,11 @@ export function OfficeApp() {
           {/* Profil braucht zwei Spalten, deshalb ausserhalb der schmalen Lesespalte */}
           <Route path="/profil" element={<ProfilePage layout="office" />} />
 
+          {/* Breite Seiten (Reiter, Karten, Panel über der Liste) ebenfalls ausserhalb der Lesespalte */}
+          <Route path="/neu" element={<NeuerVorgangPanel />} />
+          <Route path="/integrationen" element={<IntegrationenPage />} />
+          <Route path="/anlagen-felder" element={<AnlagenFelderPage />} />
+
           {/* Aus der Feld-App uebernommen, in begrenzter Lesespalte */}
           <Route element={<SchmaleSpalte />}>
           <Route path="/feed" element={<Navigate to="/vorgaenge" replace />} />
@@ -238,11 +243,9 @@ export function OfficeApp() {
           <Route path="/vorgaenge/:id/verlauf" element={<VorgangDetailPage ansicht="verlauf" />} />
           <Route path="/vorgaenge/:id/positionen" element={<VorgangDetailPage ansicht="positionen" />} />
           <Route path="/ki-verbinden" element={<KiVerbindenPage layout="office" />} />
-          <Route path="/neu" element={<NewVorgangPage />} />
           <Route path="/suche" element={<SucheDeepLink startseite={startseite} />} />
           <Route path="/anlagen/:id" element={<AnlageProfilePage />} />
           <Route path="/standorte/:id" element={<StandortDetailPage />} />
-          <Route path="/anlagen-felder" element={<AnlagenFelderPage />} />
           <Route path="/form-submissions/:id" element={<FormSubmissionAusfuellenPage />} />
           <Route path="/dauerauftraege" element={<DauerauftraegePage />} />
           <Route path="/dauerauftraege/neu" element={<DauerauftragNeuPage />} />
@@ -252,7 +255,6 @@ export function OfficeApp() {
           <Route path="/bestellungen/:id" element={<BestellungDetailPage />} />
           <Route path="/benachrichtigungen" element={<NotificationsPage />} />
           <Route path="/highlights" element={<HighlightsPage />} />
-          <Route path="/integrationen" element={<IntegrationenPage />} />
           <Route path="/accounts" element={<UsersPage />} />
           <Route path="/einstellungen" element={<SettingsPage />} />
           <Route path="/einstellungen/seitenleiste" element={<OfficeNavSettingsPage />} />

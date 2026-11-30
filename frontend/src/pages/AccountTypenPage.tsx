@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, ChevronUp, LayoutTemplate, Trash2, UserCog } from "lucide-react";
+import { ChevronDown, ChevronUp, LayoutTemplate, Plus, Trash2, UserCog } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { accountTypenApi, organigrammApi, rechteApi } from "../api/endpoints";
@@ -18,6 +18,8 @@ import { useBestaetigung } from "../components/ConfirmDialog";
 import { FehlerZustand } from "../components/FehlerZustand";
 import { SkeletonList } from "../components/Skeleton";
 import { NEU_BUTTON_KLASSE } from "../components/FormularFeld";
+import { istOfficeHost } from "../office/hostname";
+import { SeitenKopf } from "../office/OfficeUi";
 
 // Hinweise zu Aktionen, die nicht selbsterklaerend sind (Spaltenkopf-Tooltip).
 const AKTION_HINWEIS: Record<string, string> = {
@@ -62,9 +64,9 @@ function RechteMatrixEditor({ accountTypId, registry }: { accountTypId: string; 
       <div className="overflow-x-auto">
         <table className="w-full text-left text-fliess">
           <caption className="sr-only">Rechte-Matrix des Account-Typs je Bereich und Aktion</caption>
-          <thead className="text-sekundaer text-label2">
+          <thead className="text-meta text-label3">
             <tr>
-              <th scope="col" className="px-4 py-2">
+              <th scope="col" className="px-4 py-2.5 font-medium">
                 Bereich
               </th>
               {spalten.map((aktion) => (
@@ -77,7 +79,7 @@ function RechteMatrixEditor({ accountTypId, registry }: { accountTypId: string; 
           <tbody className="divide-y divide-sep">
             {registry.bereiche.map((bereich) => (
               <tr key={bereich.key}>
-                <th scope="row" className="px-4 py-2 text-left font-medium text-label">
+                <th scope="row" className="px-4 py-2.5 text-left font-medium text-label">
                   {bereich.label}
                 </th>
                 {spalten.map((aktion) => (
@@ -223,6 +225,18 @@ export function AccountTypenPage() {
 
   return (
     <div className="space-y-6">
+      {istOfficeHost() ? (
+        <SeitenKopf titel="Account-Typen & Rechte">
+          <button type="button" className="btn-ap flex items-center gap-1.5" onClick={() => setZeigeVorlage(true)}>
+            <LayoutTemplate size={14} strokeWidth={2} aria-hidden="true" />
+            Aus Vorlage
+          </button>
+          <button type="button" className="btn-ap-primary flex items-center gap-1.5" onClick={() => setZeigeNeu(true)}>
+            <Plus size={14} strokeWidth={2.5} aria-hidden="true" />
+            Neuer Account-Typ
+          </button>
+        </SeitenKopf>
+      ) : (
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="max-w-3xl">
           <Link to="/einstellungen" className="text-fliess font-medium text-tint-text hover:underline">
@@ -245,6 +259,14 @@ export function AccountTypenPage() {
           </button>
         </div>
       </div>
+      )}
+
+      {istOfficeHost() && (
+        <p className="-mt-3 max-w-3xl text-sekundaer text-label2">
+          Ein Account-Typ ist die Rechte-Vorlage für Positionen im Organigramm. Einzelne Positionen und Nutzer können davon abweichen;
+          Mandanten-Administratoren haben immer vollen Zugriff.
+        </p>
+      )}
 
       <AnlegenPanel offen={zeigeNeu} titel="Neuer Account-Typ" onClose={() => setZeigeNeu(false)}>
         <form onSubmit={handleCreate} className="space-y-3 p-4">

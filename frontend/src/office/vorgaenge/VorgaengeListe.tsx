@@ -8,16 +8,18 @@ import {
   STATUS_LABEL,
   gruppiereNachFaelligkeit,
   istUeberfaellig,
+  tageSeit,
 } from "../../config/vorgangDarstellung";
 import { VorgangDetailPage } from "../../pages/feld/VorgangDetailPage";
 import type { FeedCard } from "../../types";
-import { Karte } from "../OfficeUi";
+import { LaeuftPille } from "../../components/apple/LaeuftPille";
+import { ListeDetailRahmen, ListenGruppenKopf, ListenZeile, faelligText } from "../ListenBausteine";
 
 // Merkt sich die Listenbreite als Browser-Komfort (kein Sync noetig,
 // analog zu SeitenPanel.tsx) -- gleiche Ziehgriff-Mechanik wie dort.
 const LISTENBREITE_KEY = "fieldvibe_office_vorgaenge_listenbreite";
-const LISTENBREITE_STANDARD = 320;
-const LISTENBREITE_MIN = 260;
+const LISTENBREITE_STANDARD = 380;
+const LISTENBREITE_MIN = 320;
 const LISTENBREITE_MAX = 480;
 
 function gespeicherteListenbreite(): number {
@@ -58,6 +60,7 @@ export function VorgaengeListe({
   // Gleiche Gruppierung wie im Feed der Feld-App (siehe config/vorgangDarstellung.ts).
   const gruppen = gruppiereNachFaelligkeit(vorgaenge);
 
+  const [eingeklappt, setEingeklappt] = useState<ReadonlySet<string>>(new Set());
   const [listenbreite, setListenbreite] = useState(gespeicherteListenbreite);
   const ziehtGerade = useRef(false);
   const aktivKarteRef = useRef<HTMLButtonElement>(null);
@@ -126,87 +129,86 @@ export function VorgaengeListe({
     aktivKarteRef.current?.scrollIntoView({ block: "nearest" });
   }, [aktiv]);
 
-  return (
-    <div className="flex items-start gap-0">
-      {/* Karte.tsx nimmt bewusst keinen ref entgegen (kein forwardRef) --
-          hier direkt als div mit derselben card-ap-Klasse, um die Breite
-          fuer den Ziehgriff messen zu koennen (siehe ziehenStart oben). */}
-      <div
-        ref={listeRef}
-        style={{ width: listenbreite }}
-        className="card-ap max-h-[calc(100vh-13rem)] shrink-0 overflow-y-auto"
-      >
-        {gruppen.map(({ gruppe, cards }) => (
+  const alsListe = (
+    <>
+      {gruppen.map(({ gruppe, cards }) => {
+        const offen = !eingeklappt.has(gruppe);
+        return (
           <div key={gruppe}>
-            <p className="border-b border-sep bg-fill/70 px-3 py-1 text-meta font-bold text-label">
-              {GRUPPEN_LABEL[gruppe]} <span className="font-medium normal-case">{cards.length}</span>
-            </p>
-            {cards.map((v) => {
-              const ausgewaehlt = v.id === aktiv;
-              return (
-                <button
-                  key={v.id}
-                  ref={ausgewaehlt ? aktivKarteRef : undefined}
-                  onClick={() => setGewaehlt(v.id)}
-                  className={`block w-full border-b border-sep px-3 py-2.5 text-left last:border-b-0 ${
-                    ausgewaehlt ? "border-l-2 border-l-tint bg-tintbg pl-[10px]" : "hover:bg-fill"
-                  }`}
-                >
-                  <p className="truncate text-sekundaer font-semibold text-label">
-                    {v.vorgangsnummer} · {v.titel}
-                  </p>
-                  {/* text-label statt text-label2 im ausgewaehlten Zustand:
-                   * auf bg-tintbg (helle Akzent-Flaeche) faellt text-label2
-                   * bei 11.5px unter 4.5:1 Kontrast (axe-core). */}
-                  <p
-                    className={`mt-0.5 flex items-center gap-1.5 truncate text-meta ${ausgewaehlt ? "text-label" : "text-label2"}`}
-                  >
-                    <span className="truncate">{v.kunde_name}</span>
-                    {istUeberfaellig(v.faelligkeit_am) && (
-                      <span className="shrink-0 font-bold text-st-fehlt">· überfällig</span>
-                    )}
-                  </p>
-                  <div className="mt-1.5">
-                    <StatusPille status={vorgangStatusZuToken(v.status)} label={STATUS_LABEL[v.status]} />
-                  </div>
-                </button>
-              );
-            })}
+            <ListenGruppenKopf
+              titel={GRUPPEN_LABEL[gruppe]}
+              anzahl={cards.length}
+              offen={offen}
+              onUmschalten={() =>
+                setEingeklappt((alt) => {
+                  const neu = new Set(alt);
+                  if (neu.has(gruppe)) neu.delete(gruppe);
+                  else neu.add(gruppe);
+                  return neu;
+                })
+              }
+            />
+            {offen &&
+              cards.map((v) => {
+                const ausgewaehlt = v.id === aktiv;
+                const ueber = istUeberfaellig(v.faelligkeit_am);
+                return (
+                  <ListenZeile
+                    key={v.id}
+                    zeilenRef={ausgewaehlt ? aktivKarteRef : undefined}
+                    gewaehlt={ausgewaehlt}
+                    onKlick={() => setGewaehlt(v.id)}
+                    kopf={`${v.vorgangsnummer} · ${v.kunde_name}`}
+                    datum={faelligText(v.faelligkeit_am, ueber, v.faelligkeit_am ? tageSeit(v.faelligkeit_am) : 0)}
+                    datumUeberfaellig={ueber}
+                    titel={v.titel}
+                    person={v.zugewiesener_name}
+                    ohnePerson={!v.zugewiesener_name}
+                    pillen={
+                      <>
+                        <StatusPille status={vorgangStatusZuToken(v.status)} label={STATUS_LABEL[v.status]} />
+                        {v.timer_laeuft && <LaeuftPille />}
+                        {v.prioritaet >= 5 && <StatusPille status="fehlt" label="Dringend" />}
+                      </>
+                    }
+                  />
+                );
+              })}
           </div>
-        ))}
+        );
+      })}
 
-        {hasNextPage && (
-          <button
-            onClick={onMehr}
-            disabled={isFetchingNextPage}
-            className="w-full py-3 text-sekundaer font-semibold text-label2 hover:bg-fill disabled:opacity-50"
-          >
-            {isFetchingNextPage ? "Lädt…" : "Mehr laden"}
-          </button>
-        )}
-      </div>
+      {hasNextPage && (
+        <button
+          onClick={onMehr}
+          disabled={isFetchingNextPage}
+          className="w-full py-3 text-sekundaer font-semibold text-label2 hover:bg-fill disabled:opacity-50"
+        >
+          {isFetchingNextPage ? "Lädt…" : "Mehr laden"}
+        </button>
+      )}
+    </>
+  );
 
-      {/* Ziehgriff: 10px breiter Hit-Bereich, damit er auch ohne
-          Pixel-genaues Treffen greifbar ist (siehe SeitenPanel.tsx). */}
-      <div
-        onMouseDown={ziehenStart}
-        role="separator"
-        aria-orientation="vertical"
-        aria-label="Listenbreite ändern"
-        className="w-[10px] shrink-0 cursor-col-resize self-stretch hover:bg-tint/20"
+  return (
+    <>
+      <ListeDetailRahmen
+        listeRef={listeRef}
+        onZiehenStart={ziehenStart}
+        listenbreite={listenbreite}
+        liste={alsListe}
+        detail={
+          aktiv ? (
+            <VorgangDetailPage
+              id={aktiv}
+              layout="dicht"
+              onGanzeSeite={() => navigate(`/vorgaenge/${aktiv}/vollbild`)}
+            />
+          ) : (
+            <p className="py-10 text-center text-sekundaer text-label2">Links einen Vorgang auswählen.</p>
+          )
+        }
       />
-
-      <Karte className="office-panel max-h-[calc(100vh-13rem)] min-w-0 flex-1 overflow-y-auto p-4">
-        {aktiv ? (
-          <VorgangDetailPage
-            id={aktiv}
-            layout="dicht"
-            onGanzeSeite={() => navigate(`/vorgaenge/${aktiv}/vollbild`)}
-          />
-        ) : (
-          <p className="py-10 text-center text-sekundaer text-label2">Links einen Vorgang auswählen.</p>
-        )}
-      </Karte>
-    </div>
+    </>
   );
 }

@@ -1,3 +1,4 @@
+import { STATUS_PILLE_KLASSE, vorgangStatusZuToken } from "../components/apple/status";
 import type { FeedCard, VorgangStatus } from "../types";
 import { heuteIso } from "../utils/format";
 
@@ -15,17 +16,15 @@ export const STATUS_LABEL: Record<VorgangStatus, string> = {
   storniert: "Storniert",
 };
 
-// Rahmen-Pille: Aufrufer duerfen "rounded-*"/"bg-..." nicht selbst
-// ergaenzen, dieser Wert bringt Rahmen und Radius bereits mit.
-export const STATUS_BADGE: Record<VorgangStatus, string> = {
-  neu: "border rounded-[var(--radius-ap-pill)] border-blue-400 text-blue-700 dark:border-blue-600 dark:text-blue-300",
-  geplant: "border rounded-[var(--radius-ap-pill)] border-purple-400 text-purple-700 dark:border-purple-600 dark:text-purple-300",
-  in_arbeit: "border rounded-[var(--radius-ap-pill)] border-amber-400 text-amber-700 dark:border-amber-600 dark:text-amber-300",
-  wartet_kunde: "border rounded-[var(--radius-ap-pill)] border-orange-400 text-orange-700 dark:border-orange-600 dark:text-orange-300",
-  abgeschlossen: "border rounded-[var(--radius-ap-pill)] border-green-400 text-green-700 dark:border-green-600 dark:text-green-300",
-  abgerechnet: "border rounded-[var(--radius-ap-pill)] border-slate-400 text-slate-600 dark:border-stone-600 dark:text-stone-300",
-  storniert: "border rounded-[var(--radius-ap-pill)] border-slate-300 text-slate-400 dark:border-stone-700 dark:text-stone-500",
-};
+// Pille in Statusfarbe (Fläche + Text aus den Status-Tokens); Aufrufer ergänzen
+// nur Padding und Schrift. Der Radius ist enthalten, Farbe allein trägt den Status
+// nicht -- das Label steht immer daneben.
+export const STATUS_BADGE = Object.fromEntries(
+  (Object.keys(STATUS_LABEL) as VorgangStatus[]).map((s) => [
+    s,
+    `rounded-[var(--radius-ap-pill)] ${STATUS_PILLE_KLASSE[vorgangStatusZuToken(s)]}`,
+  ]),
+) as Record<VorgangStatus, string>;
 
 /** Für Stellen, die den Status nur als String kennen (z. B. Suchtreffer,
  * Auswertungen nach Status) -- unbekannte Werte werden unverändert gezeigt. */

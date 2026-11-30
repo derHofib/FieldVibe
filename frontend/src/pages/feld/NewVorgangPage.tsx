@@ -311,7 +311,7 @@ export function NewVorgangPage() {
             disabled={createMutation.isPending}
             className="text-zeile font-semibold text-tint disabled:opacity-40"
           >
-            Anlegen
+            Vorgang anlegen
           </button>
         )
       }
@@ -696,15 +696,6 @@ export function NewVorgangPage() {
 
         {error && <p className="text-fliess text-st-fehlt">{error}</p>}
 
-        {/* Primäraktion liegt in der Kopfzeile (rechts="Anlegen"); dieser
-            Button bleibt als zweite, gut sichtbare Erreichbarkeit am Ende
-            des langen Formulars -- sonst müsste nach dem Ausfüllen wieder
-            ganz nach oben gescrollt werden. */}
-        {!feld && (
-          <button type="submit" disabled={createMutation.isPending} className="btn-ap-primary w-full">
-            Vorgang anlegen
-          </button>
-        )}
       </form>
     </Sheet>
   );

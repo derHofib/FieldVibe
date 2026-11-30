@@ -226,7 +226,7 @@ export function SpaltenEintrag({
 }) {
   const klasse = `relative flex h-[31px] w-full items-center gap-2.5 rounded-[8px] px-2 text-left text-fliess ${
     aktiv
-      ? "bg-card font-semibold text-label shadow-[inset_0_0_0_0.5px_var(--sepstrong)] before:absolute before:top-2 before:bottom-2 before:-left-2.5 before:w-[3px] before:rounded-r-[3px] before:bg-acc-line dark:bg-fill2"
+      ? "bg-card font-semibold text-label shadow-[inset_0_0_0_0.5px_var(--sepstrong)] before:absolute before:top-2 before:bottom-2 before:-left-[9px] before:w-[3px] before:rounded-r-[3px] before:bg-acc-line dark:bg-fill2"
       : "font-medium text-label2 hover:bg-fill hover:text-label"
   }`;
   const inhalt = (
