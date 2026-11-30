@@ -1552,7 +1552,7 @@ export function VorgangDetailPage({
       className={verlaufSpalteBreit || istAktiverTab("abschnitt-verlauf") ? "" : "hidden"}
       {...tabPanelProps("abschnitt-verlauf")}
     >
-      {verlaufInhalt}
+      <div className="card-ap space-y-3 p-4">{verlaufInhalt}</div>
     </div>
   );
 
