@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { kundeTypLabel } from "../../config/kundeDarstellung";
-import { Building2, Hash, MapPin, Tag, User, Users } from "lucide-react";
+import { Building2, Hash, MapPin, Plus, Tag, User, Users } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -22,7 +22,11 @@ import { FilterLeiste } from "../../components/filter/FilterLeiste";
 import type { FilterFeld } from "../../components/filter/typen";
 import { useFilterZustand } from "../../components/filter/useFilterZustand";
 import type { Kunde } from "../../types";
-import { Select } from "../../components/apple/Select";
+import { FilterChip } from "../../components/apple/FilterChip";
+import { FeldAbschnitt, FeldKachel, FeldKartenListe, FeldZeile, initialenVon } from "../../components/feld/FeldListe";
+import { PillenAuswahl } from "../../components/feld/PillenAuswahl";
+import { FeldSeitenkopf } from "../../components/feld/FeldSeitenkopf";
+import { RundKnopf } from "../../components/feld/RundKnopf";
 
 const KUNDEN_FELDER: FilterFeld<Kunde>[] = [
   {
@@ -134,26 +138,24 @@ export function KundenPage() {
       setKundeFehler(err instanceof ApiError ? err.message : "Kunde konnte nicht angelegt werden."),
   });
 
-  return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-titel-mobil font-bold text-label">Kundenverwaltung</h1>
-        {istModulAktiv(currentUser, "kundenportal") && (
-          <button
-            onClick={() => navigate("/anfragen")}
-            className="btn-touch btn-ap px-3 py-1.5 text-sekundaer font-semibold"
-          >
-            Vorgangsanfragen
-          </button>
-        )}
-      </div>
+  const typAktiv = (t: string) => zustand.bedingungen.some((b) => b.feld === "typ" && JSON.stringify(b.wert).includes(`"${t}"`));
+  // Ein Typ-Chip ersetzt einen bereits gesetzten Typ-Filter (Einfachauswahl), "Alle" entfernt ihn.
+  const typWaehlen = (t: string | null) => {
+    const rest = zustand.bedingungen.filter((b) => b.feld !== "typ");
+    zustand.setBedingungen(t && !typAktiv(t) ? [...rest, { feld: "typ", op: "ist", wert: [t] }] : rest);
+  };
+  const typAnzahl = (t: string) => (kunden ?? []).filter((k) => k.typ === t).length;
+  const sortiert = [...kundenGefiltert].sort((a, b) => a.name.localeCompare(b.name, "de"));
+  const gruppen = new Map<string, Kunde[]>();
+  for (const k of sortiert) {
+    const buchstabe = k.name.trim().charAt(0).toLocaleUpperCase("de");
+    const schluessel = /\p{L}/u.test(buchstabe) ? buchstabe : "#";
+    gruppen.set(schluessel, [...(gruppen.get(schluessel) ?? []), k]);
+  }
 
-      <button
-        onClick={() => setShowForm(true)}
-        className="btn-touch btn-ap-primary px-4"
-      >
-        + Neuer Kunde
-      </button>
+  return (
+    <div className="space-y-3 px-1">
+      <FeldSeitenkopf titel="Kunden" aktionen={<RundKnopf icon={Plus} label="Neuer Kunde" onClick={() => setShowForm(true)} primaer />} />
 
       <AnlegenPanel offen={showForm} titel="Neuer Kunde" onClose={() => setShowForm(false)}>
         <div className="space-y-3 p-4">
@@ -176,7 +178,7 @@ export function KundenPage() {
               </p>
             )}
           </div>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="space-y-3">
             <div>
               <label htmlFor={`${uid}-1`} className="mb-1 block text-meta text-label2">
                 Kundennummer (optional)
@@ -189,17 +191,19 @@ export function KundenPage() {
               />
             </div>
             <div>
-              <label htmlFor={`${uid}-2`} className="mb-1 block text-sekundaer text-label2">Typ</label>
-              <Select id={`${uid}-2`}
-                value={neuerKunde.typ}
-                onChange={(e) => setNeuerKunde({ ...neuerKunde, typ: e.target.value })}
-              >
-                <option value="">Bitte wählen…</option>
-                <option value="privat">Privat</option>
-                <option value="gewerbe">Gewerbe</option>
-                <option value="oeffentlich">Öffentlich</option>
-                <option value="hausverwaltung">Hausverwaltung</option>
-              </Select>
+              <p className="mb-1 block text-sekundaer text-label2">Typ</p>
+              <PillenAuswahl
+                ariaLabel="Typ"
+                abwaehlbar
+                optionen={[
+                  { value: "privat", label: "Privat" },
+                  { value: "gewerbe", label: "Gewerbe" },
+                  { value: "oeffentlich", label: "Öffentlich" },
+                  { value: "hausverwaltung", label: "Hausverwaltung" },
+                ]}
+                wert={neuerKunde.typ}
+                onChange={(typ) => setNeuerKunde({ ...neuerKunde, typ })}
+              />
             </div>
           </div>
           {(neuerKunde.typ === "gewerbe" || neuerKunde.typ === "oeffentlich") && (
@@ -283,15 +287,34 @@ export function KundenPage() {
         </div>
       </AnlegenPanel>
 
-      <div className="space-y-2">
+      <div className="space-y-3">
         {(kunden ?? []).length > 0 && (
           <FilterLeiste
             felder={felder}
             zustand={zustand}
-            suchPlatzhalter="Name oder Kundennummer…"
+            suchPlatzhalter="Name, Ort oder Nummer"
             ansichten="kunden"
             alteVorlageUmrechnen={() => []}
           />
+        )}
+        {(kunden ?? []).length > 0 && (
+          <div className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 py-0.5">
+            <FilterChip groesse="feld" label="Alle" anzahl={(kunden ?? []).length} aktiv={!zustand.bedingungen.some((b) => b.feld === "typ")} onClick={() => typWaehlen(null)} />
+            {(["gewerbe", "privat", "oeffentlich", "hausverwaltung"] as const)
+              .filter((t) => typAnzahl(t) > 0)
+              .map((t) => (
+                <FilterChip key={t} groesse="feld" label={kundeTypLabel(t)} anzahl={typAnzahl(t)} aktiv={typAktiv(t)} onClick={() => typWaehlen(t)} />
+              ))}
+            {istModulAktiv(currentUser, "kundenportal") && (
+              <button
+                type="button"
+                onClick={() => navigate("/anfragen")}
+                className="inline-flex h-9 shrink-0 items-center rounded-full bg-card px-3.5 text-[14.5px] font-medium whitespace-nowrap text-label2 shadow-card"
+              >
+                Vorgangsanfragen
+              </button>
+            )}
+          </div>
         )}
         {kundenLoading ? (
           <SkeletonList count={3} />
@@ -324,23 +347,25 @@ export function KundenPage() {
             }
           />
         ) : (
-          kundenGefiltert.map((k) => (
-            <button
-              key={k.id}
-              onClick={() => navigate(`/kunden/${k.id}`)}
-              className="card-interactive btn-touch flex w-full items-center justify-between card-ap p-3 text-left"
-            >
-              <div>
-                <div className="text-meta text-label2">{k.kundennummer}</div>
-                <div className="text-fliess font-medium text-label">{k.name}</div>
+          <div>
+            {[...gruppen.entries()].map(([buchstabe, liste]) => (
+              <div key={buchstabe}>
+                <FeldAbschnitt titel={buchstabe} />
+                <FeldKartenListe>
+                  {liste.map((k, i) => (
+                    <FeldZeile
+                      key={k.id}
+                      to={`/kunden/${k.id}`}
+                      kachel={<FeldKachel initialen={initialenVon(k.name)} />}
+                      titel={k.name}
+                      unter={[k.typ ? kundeTypLabel(k.typ) : null, k.adresse?.ort, k.kundennummer].filter(Boolean).join(" · ")}
+                      last={i === liste.length - 1}
+                    />
+                  ))}
+                </FeldKartenListe>
               </div>
-              {k.typ && (
-                <span className="rounded-[var(--radius-ap-pill)] bg-fill px-2 py-0.5 text-meta font-semibold text-label">
-                  {kundeTypLabel(k.typ)}
-                </span>
-              )}
-            </button>
-          ))
+            ))}
+          </div>
         )}
       </div>
     </div>
