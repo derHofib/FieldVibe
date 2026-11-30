@@ -885,16 +885,27 @@ textarea.field-ap {
 /* Sheet in der Feld-App (nur mobil): Inhalt auf dem Seitengrund, Formularfelder
    groß (52 px, 14 px Radius, weiße Fläche ohne Rand wie im Mockup `fNeu`). */
 @media (max-width: 767px) {
+  /* Auch ältere Formulare mit einzeln gesetzten Tailwind-Klassen statt
+     .field-ap bekommen so das große Feld. */
   .sheet-feld .field-ap,
   .sheet-feld .select-ap,
-  .sheet-feld .search-ap {
+  .sheet-feld .search-ap,
+  .sheet-feld-inhalt input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"], .search-ap-input),
+  .sheet-feld-inhalt textarea {
     min-height: 52px;
     border-radius: 14px;
     border-color: transparent;
+    background-color: var(--card);
     box-shadow: var(--shadow-card);
     font-size: 17px;
   }
-  .sheet-feld textarea.field-ap {
+  .sheet-feld-inhalt input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"], .search-ap-input),
+  .sheet-feld-inhalt textarea {
+    padding-left: 0.9rem;
+    padding-right: 0.9rem;
+  }
+  .sheet-feld textarea.field-ap,
+  .sheet-feld-inhalt textarea {
     min-height: 96px;
     padding-top: 0.8rem;
   }

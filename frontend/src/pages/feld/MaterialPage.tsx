@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Boxes, Hash, Package, SearchX, Tag as TagIcon, Trash2, TriangleAlert, Truck } from "lucide-react";
+import { Boxes, Hash, Package, Plus, SearchX, Tag as TagIcon, Trash2, TriangleAlert, Truck } from "lucide-react";
 import { useEffect, useId, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -21,7 +21,10 @@ import { useBestaetigung } from "../../components/ConfirmDialog";
 import { AnlegenPanel } from "../../components/AnlegenPanel";
 import { Feld, FELD_KLASSE, NEU_BUTTON_KLASSE } from "../../components/FormularFeld";
 import { Select } from "../../components/apple/Select";
+import { FilterChip } from "../../components/apple/FilterChip";
 import { SegmentedControl } from "../../components/apple/SegmentedControl";
+import { FeldSeitenkopf } from "../../components/feld/FeldSeitenkopf";
+import { RundKnopf } from "../../components/feld/RundKnopf";
 import { AktionsMenue } from "../../components/AktionsMenue";
 
 type MaterialTab = "material" | "bestellwesen";
@@ -507,33 +510,35 @@ export function MaterialPage({ nurBestellwesen = false }: { nurBestellwesen?: bo
   });
 
   return (
-    <div className="space-y-4">
-      {!nurBestellwesen && <h1 className="text-titel-mobil font-bold text-label">Material</h1>}
-
+    // Mit nurBestellwesen (Office) bleibt der Rahmen wie er war; der Feld-Aufbau gilt nur für die ganze Seite.
+    <div className={nurBestellwesen ? "space-y-4" : "space-y-4 px-1"}>
       {!nurBestellwesen && (
-        <SegmentedControl
-          ariaLabel="Bereich"
-          groesse="touch"
-          volleBreite
-          optionen={[
-            { wert: "material", label: "Material" },
-            { wert: "bestellwesen", label: "Bestellwesen" },
-          ]}
-          wert={tab}
-          onChange={(wert) => {
-            setTab(wert);
-            setShowForm(false);
-          }}
+        <FeldSeitenkopf
+          titel="Material"
+          aktionen={tab === "material" ? <RundKnopf icon={Plus} label="Neues Material" onClick={() => setShowForm(true)} primaer /> : undefined}
         />
       )}
 
-      {tab === "material" && (
-        <button
-          onClick={() => setShowForm(true)}
-          className="btn-touch btn-ap-primary px-4"
-        >
-          + Neues Material
-        </button>
+      {!nurBestellwesen && (
+        <div role="group" aria-label="Bereich" className="flex gap-2">
+          {(
+            [
+              { wert: "material", label: "Material" },
+              { wert: "bestellwesen", label: "Bestellwesen" },
+            ] as const
+          ).map((o) => (
+            <FilterChip
+              key={o.wert}
+              groesse="feld"
+              label={o.label}
+              aktiv={tab === o.wert}
+              onClick={() => {
+                setTab(o.wert);
+                setShowForm(false);
+              }}
+            />
+          ))}
+        </div>
       )}
 
       <AnlegenPanel offen={showForm} titel="Neues Material" onClose={() => setShowForm(false)}>
