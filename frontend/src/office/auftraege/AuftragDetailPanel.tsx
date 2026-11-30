@@ -7,6 +7,7 @@ import { ApiError } from "../../api/client";
 import { auftraegeApi, kundenApi, projekteApi, vorgaengeApi, zeiterfassungApi } from "../../api/endpoints";
 import { AktionsMenue } from "../../components/AktionsMenue";
 import { EmptyState } from "../../components/EmptyState";
+import { EckdatenKachel } from "../../components/apple/EckdatenKachel";
 import { PulldownMenu } from "../../components/apple/PulldownMenu";
 import { SeitenPanel } from "../../components/apple/SeitenPanel";
 import { ClaudeMarke } from "../../components/formModul/ClaudeMarke";
@@ -18,7 +19,7 @@ import { ZeitSummenBlock } from "../../components/ZeitSummenBlock";
 import { VorgangStatusPille } from "../../components/VorgangStatusPille";
 import { BezugAufgabenAbschnitt } from "../../pages/feld/aufgaben/BezugAufgabenAbschnitt";
 import { ABSCHNITT_AKTION, Abschnitt } from "../../pages/feld/vorgang/Abschnitt";
-import { CHIP_BUTTON, CHIP_NEUTRAL, ChipPopover } from "../../pages/feld/vorgang/ChipPopover";
+import { ChipPopover } from "../../pages/feld/vorgang/ChipPopover";
 import type { Auftrag, AuftragStatus } from "../../types";
 import { formatDatum } from "../../utils/format";
 import { auftragStatusZuToken, istVorgangErledigt, projektLink } from "../../utils/verknuepfung";
@@ -89,14 +90,6 @@ export function AuftragDetailPanel({ auftrag, onClose }: { auftrag: Auftrag; onC
     ? Object.values(zeitSummen).reduce((summe, s) => summe + Number(s.arbeitszeit_stunden || 0), 0)
     : null;
   const fehler = aktualisieren.error instanceof ApiError ? aktualisieren.error.message : aktualisieren.isError ? "Speichern fehlgeschlagen." : null;
-
-  const projektChipInhalt = (
-    <>
-      <Folder size={13} strokeWidth={1.5} aria-hidden="true" />
-      <span className="text-label2">Projekt</span>
-      <span className={projektName ? "" : "text-label2"}>{projektName ?? "Kein Projekt"}</span>
-    </>
-  );
 
   return (
     <SeitenPanel
@@ -176,39 +169,48 @@ export function AuftragDetailPanel({ auftrag, onClose }: { auftrag: Auftrag; onC
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          <ChipPopover
-            label="Projekt ändern"
-            chip={({ offen, toggeln }) => (
-              <button type="button" onClick={toggeln} aria-haspopup="dialog" aria-expanded={offen} className={CHIP_BUTTON}>
-                {projektChipInhalt}
-                <ChevronDown size={13} strokeWidth={2} aria-hidden="true" />
-              </button>
-            )}
-          >
-            {(schliessen) => (
-              <SearchableSelect
-                value={aktuell.projekt_id ?? ""}
-                onChange={(v) => {
-                  aktualisieren.mutate({ projekt_id: v || null });
-                  schliessen();
-                }}
-                placeholder="Projekt wählen…"
-                options={[{ value: "", label: "Kein Projekt" }, ...(projekte ?? []).map((p) => ({ value: p.id, label: p.name }))]}
-              />
-            )}
-          </ChipPopover>
-          <span className={CHIP_NEUTRAL}>
-            <CheckCheck size={13} strokeWidth={1.5} aria-hidden="true" />
-            {erledigt} / {gesamt} Vorgänge erledigt
-          </span>
-          {zeitStunden != null && zeitStunden > 0 && (
-            <span className={CHIP_NEUTRAL}>
-              <Clock size={13} strokeWidth={1.5} aria-hidden="true" />
-              <span className="text-label2">Zeit</span>
-              {(Math.round(zeitStunden * 10) / 10).toLocaleString("de-DE")} h
-            </span>
-          )}
+        <div className="grid grid-cols-3 gap-2.5">
+          <EckdatenKachel
+            icon={Folder}
+            label="Projekt"
+            wert={
+              <ChipPopover
+                label="Projekt ändern"
+                chip={({ offen, toggeln }) => (
+                  <button
+                    type="button"
+                    onClick={toggeln}
+                    aria-haspopup="dialog"
+                    aria-expanded={offen}
+                    className="-mx-1.5 inline-flex min-h-8 min-w-0 items-center gap-1 rounded-[var(--radius-ap-sm)] px-1.5 text-left hover:bg-fill"
+                  >
+                    <span className={`truncate ${projektName ? "" : "text-label2"}`}>{projektName ?? "Kein Projekt"}</span>
+                    <ChevronDown size={13} strokeWidth={2} aria-hidden="true" className="shrink-0 text-label3" />
+                  </button>
+                )}
+              >
+                {(schliessen) => (
+                  <SearchableSelect
+                    value={aktuell.projekt_id ?? ""}
+                    onChange={(v) => {
+                      aktualisieren.mutate({ projekt_id: v || null });
+                      schliessen();
+                    }}
+                    placeholder="Projekt wählen…"
+                    options={[{ value: "", label: "Kein Projekt" }, ...(projekte ?? []).map((p) => ({ value: p.id, label: p.name }))]}
+                  />
+                )}
+              </ChipPopover>
+            }
+            zweiteZeile="übergeordnet"
+          />
+          <EckdatenKachel icon={CheckCheck} label="Vorgänge" wert={`${erledigt} / ${gesamt}`} zweiteZeile="erledigt" />
+          <EckdatenKachel
+            icon={Clock}
+            label="Zeit"
+            wert={zeitStunden != null && zeitStunden > 0 ? `${(Math.round(zeitStunden * 10) / 10).toLocaleString("de-DE")} h` : "–"}
+            zweiteZeile={zeitStunden != null && zeitStunden > 0 ? "erfasst" : "noch keine Zeit"}
+          />
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">

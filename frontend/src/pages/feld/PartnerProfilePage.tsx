@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Briefcase, Link2, ShieldAlert, Trash2 } from "lucide-react";
+import { Briefcase, Link2, Phone, ShieldAlert, Trash2, Users } from "lucide-react";
+import { EckdatenKachel } from "../../components/apple/EckdatenKachel";
+import { Monogramm } from "../../components/apple/Monogramm";
 import { type FormEvent, useId, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
@@ -704,40 +706,43 @@ export function PartnerProfilePage({
 
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 @container">
       {!eingebettet && (
         <button onClick={() => navigate(-1)} className="text-sekundaer text-label2">
           ← Zurück
         </button>
       )}
 
-      <div className="card-ap p-4">
-        <div className="flex items-start justify-between">
-          <div className="flex items-center gap-2">
-            <Briefcase size={18} strokeWidth={2} className="text-label2" />
-            <div>
-              <Titel className="text-titel-mobil font-bold text-label">{partner.name}</Titel>
-              {partner.gewerk && (
-                <p className="text-sekundaer text-label2">{partner.gewerk}</p>
-              )}
-            </div>
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3.5">
+          <Monogramm name={partner.name} groesse={56} ringKlasse="ring-card" />
+          <div className="min-w-0">
+            <Titel className="font-heading text-titel-desktop font-semibold text-label">{partner.name}</Titel>
+            {partner.gewerk && <p className="mt-0.5 text-sekundaer text-label2">{partner.gewerk}</p>}
           </div>
-          <AktionsMenue
-            label="Weitere Aktionen"
-            touch
-            eintraege={[
-              {
-                label: "Partner löschen",
-                icon: Trash2,
-                destruktiv: true,
-                onClick: async () => {
-                  if (await bestaetigen({ titel: `${partner.name} löschen?`, bestaetigenLabel: "Löschen" })) deleteMutation.mutate();
-                },
-              },
-            ]}
-          />
         </div>
-        {deleteError && <p className="mt-2 text-fliess text-st-fehlt ">{deleteError}</p>}
+        <AktionsMenue
+          label="Weitere Aktionen"
+          touch
+          eintraege={[
+            {
+              label: "Partner löschen",
+              icon: Trash2,
+              destruktiv: true,
+              onClick: async () => {
+                if (await bestaetigen({ titel: `${partner.name} löschen?`, bestaetigenLabel: "Löschen" })) deleteMutation.mutate();
+              },
+            },
+          ]}
+        />
+      </div>
+      {deleteError && <p className="text-fliess text-st-fehlt">{deleteError}</p>}
+
+      <div className="grid grid-cols-2 gap-2.5 @2xl:grid-cols-4">
+        <EckdatenKachel icon={Briefcase} label="Gewerk" wert={<span className="truncate">{partner.gewerk || "–"}</span>} zweiteZeile="Fachbereich" />
+        <EckdatenKachel icon={Phone} label="Telefon" wert={<span className="truncate">{partner.telefon || "–"}</span>} zweiteZeile={partner.email ?? "keine E-Mail hinterlegt"} />
+        <EckdatenKachel icon={Users} label="Ansprechpartner" wert={String(partner.ansprechpartner.length)} zweiteZeile="beim Partner" />
+        <EckdatenKachel icon={ShieldAlert} label="Status" wert={partner.aktiv ? "Aktiv" : "Inaktiv"} zweiteZeile={partner.aktiv ? "kann Vorgänge erhalten" : "pausiert"} />
       </div>
 
       <Stammdaten partnerId={id!} />

@@ -1,13 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { kundeTypLabel } from "../../config/kundeDarstellung";
-import { Download, MoreHorizontal, Trash2 } from "lucide-react";
+import { CalendarDays, Download, FolderOpen, MoreHorizontal, Trash2, User, Zap } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 
 import { kundenApi, standorteApi } from "../../api/endpoints";
 import { ApiError } from "../../api/client";
 import { PulldownMenu, type PulldownItem } from "../../components/apple/PulldownMenu";
-import { SegmentedControl } from "../../components/apple/SegmentedControl";
+import { EckdatenKachel } from "../../components/apple/EckdatenKachel";
+import { Karte } from "../../components/apple/Karte";
+import { Monogramm } from "../../components/apple/Monogramm";
+import { ReiterLeiste } from "../../components/apple/ReiterLeiste";
 import { useAuth } from "../../context/AuthContext";
 import { istModulAktiv } from "../../utils/module";
 import { downloadBlob } from "../../utils/download";
@@ -110,11 +113,11 @@ export function KundeProfilePage({
             ← Zurück
           </button>
         )}
-        <div className="card-ap p-4">
+        <Karte>
           <div className="text-meta text-label2">{kunde.kundennummer}</div>
           <Titel className="text-zeile font-bold text-label">{kunde.name}</Titel>
           {kunde.typ && <span className="text-sekundaer text-label2">{kundeTypLabel(kunde.typ)}</span>}
-        </div>
+        </Karte>
       </div>
     );
   }
@@ -152,66 +155,102 @@ export function KundeProfilePage({
       : []),
   ];
 
+  const offeneVorgaenge = profil.vorgaenge.filter((v) => !["abgeschlossen", "abgerechnet", "storniert"].includes(v.status));
+  const inArbeit = offeneVorgaenge.filter((v) => v.status === "in_arbeit").length;
+  const hauptbetreuer = (profil.betreuung ?? []).find((b) => b.hauptbetreuer) ?? (profil.betreuung ?? [])[0];
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 @container">
       {!eingebettet && (
         <button onClick={() => navigate(-1)} className="text-sekundaer text-label2">
           ← Zurück
         </button>
       )}
 
-      <div className="card-ap p-4">
-        <div className="flex items-start justify-between">
-          <div>
-            <div className="text-meta text-label2">{profil.kundennummer}</div>
-            <Titel className="text-zeile font-bold text-label">{profil.name}</Titel>
-            {profil.typ && <span className="text-sekundaer text-label2">{kundeTypLabel(profil.typ)}</span>}
-          </div>
-          {menueEintraege.length > 0 && (
-            <PulldownMenu
-              ariaLabel="Weitere Aktionen"
-              items={menueEintraege}
-              trigger={({ offen, toggeln, triggerRef }) => (
-                <button
-                  ref={triggerRef}
-                  type="button"
-                  onClick={toggeln}
-                  aria-haspopup="menu"
-                  aria-expanded={offen}
-                  aria-label="Weitere Aktionen"
-                  className="btn-touch flex items-center justify-center text-label2"
-                >
-                  <MoreHorizontal size={20} strokeWidth={2} aria-hidden="true" />
-                </button>
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3.5">
+          <Monogramm name={profil.name} groesse={56} ringKlasse="ring-card" />
+          <div className="min-w-0">
+            <Titel className="font-heading text-titel-desktop font-semibold text-label">{profil.name}</Titel>
+            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sekundaer text-label2">
+              <span className="tabular-nums">{profil.kundennummer}</span>
+              {profil.typ && (
+                <span className="rounded-[var(--radius-ap-pill)] bg-fill px-2 py-0.5 text-meta font-medium text-label">{kundeTypLabel(profil.typ)}</span>
               )}
-            />
-          )}
-        </div>
-        {deleteError && <p className="mt-2 text-fliess text-st-fehlt ">{deleteError}</p>}
-        {profil.tags.length > 0 && (
-          <div className="mt-2 flex flex-wrap gap-1">
-            {profil.tags.map((t) => (
-              <span key={t.id} className="border rounded-[var(--radius-ap-pill)] border-sep px-2 py-0.5 text-meta text-label">
-                #{t.label}
-              </span>
-            ))}
+              {profil.tags.map((t) => (
+                <span key={t.id} className="rounded-[var(--radius-ap-pill)] border border-sep px-2 py-0.5 text-meta text-label">
+                  #{t.label}
+                </span>
+              ))}
+            </div>
           </div>
+        </div>
+        {menueEintraege.length > 0 && (
+          <PulldownMenu
+            ariaLabel="Weitere Aktionen"
+            items={menueEintraege}
+            trigger={({ offen, toggeln, triggerRef }) => (
+              <button
+                ref={triggerRef}
+                type="button"
+                onClick={toggeln}
+                aria-haspopup="menu"
+                aria-expanded={offen}
+                aria-label="Weitere Aktionen"
+                className="btn-touch flex items-center justify-center text-label2"
+              >
+                <MoreHorizontal size={20} strokeWidth={2} aria-hidden="true" />
+              </button>
+            )}
+          />
         )}
       </div>
+      {deleteError && <p className="text-fliess text-st-fehlt">{deleteError}</p>}
 
-      <SegmentedControl
+      <div className="grid grid-cols-2 gap-2.5 @2xl:grid-cols-4">
+        <EckdatenKachel
+          icon={FolderOpen}
+          label="Offene Vorgänge"
+          wert={String(offeneVorgaenge.length)}
+          zweiteZeile={inArbeit > 0 ? `${inArbeit} in Arbeit` : `${profil.vorgaenge.length} insgesamt`}
+        />
+        <EckdatenKachel
+          icon={Zap}
+          label="Anlagen"
+          wert={String(profil.anlagen.length)}
+          zweiteZeile="Betriebsmittel beim Kunden"
+        />
+        <EckdatenKachel
+          icon={User}
+          label="Betreuung"
+          wert={<span className="truncate">{hauptbetreuer?.name ?? "Nicht zugewiesen"}</span>}
+          zweiteZeile={
+            (profil.betreuung ?? []).length > 1
+              ? `und ${(profil.betreuung ?? []).length - 1} weitere`
+              : hauptbetreuer
+                ? "Hauptbetreuer"
+                : "Kein Betreuer hinterlegt"
+          }
+        />
+        <EckdatenKachel
+          icon={CalendarDays}
+          label="Kunde seit"
+          wert={new Date(profil.created_at).toLocaleDateString("de-DE", { month: "long", year: "numeric" })}
+          zweiteZeile={`Angelegt am ${new Date(profil.created_at).toLocaleDateString("de-DE")}`}
+        />
+      </div>
+
+      <ReiterLeiste
         ariaLabel="Kundenprofil"
-        groesse="touch"
-        volleBreite
-        wert={tab}
-        optionen={[
+        aktiv={tab}
+        reiter={[
           { wert: "uebersicht", label: "Übersicht" },
-          { wert: "vorgaenge", label: `Vorgänge${profil.vorgaenge.length > 0 ? ` (${profil.vorgaenge.length})` : ""}` },
-          { wert: "anlagen", label: `Anlagen${profil.anlagen.length > 0 ? ` (${profil.anlagen.length})` : ""}` },
+          { wert: "vorgaenge", label: "Vorgänge", zaehler: profil.vorgaenge.length > 0 ? profil.vorgaenge.length : undefined },
+          { wert: "anlagen", label: "Anlagen", zaehler: profil.anlagen.length > 0 ? profil.anlagen.length : undefined },
           { wert: "vorort", label: "Vor Ort" },
           { wert: "kommunikation", label: "Kontakt" },
         ]}
-        onChange={(key) => setSearchParams(key === "uebersicht" ? {} : { tab: key }, { replace: true })}
+        onWaehle={(key) => setSearchParams(key === "uebersicht" ? {} : { tab: key }, { replace: true })}
       />
 
       {tab === "uebersicht" && (

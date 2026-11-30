@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { EckdatenKachel } from "../../components/apple/EckdatenKachel";
+import { VerknuepfungsLink } from "../../components/apple/VerknuepfungsLink";
 import { heuteIso } from "../../utils/format";
 import { VorgangStatusPille } from "../../components/VorgangStatusPille";
-import { Trash2 } from "lucide-react";
+import { Boxes, CalendarClock, Inbox, Repeat, Trash2 } from "lucide-react";
 import { useId, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
@@ -91,22 +93,33 @@ export function DauerauftragDetailPage() {
 
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 @container">
       <button onClick={() => navigate(-1)} className="text-sekundaer text-label2">
         ← Zurück
       </button>
 
+      <div className="grid grid-cols-2 gap-2.5 @2xl:grid-cols-4">
+        <EckdatenKachel icon={Repeat} label="Intervall" wert={`alle ${dauerauftrag.intervall_tage} Tage`} zweiteZeile={dauerauftrag.modus === "fest" ? "feste Termine" : "rollierend ab Erledigung"} />
+        <EckdatenKachel
+          icon={CalendarClock}
+          label="Nächste Fälligkeit"
+          wert={dauerauftrag.naechste_faelligkeit_am ? new Date(dauerauftrag.naechste_faelligkeit_am).toLocaleDateString("de-DE") : "–"}
+          zweiteZeile={dauerauftrag.aktiv ? "wird automatisch angelegt" : "pausiert"}
+        />
+        <EckdatenKachel icon={Boxes} label="Ziele" wert={String(dauerauftrag.anzahl_ziele)} zweiteZeile="Anlagen bzw. Objekte" />
+        <EckdatenKachel icon={Inbox} label="Vorgänge" wert={String(dauerauftrag.vorgaenge.length)} zweiteZeile="bisher erzeugt" />
+      </div>
+
       <div className="card-ap p-4">
         <div className="flex items-start justify-between">
           <div>
-            <h1 className="text-titel-mobil font-bold text-label">{dauerauftrag.titel}</h1>
+            <h1 className="font-heading text-titel-desktop font-semibold text-label">{dauerauftrag.titel}</h1>
             {kunde && (
-              <button
-                onClick={() => navigate(`/kunden/${kunde.id}`)}
-                className="text-sekundaer text-tint underline-offset-2 hover:underline "
-              >
-                {kunde.name}
-              </button>
+              <div className="mt-1.5">
+                <VerknuepfungsLink to={`/kunden/${kunde.id}`} className="text-fliess">
+                  {kunde.name}
+                </VerknuepfungsLink>
+              </div>
             )}
           </div>
           {!dauerauftrag.aktiv && (
