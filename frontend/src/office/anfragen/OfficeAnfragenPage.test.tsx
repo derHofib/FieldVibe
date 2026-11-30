@@ -72,6 +72,10 @@ async function panelGeladen() {
   return screen.getByRole("region", { name: "Anfrage" });
 }
 
+async function tabelleAnzeigen() {
+  fireEvent.click(await screen.findByRole("button", { name: "Tabelle" }));
+}
+
 function rendere(pfad = "/anfragen") {
   return render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -89,7 +93,8 @@ describe("OfficeAnfragenPage", () => {
   it("zeigt Namen aus der API und blendet angenommene per Startfilter aus", async () => {
     mocks.anfragen = [anfrage("1"), anfrage("2", { status: "angenommen", titel: "Schon erledigt" })];
     rendere();
-    await screen.findByText("Anfrage 1");
+    await screen.findByRole("button", { name: /Anfrage 1/ });
+    await tabelleAnzeigen();
     expect(screen.getByText("Werkstatt Nord")).toBeInTheDocument();
     expect(screen.getByText("Heizung 1")).toBeInTheDocument();
     expect(screen.getByText("Eva Portal")).toBeInTheDocument();
@@ -144,15 +149,19 @@ describe("OfficeAnfragenPage", () => {
     expect(within(panel).getByText("Müller Haustechnik")).toBeInTheDocument();
   });
 
-  it("blendet bei offenem Panel Gestellt von und Standort · Anlage aus", async () => {
+  it("gruppiert die Liste nach Status und wählt ohne Auswahl die erste Anfrage", async () => {
+    mocks.anfragen = [anfrage("1"), anfrage("2", { status: "abgelehnt", titel: "Abgelehnte" })];
+    rendere("/anfragen?f=");
+    await panelGeladen();
+    expect(screen.getByRole("button", { name: /^Offen\s*1/ })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: /^Abgelehnt\s*1/ })).toBeInTheDocument();
+  });
+
+  it("zeigt in der Tabellenansicht alle Spalten auch bei Auswahl", async () => {
     mocks.anfragen = [anfrage("1")];
     rendere("/anfragen/1");
     await panelGeladen();
-    expect(screen.queryByRole("columnheader", { name: /Gestellt von/ })).toBeNull();
-    expect(screen.queryByRole("columnheader", { name: /Standort · Anlage/ })).toBeNull();
-    cleanup();
-    rendere();
-    await screen.findByText("Anfrage 1");
+    await tabelleAnzeigen();
     expect(screen.getByRole("columnheader", { name: /Gestellt von/ })).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: /Standort · Anlage/ })).toBeInTheDocument();
   });
@@ -164,6 +173,7 @@ describe("OfficeAnfragenPage", () => {
       anfrage("3", { standort_bezeichnung: null, anlage_bezeichnung: null }),
     ];
     rendere();
+    await tabelleAnzeigen();
     await screen.findByText("Anfrage 1");
     expect(screen.getByText("Nur Standort")).toBeInTheDocument();
     expect(screen.getByText("Nur Anlage")).toBeInTheDocument();

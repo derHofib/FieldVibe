@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { ClipboardList, Inbox, MessageSquarePlus, Search, UserPlus } from "lucide-react";
+import { ClipboardList, Inbox, List, MessageSquarePlus, Search, Table2, UserPlus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
@@ -21,27 +21,24 @@ import {
   useAnfragenFilterFelder,
 } from "../../pages/feld/anfragen/anfragenGemeinsam";
 import type { VorgangAnfrage } from "../../types";
-import { ListeMitPanel } from "../ListeMitPanel";
-import { Karte, SeitenKopf } from "../OfficeUi";
+import { ListeDetailRahmen, ListenGruppenKopf, ListenZeile } from "../ListenBausteine";
+import { AnsichtUmschalter, Karte, SeitenKopf } from "../OfficeUi";
 import { SortierbareTabelle, type Spalte } from "../SortierbareTabelle";
 import { AnfragePanel } from "./AnfragePanel";
 import { ANFRAGE_STATUS_PILLE } from "./statusPille";
 
 const DREI_TAGE_MS = 3 * 86_400_000;
-const PANEL_ALLEIN = "(max-width: 1279px)";
+type Ansicht = "liste" | "tabelle";
+const UMSCHALTER = [
+  { wert: "liste" as const, label: "Liste", icon: List },
+  { wert: "tabelle" as const, label: "Tabelle", icon: Table2 },
+];
 
-/** Unter 1280 px bleibt neben dem Panel keine brauchbare Tabellenbreite. */
-function useNurPanelBreite(): boolean {
-  const [schmal, setSchmal] = useState(() => (typeof window.matchMedia === "function" ? window.matchMedia(PANEL_ALLEIN).matches : false));
-  useEffect(() => {
-    if (typeof window.matchMedia !== "function") return;
-    const mq = window.matchMedia(PANEL_ALLEIN);
-    const onChange = () => setSchmal(mq.matches);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, []);
-  return schmal;
-}
+const GRUPPEN: { status: VorgangAnfrage["status"]; label: string }[] = [
+  { status: "offen", label: "Offen" },
+  { status: "angenommen", label: "Angenommen" },
+  { status: "abgelehnt", label: "Abgelehnt" },
+];
 
 const ersteZeile = (text: string | null) => (text ?? "").split("\n").find((z) => z.trim() !== "") ?? "";
 const standortAnlage = (a: VorgangAnfrage) => `${a.standort_bezeichnung ?? ""} ${a.anlage_bezeichnung ?? ""}`;
@@ -86,14 +83,15 @@ function LeerFlaeche({ kundenLink }: { kundenLink: boolean }) {
   );
 }
 
-/** Desktop-Fassung der Vorgangsanfragen: Tabelle über die volle Breite, Auswahl
- * (/anfragen/:id) öffnet rechts das Detailpanel. */
+/** Desktop-Fassung der Vorgangsanfragen: gruppierte Liste links, Detail rechts (Auswahl in
+ * /anfragen/:id, ohne Auswahl die erste Anfrage); die Tabelle bleibt als zweite Ansicht. */
 export function OfficeAnfragenPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const { hatRecht } = useAuth();
-  const nurPanel = useNurPanelBreite();
+  const [ansicht, setAnsicht] = useState<Ansicht>("liste");
+  const [eingeklappt, setEingeklappt] = useState<ReadonlySet<string>>(new Set());
   const query = params.toString() ? `?${params.toString()}` : "";
 
   const { data: anfragen, isLoading, error: ladeFehler, refetch: neuLaden } = useQuery({
@@ -196,64 +194,121 @@ export function OfficeAnfragenPage() {
       sortWert: (a) => a.status,
     },
   ];
-  const spalten = id ? alleSpalten.filter((s) => s.key !== "gestellt_von" && s.key !== "standort") : alleSpalten;
+  const spalten = alleSpalten;
 
-  const gewaehlt = id ? anfragen?.find((a) => a.id === id) : undefined;
-  const panel = !id ? null : gewaehlt ? (
-    <AnfragePanel key={gewaehlt.id} anfrage={gewaehlt} alle={anfragen ?? []} />
-  ) : isLoading ? (
+  const gruppen = GRUPPEN.map((g) => ({ ...g, eintraege: sichtbar.filter((a) => a.status === g.status) })).filter((g) => g.eintraege.length > 0);
+  const aktivId = id && sichtbar.some((a) => a.id === id) ? id : id ? undefined : sichtbar[0]?.id;
+  // Eine per URL gewählte Anfrage bleibt auch außerhalb des Filters erreichbar.
+  const gewaehlt = (aktivId ?? id) ? anfragen?.find((a) => a.id === (aktivId ?? id)) : undefined;
+  const detail = gewaehlt ? (
+    <section aria-label="Anfrage">
+      <AnfragePanel key={gewaehlt.id} anfrage={gewaehlt} alle={anfragen ?? []} />
+    </section>
+  ) : id && isLoading ? (
     <SkeletonList count={3} />
-  ) : (
+  ) : id ? (
     <FehlerZustand fehler={ladeFehler ?? new ApiError(404, "nicht gefunden")} was="Die Anfrage" onErneut={() => void neuLaden()} />
+  ) : (
+    <p className="py-10 text-center text-sekundaer text-label2">Links eine Anfrage auswählen.</p>
+  );
+
+  const liste = (
+    <>
+      {gruppen.map((g) => {
+        const offen = !eingeklappt.has(g.status);
+        return (
+          <div key={g.status}>
+            <ListenGruppenKopf
+              titel={g.label}
+              anzahl={g.eintraege.length}
+              offen={offen}
+              onUmschalten={() =>
+                setEingeklappt((alt) => {
+                  const neu = new Set(alt);
+                  if (neu.has(g.status)) neu.delete(g.status);
+                  else neu.add(g.status);
+                  return neu;
+                })
+              }
+            />
+            {offen &&
+              g.eintraege.map((a) => {
+                const ueberfaellig = a.status === "offen" && Date.now() - new Date(a.created_at).getTime() > DREI_TAGE_MS;
+                return (
+                  <ListenZeile
+                    key={a.id}
+                    gewaehlt={a.id === gewaehlt?.id}
+                    onKlick={() => navigate(`/anfragen/${a.id}${query}`)}
+                    kopf={a.kunde_name ?? "–"}
+                    datum={eingangRelativ(a.created_at)}
+                    datumUeberfaellig={ueberfaellig}
+                    titel={a.titel}
+                    person={a.gestellt_von_name}
+                    pillen={
+                      <>
+                        <StatusPille status={ANFRAGE_STATUS_PILLE[a.status].ton} label={ANFRAGE_STATUS_PILLE[a.status].label} />
+                        <span className="whitespace-nowrap rounded-[var(--radius-ap-pill)] border border-sep px-2 py-0.5 text-meta text-label2">
+                          {LEISTUNGSTYP_LABEL[a.leistungstyp]}
+                        </span>
+                      </>
+                    }
+                  >
+                    {ersteZeile(a.beschreibung) && <span className="mt-0.5 block truncate text-sekundaer text-label2">{ersteZeile(a.beschreibung)}</span>}
+                  </ListenZeile>
+                );
+              })}
+          </div>
+        );
+      })}
+    </>
   );
 
   const gesamtLeer = !!anfragen && anfragen.length === 0;
 
   return (
     <div>
-      <SeitenKopf titel="Vorgangsanfragen" anzahl={isLoading || (ladeFehler && !anfragen) ? undefined : sichtbar.length} />
+      <SeitenKopf titel="Vorgangsanfragen" anzahl={isLoading || (ladeFehler && !anfragen) ? undefined : sichtbar.length}>
+        {!gesamtLeer && <AnsichtUmschalter wert={ansicht} optionen={UMSCHALTER} onWechsel={setAnsicht} />}
+      </SeitenKopf>
 
-      {!gesamtLeer && <FilterLeiste felder={felder} zustand={zustand} variante="office" suchPlatzhalter="Anfragen durchsuchen…" className="mb-4" />}
+      {!gesamtLeer && <FilterLeiste felder={felder} zustand={zustand} variante="office" suchPlatzhalter="Anfragen durchsuchen…" className="mb-3" />}
 
-      <ListeMitPanel
-        panelTitel="Anfrage"
-        panel={panel}
-        nurPanel={nurPanel}
-        onSchliessen={() => id && navigate(`/anfragen${query}`)}
-        liste={
-          isLoading ? (
-            <SkeletonList count={6} />
-          ) : ladeFehler && !anfragen ? (
-            <FehlerZustand fehler={ladeFehler} was="Die Anfragen" onErneut={() => void neuLaden()} />
-          ) : gesamtLeer || !anfragen ? (
-            <LeerFlaeche kundenLink={hatRecht("kunden", "sehen")} />
-          ) : sichtbar.length === 0 ? (
-            <EmptyState
-              icon={Search}
-              text={
-                zustand.sucheVerzoegert && zustand.bedingungen.length === 0
-                  ? `Nichts gefunden für „${zustand.sucheVerzoegert}“`
-                  : "Keine Treffer für diese Filter"
-              }
-              action={
-                <button type="button" onClick={zustand.zuruecksetzen} className="btn-ap px-4 py-2 text-sekundaer">
-                  Filter zurücksetzen
-                </button>
-              }
-            />
-          ) : (
-            <SortierbareTabelle
-              zeilen={sichtbar}
-              spalten={spalten}
-              zeilenKey={(a) => a.id}
-              gewaehlt={id}
-              onWaehlen={(a) => navigate(`/anfragen/${a.id}${query}`)}
-              startSortierung={{ key: "eingegangen", absteigend: true }}
-              hervorgehoben={zustand.bedingungen.map((b) => b.feld)}
-            />
-          )
-        }
-      />
+      {isLoading ? (
+        <SkeletonList count={6} />
+      ) : ladeFehler && !anfragen ? (
+        <FehlerZustand fehler={ladeFehler} was="Die Anfragen" onErneut={() => void neuLaden()} />
+      ) : gesamtLeer || !anfragen ? (
+        <LeerFlaeche kundenLink={hatRecht("kunden", "sehen")} />
+      ) : sichtbar.length === 0 ? (
+        <EmptyState
+          icon={Search}
+          text={
+            zustand.sucheVerzoegert && zustand.bedingungen.length === 0
+              ? `Nichts gefunden für „${zustand.sucheVerzoegert}“`
+              : "Keine Treffer für diese Filter"
+          }
+          action={
+            <button type="button" onClick={zustand.zuruecksetzen} className="btn-ap px-4 py-2 text-sekundaer">
+              Filter zurücksetzen
+            </button>
+          }
+        />
+      ) : ansicht === "liste" ? (
+        <ListeDetailRahmen liste={liste} detail={detail} />
+      ) : (
+        <SortierbareTabelle
+          zeilen={sichtbar}
+          spalten={spalten}
+          zeilenKey={(a) => a.id}
+          gewaehlt={id}
+          onWaehlen={(a) => {
+            setAnsicht("liste");
+            navigate(`/anfragen/${a.id}${query}`);
+          }}
+          startSortierung={{ key: "eingegangen", absteigend: true }}
+          hervorgehoben={zustand.bedingungen.map((b) => b.feld)}
+        />
+      )}
     </div>
   );
 }
