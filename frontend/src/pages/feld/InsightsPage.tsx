@@ -64,7 +64,7 @@ export function InsightsPage() {
         ← Zurück
       </button>
       <h1 className="flex items-center gap-1.5 text-titel-mobil font-bold text-label">
-        <BarChart3 size={19} strokeWidth={2} className="text-sky-500" /> Insights
+        <BarChart3 size={19} strokeWidth={2} className="text-label2" /> Insights
       </h1>
 
       <div className="grid grid-cols-2 gap-3">

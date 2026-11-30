@@ -17,6 +17,7 @@ import { useAuth } from "../../context/AuthContext";
 import { MaterialDetailPage } from "../../pages/feld/MaterialDetailPage";
 import { LagerorteVerwaltung, MaterialPage, MaterialZeile } from "../../pages/feld/MaterialPage";
 import type { Material } from "../../types";
+import { StatusPille } from "../../components/apple/StatusPille";
 import { istUnterbestand } from "../../utils/geschaeft";
 import { ListeMitPanel } from "../ListeMitPanel";
 import { AnsichtUmschalter, SeitenKopf } from "../OfficeUi";
@@ -97,13 +98,11 @@ export function OfficeMaterialPage() {
       label: "Bestand",
       align: "rechts",
       render: (m) => (
-        <span
-          className={
-            istUnterbestand(m) ? "font-semibold text-st-fehlt" : undefined
-          }
-        >
-          {m.bestand_gesamt} {m.einheit}
-          {istUnterbestand(m) && <span className="sr-only"> (Unterbestand)</span>}
+        <span className="inline-flex items-center justify-end gap-2">
+          {istUnterbestand(m) && <StatusPille status="fehlt" label="Unterbestand" />}
+          <span className={istUnterbestand(m) ? "font-semibold" : undefined}>
+            {m.bestand_gesamt} {m.einheit}
+          </span>
         </span>
       ),
       sortWert: (m) => Number(m.bestand_gesamt),

@@ -29,7 +29,7 @@ function TechnikerBalken({ name, anzahl, max }: { name: string; anzahl: number; 
     <div className="flex items-center gap-2">
       <span className="w-28 shrink-0 truncate text-sekundaer text-label">{name}</span>
       <div className="h-4 flex-1 bg-fill">
-        <div className="h-full bg-cyan-600 dark:bg-cyan-500" style={{ width: `${breite}%` }} />
+        <div className="h-full bg-chart" style={{ width: `${breite}%` }} />
       </div>
       <span className="w-6 shrink-0 text-right text-sekundaer font-semibold text-label">{anzahl}</span>
     </div>

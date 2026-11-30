@@ -237,7 +237,7 @@ export function BestellungDetailPage() {
                     inputMode="decimal"
                     value={preise[p.id] ?? p.einzelpreis}
                     onChange={(e) => setPreise((prev) => ({ ...prev, [p.id]: e.target.value }))}
-                    className="w-20 rounded-md border border-sep px-2 py-1 text-right text-zeile dark:bg-stone-900 "
+                    className="field-ap w-20 px-2 py-1 text-right text-zeile"
                   />
                   <span className="text-sekundaer text-label2">EUR</span>
                 </div>

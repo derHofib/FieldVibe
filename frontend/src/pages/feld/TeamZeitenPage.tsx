@@ -11,6 +11,8 @@ import { usersApi, zeiterfassungApi } from "../../api/endpoints";
 import { useAuth } from "../../context/AuthContext";
 import { istModulAktiv } from "../../utils/module";
 import { montagDerWoche, toDateInput } from "../../utils/zeiterfassung";
+import { istOfficeHost } from "../../office/hostname";
+import { SeitenKopf } from "../../office/OfficeUi";
 import { Select } from "../../components/apple/Select";
 
 export function TeamZeitenPage() {
@@ -49,7 +51,11 @@ export function TeamZeitenPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-titel-mobil font-bold text-label">Team-Zeiten</h1>
+      {istOfficeHost() ? (
+        <SeitenKopf titel="Team-Zeiten" />
+      ) : (
+        <h1 className="text-titel-mobil font-bold text-label">Team-Zeiten</h1>
+      )}
 
       {usersFehler && !users && (
         <FehlerZustand fehler={usersFehler} was="Die Techniker" onErneut={() => void usersNeu()} />

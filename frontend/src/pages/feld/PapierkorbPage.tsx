@@ -12,7 +12,10 @@ import { EmptyState } from "../../components/EmptyState";
 import { FehlerZustand } from "../../components/FehlerZustand";
 import { useBestaetigung } from "../../components/ConfirmDialog";
 import { SkeletonList } from "../../components/Skeleton";
+import { Karte } from "../../components/apple/Karte";
 import { Select } from "../../components/apple/Select";
+import { istOfficeHost } from "../../office/hostname";
+import { SeitenKopf } from "../../office/OfficeUi";
 
 // Muss mit ENTITY_REGISTRY in backend/app/services/papierkorb_service.py
 // uebereinstimmen.
@@ -59,6 +62,7 @@ export function PapierkorbPage() {
   const [filter, setFilter] = useState<PapierkorbEntityTyp | "">("");
   const [fehler, setFehler] = useState<string | null>(null);
 
+  const office = istOfficeHost();
   const istOperativ = currentUser?.role === "loesch_operativ";
 
   const { data: eintraege, isLoading, error: ladeFehler, refetch: neuLaden } = useQuery({
@@ -93,20 +97,25 @@ export function PapierkorbPage() {
       ),
   });
 
-  return (
-    <div className="mx-auto max-w-3xl space-y-4 p-4">
-      <div className="flex items-center justify-between">
-        <button onClick={() => navigate(-1)} className="text-sekundaer text-label2">
-          ← Zurück
-        </button>
-        <h1 className="text-titel-mobil font-bold text-label">Papierkorb</h1>
-      </div>
+  const beschreibung = istOperativ
+    ? "Gelöschte Datensätze können hier wiederhergestellt oder endgültig entfernt werden."
+    : "Nur-Ansicht: Wiederherstellen und endgültiges Löschen sind der Rolle „Papierkorb (operativ)“ vorbehalten.";
 
-      <p className="text-sekundaer text-label2">
-        {istOperativ
-          ? "Gelöschte Datensätze können hier wiederhergestellt oder endgültig entfernt werden."
-          : "Nur-Ansicht: Wiederherstellen und endgültiges Löschen sind der Rolle „Papierkorb (operativ)“ vorbehalten."}
-      </p>
+  return (
+    <div className={office ? "max-w-[1100px] space-y-4" : "mx-auto max-w-3xl space-y-4 p-4"}>
+      {office ? (
+        <SeitenKopf titel="Papierkorb" anzahl={eintraege?.length} untertitel={beschreibung} />
+      ) : (
+        <>
+          <div className="flex items-center justify-between">
+            <button onClick={() => navigate(-1)} className="text-sekundaer text-label2">
+              ← Zurück
+            </button>
+            <h1 className="text-titel-mobil font-bold text-label">Papierkorb</h1>
+          </div>
+          <p className="text-sekundaer text-label2">{beschreibung}</p>
+        </>
+      )}
 
       {fehler && <p className="text-fliess text-st-fehlt ">{fehler}</p>}
 
@@ -137,11 +146,11 @@ export function PapierkorbPage() {
           text={filter ? "Keine gelöschten Einträge dieses Typs." : "Der Papierkorb ist leer. Gelöschte Datensätze erscheinen hier."}
         />
       ) : (
-        <ul className="space-y-2">
+        <Wrapper office={office}>
           {eintraege.map((eintrag) => (
             <li
               key={`${eintrag.entity_typ}-${eintrag.id}`}
-              className="flex items-center justify-between gap-3 card-ap p-3"
+              className={`flex items-center justify-between gap-3 ${office ? "border-t border-sep px-4 py-3 first:border-t-0" : "card-ap p-3"}`}
             >
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
@@ -187,8 +196,18 @@ export function PapierkorbPage() {
               )}
             </li>
           ))}
-        </ul>
+        </Wrapper>
       )}
     </div>
+  );
+}
+
+/** Office: Zeilen in einer Karte, Feld: einzelne Karten je Zeile. */
+function Wrapper({ office, children }: { office: boolean; children: React.ReactNode }) {
+  if (!office) return <ul className="space-y-2">{children}</ul>;
+  return (
+    <Karte innen={false} className="overflow-hidden">
+      <ul>{children}</ul>
+    </Karte>
   );
 }

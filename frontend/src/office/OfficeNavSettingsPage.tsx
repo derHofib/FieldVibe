@@ -103,7 +103,7 @@ export function OfficeNavSettingsPage() {
                   type="checkbox"
                   checked={auswahl.has(seite.key)}
                   onChange={() => toggle(seite.key)}
-                  className="size-4 rounded border-sep text-cyan-600 focus:ring-cyan-500 dark:bg-stone-800"
+                  className="size-4 accent-tint"
                 />
                 <IconBadge icon={seite.icon} tone={seite.tone} size="sm" />
                 <span className="min-w-0 flex-1 truncate font-medium text-label">

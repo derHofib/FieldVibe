@@ -256,7 +256,7 @@ function RegelnPanelInhalt({
               {r.effect === "set_value" && <span className="text-label2"> = {JSON.stringify(r.value)}</span>}
             </span>
             <div className="flex shrink-0 items-center gap-2">
-              <button onClick={() => setEditingRuleId(r.id)} className="text-sekundaer text-cyan-700 dark:text-cyan-400">
+              <button onClick={() => setEditingRuleId(r.id)} className="text-sekundaer text-label underline">
                 Bearbeiten
               </button>
               <button onClick={() => deleteRuleMutation.mutate(r.id)} className="text-label2 hover:text-st-fehlt">

@@ -187,7 +187,7 @@ export function FormSubmissionAusfuellenPage() {
           <button
             onClick={() => saveMutation.mutate()}
             disabled={saveMutation.isPending}
-            className="btn-touch flex-1 rounded-md bg-white py-2 text-sekundaer font-medium text-label shadow-md disabled:opacity-50 dark:bg-stone-800 "
+            className="btn-touch flex-1 rounded-md bg-card py-2 text-sekundaer font-medium text-label shadow-card disabled:opacity-50"
           >
             Speichern
           </button>

@@ -6,6 +6,7 @@ import { Link } from "react-router-dom";
 import { AktionsMenue, type AktionsMenueEintrag } from "../components/AktionsMenue";
 import { accountTypenApi, fahrzeugZuweisungenApi, mandantenApi, usersApi } from "../api/endpoints";
 import { FahrzeugZuordnungSheet } from "../components/FahrzeugZuordnungSheet";
+import { StatusPille } from "../components/apple/StatusPille";
 import { istModulAktiv } from "../utils/module";
 import { useAuth } from "../context/AuthContext";
 import { ApiError } from "../api/client";
@@ -636,13 +637,7 @@ export function UsersPage() {
                     {u.role === "custom" ? u.account_typ_name ?? "Account-Typ" : ROLE_LABEL[u.role]}
                     {isSuperAdmin && u.mandant_id ? ` · ${mandantNameById.get(u.mandant_id) ?? "–"}` : ""}
                   </p>
-                  <span
-                    className={`mt-1.5 inline-block border rounded-[var(--radius-ap-pill)] px-2 py-0.5 text-meta font-semibold ${
-                      u.aktiv ? "border-st-erledigt text-st-erledigt" : "border-sep text-label2"
-                    }`}
-                  >
-                    {u.aktiv ? "Aktiv" : "Deaktiviert"}
-                  </span>
+                  <span className="mt-1.5 inline-block"><StatusPille status={u.aktiv ? "erledigt" : "geplant"} label={u.aktiv ? "Aktiv" : "Deaktiviert"} /></span>
                 </div>
                 <AktionsMenue label={`Aktionen für ${u.name}`} eintraege={kontoAktionen(u)} />
               </li>
@@ -678,15 +673,7 @@ export function UsersPage() {
                     </td>
                   )}
                   <td className="px-4 py-3">
-                    <span
-                      className={`border rounded-[var(--radius-ap-pill)] px-2 py-0.5 text-meta font-semibold ${
-                        u.aktiv
-                          ? "border-st-erledigt text-st-erledigt "
-                          : "border-sep text-label2"
-                      }`}
-                    >
-                      {u.aktiv ? "Aktiv" : "Deaktiviert"}
-                    </span>
+                    <StatusPille status={u.aktiv ? "erledigt" : "geplant"} label={u.aktiv ? "Aktiv" : "Deaktiviert"} />
                   </td>
                   <td className="px-4 py-3 text-right">
                     <AktionsMenue label={`Aktionen für ${u.name}`} eintraege={kontoAktionen(u)} />

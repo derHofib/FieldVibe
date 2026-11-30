@@ -37,12 +37,12 @@ export function KundenZuweisung({ kundenIds, onChange }: { kundenIds: string[]; 
           {kundenIds.map((id) => (
             <span
               key={id}
-              className="flex items-center gap-1 rounded-full bg-violet-100 py-0.5 pr-1 pl-2.5 text-meta font-medium text-violet-700 dark:bg-violet-500/10 dark:text-violet-300"
+              className="flex items-center gap-1 rounded-full bg-fill py-0.5 pr-1 pl-2.5 text-meta font-medium text-label2"
             >
               {kunden?.find((k) => k.id === id)?.name ?? "…"}
               <button
                 onClick={() => onChange(kundenIds.filter((x) => x !== id))}
-                className="rounded-full p-0.5 hover:bg-violet-200 dark:hover:bg-violet-500/20"
+                className="rounded-full p-0.5 hover:bg-fill2"
               >
                 <X size={11} strokeWidth={2.5} />
               </button>

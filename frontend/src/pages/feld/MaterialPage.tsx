@@ -151,7 +151,7 @@ export function MaterialZeile({
                   step="0.01"
                   value={neueMenge}
                   onChange={(e) => setNeueMenge(e.target.value)}
-                  className="w-16 rounded-xs border border-sep px-1 py-0.5 dark:bg-stone-800 "
+                  className="field-ap w-16 px-1 py-0.5"
                 />
                 <button
                   onClick={() => bestandSetzenMutation.mutate(b.lager_id)}

@@ -84,14 +84,14 @@ export function ComposePanel({ modus, onGesendet, onAbbrechen }: Props) {
           value={an}
           onChange={(e) => setAn(e.target.value)}
           placeholder="An (mehrere durch Komma trennen)"
-          className="w-full rounded-lg border border-sep bg-white px-3 py-2 text-zeile text-label dark:bg-stone-800 "
+          className="field-ap w-full"
         />
         {modus.art !== "weiterleiten" && (
           <input
             value={cc}
             onChange={(e) => setCc(e.target.value)}
             placeholder="Cc (optional)"
-            className="w-full rounded-lg border border-sep bg-white px-3 py-2 text-zeile text-label dark:bg-stone-800 "
+            className="field-ap w-full"
           />
         )}
         {modus.art === "neu" && (
@@ -99,7 +99,7 @@ export function ComposePanel({ modus, onGesendet, onAbbrechen }: Props) {
             value={bcc}
             onChange={(e) => setBcc(e.target.value)}
             placeholder="Bcc (optional)"
-            className="w-full rounded-lg border border-sep bg-white px-3 py-2 text-zeile text-label dark:bg-stone-800 "
+            className="field-ap w-full"
           />
         )}
         {modus.art === "neu" && (
@@ -107,7 +107,7 @@ export function ComposePanel({ modus, onGesendet, onAbbrechen }: Props) {
             value={betreff}
             onChange={(e) => setBetreff(e.target.value)}
             placeholder="Betreff"
-            className="w-full rounded-lg border border-sep bg-white px-3 py-2 text-zeile text-label dark:bg-stone-800 "
+            className="field-ap w-full"
           />
         )}
         <textarea
@@ -115,7 +115,7 @@ export function ComposePanel({ modus, onGesendet, onAbbrechen }: Props) {
           onChange={(e) => setText(e.target.value)}
           placeholder="Nachricht…"
           rows={12}
-          className="w-full resize-none rounded-lg border border-sep bg-white px-3 py-2 text-zeile text-label dark:bg-stone-800 "
+          className="field-ap w-full resize-none"
         />
         {fehler && (
           <p className="rounded-lg bg-st-fehlt-bg px-3 py-2 text-sekundaer font-medium text-st-fehlt ">

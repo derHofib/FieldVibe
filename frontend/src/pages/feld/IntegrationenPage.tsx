@@ -314,7 +314,7 @@ function FirmenprofilSection({ einstellungen }: { einstellungen: MandantEinstell
     <div className="space-y-3 card-ap p-4">
       <div>
         <h2 className="flex items-center gap-1.5 text-fliess font-semibold text-label">
-          <Building2 size={15} strokeWidth={2} className="text-violet-500" /> Firmenprofil
+          <Building2 size={15} strokeWidth={2} className="text-label2" /> Firmenprofil
         </h2>
         <p className="mt-1 text-sekundaer text-label2">
           Diese Angaben erscheinen im Briefkopf und in der Fußzeile eurer Angebots-PDFs.
@@ -1165,7 +1165,7 @@ export function IntegrationenPage() {
         ← Zurück
       </button>
       <h1 className="flex items-center gap-1.5 text-titel-mobil font-bold text-label">
-        <Plug size={19} strokeWidth={2} className="text-indigo-500" /> Integrationen
+        <Plug size={19} strokeWidth={2} className="text-label2" /> Integrationen
       </h1>
 
       {einstellungen && <FirmenprofilSection einstellungen={einstellungen} />}

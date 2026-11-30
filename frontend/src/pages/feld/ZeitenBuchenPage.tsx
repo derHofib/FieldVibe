@@ -487,7 +487,10 @@ export function ZeitenBuchenPage({ layout = "kompakt" }: { layout?: "kompakt" | 
         )}
 
         {ausgewaehlteIds.size > 0 && (
-          <div className="card-ap sticky bottom-0 z-10 p-3 shadow-[0_-2px_10px_rgba(0,0,0,.14)]">{aktionsleiste}</div>
+          // .card-ap setzt den Schatten außerhalb der Layer, daher inline statt shadow-float.
+          <div className="card-ap sticky bottom-3 z-10 p-3" style={{ boxShadow: "var(--float)" }}>
+            {aktionsleiste}
+          </div>
         )}
 
         <div className="card-ap p-3">
