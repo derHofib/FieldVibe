@@ -74,10 +74,10 @@ export function SortierbareTabelle<T>({
   return (
     <TabellenRahmen>
       <table className="w-full border-collapse text-fliess">
-        <thead className="border-b border-sepstrong text-sekundaer text-label2">
+        <thead className="border-b border-sep text-meta text-label3">
           <tr>
             {onAuswahl && (
-              <th scope="col" className="w-10 py-2 pr-0 pl-3">
+              <th scope="col" className="w-10 py-2.5 pr-0 pl-4">
                 <AbhakKreis
                   checked={alleGewaehlt}
                   onChange={(an) => onAuswahl(sortiert.map(zeilenKey), an)}
@@ -95,7 +95,7 @@ export function SortierbareTabelle<T>({
                   aria-sort={
                     aktiv ? (sortierung?.absteigend ? "descending" : "ascending") : undefined
                   }
-                  className={`whitespace-nowrap px-3 py-2 text-meta font-medium ${spalte.align === "rechts" ? "text-right" : "text-left"} ${gefiltert ? "text-tint-text" : ""}`}
+                  className={`whitespace-nowrap px-3 py-2.5 text-meta font-medium ${spalte.align === "rechts" ? "text-right" : "text-left"} ${gefiltert ? "text-tint-text" : ""}`}
                 >
                   {spalte.sortWert ? (
                     <button
@@ -143,14 +143,14 @@ export function SortierbareTabelle<T>({
                 }`}
               >
                 {onAuswahl && (
-                  <td className="w-10 py-2 pr-0 pl-3" onClick={(e) => e.stopPropagation()}>
+                  <td className="w-10 py-3 pr-0 pl-4" onClick={(e) => e.stopPropagation()}>
                     <AbhakKreis checked={angehakt} onChange={(an) => onAuswahl([key], an)} ariaLabel={auswahlLabel?.(zeile) ?? "Zeile auswählen"} />
                   </td>
                 )}
                 {spalten.map((spalte) => (
                   <td
                     key={spalte.key}
-                    className={`px-3 py-2 text-label ${
+                    className={`px-3 py-3 text-label ${
                       spalte.align === "rechts" ? "text-right tabular-nums" : ""
                     }`}
                   >
@@ -171,7 +171,7 @@ export function SortierbareTabelle<T>({
                   </td>
                 ))}
                 {zeilenAktionen && (
-                  <td className="px-2 py-1 text-right" onClick={(e) => e.stopPropagation()}>
+                  <td className="px-3 py-1 text-right" onClick={(e) => e.stopPropagation()}>
                     {zeilenAktionen(zeile)}
                   </td>
                 )}

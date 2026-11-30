@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 
+import { Karte as KarteApple } from "../components/apple/Karte";
 import { SeitenKopfSymbole } from "./SeitenKopfSymbole";
 
 /** Kleine, geteilte Bausteine der Desktop-Oberflaeche (Abschnitt 5, Toolbar/
@@ -152,8 +153,8 @@ export function KennzahlKarte({
  * Tabelle die ganze Seite seitlich weg. */
 export function TabellenRahmen({ children }: { children: ReactNode }) {
   return (
-    <Karte className="overflow-hidden p-0">
+    <KarteApple innen={false} className="overflow-hidden">
       <div className="overflow-x-auto">{children}</div>
-    </Karte>
+    </KarteApple>
   );
 }
