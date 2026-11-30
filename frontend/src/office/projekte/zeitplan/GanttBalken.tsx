@@ -163,7 +163,7 @@ export function GanttBalken({
           >
             {sperrText && <title>{sperrText}</title>}
           </rect>
-          <Package x={x + 3} y={y + 3} width={h - 6} height={h - 6} strokeWidth={2.2} color={kritischHervor ? "#fff" : "#1c1c1e"} pointerEvents="none" aria-hidden="true" />
+          <Package x={x + 3} y={y + 3} width={h - 6} height={h - 6} strokeWidth={2.2} color={kritischHervor ? "white" : "black"} pointerEvents="none" aria-hidden="true" />
         </>
       ) : istMeilenstein ? (
         <polygon
@@ -203,7 +203,7 @@ export function GanttBalken({
             </circle>
           )}
           {imBalken && (
-            <text x={x + 8 + titelVersatz} y={cy + 4} fontSize={11} fontWeight={600} className="fill-white" pointerEvents="none">
+            <text x={x + 8 + titelVersatz} y={cy + 4} fontSize={11} fontWeight={600} className={kritischHervor || istPartner ? "fill-white" : "fill-tint-on"} pointerEvents="none">
               {element.erledigt ? "✓ " : ""}
               {element.titel}
             </text>
