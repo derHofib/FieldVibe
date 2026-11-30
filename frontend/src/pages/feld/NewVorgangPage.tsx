@@ -22,6 +22,8 @@ import { queueVorgang } from "../../offline/outbox";
 import type { Anlage, KundeTyp, Leistungstyp, VorgangAbrechnungsart } from "../../types";
 import { useAuth } from "../../context/AuthContext";
 import { Select } from "../../components/apple/Select";
+import { PillenAuswahl } from "../../components/feld/PillenAuswahl";
+import { istOfficeHost } from "../../office/hostname";
 
 const KUNDE_TYPEN: { value: KundeTyp; label: string }[] = [
   { value: "privat", label: "Privat" },
@@ -68,6 +70,8 @@ const FORM_ID = "neuer-vorgang-formular";
  * einer fest verdrahteten Route. */
 export function NewVorgangPage() {
   const uid = useId();
+  // Nur die Feld-App bekommt den Mockup-Aufbau (Pillen, feste Hauptaktion); im Office bleibt das Formular wie es war.
+  const feld = !istOfficeHost();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   // "+ Neuer Vorgang" aus ProjektDetailPanel.tsx/AuftragDetailPanel.tsx
@@ -300,13 +304,20 @@ export function NewVorgangPage() {
         </button>
       }
       rechts={
-        <button
-          type="submit"
-          form={FORM_ID}
-          disabled={createMutation.isPending}
-          className="text-zeile font-semibold text-tint disabled:opacity-40"
-        >
-          Anlegen
+        feld ? undefined : (
+          <button
+            type="submit"
+            form={FORM_ID}
+            disabled={createMutation.isPending}
+            className="text-zeile font-semibold text-tint disabled:opacity-40"
+          >
+            Anlegen
+          </button>
+        )
+      }
+      aktion={
+        <button type="submit" form={FORM_ID} disabled={createMutation.isPending} className="btn-ap-primary w-full disabled:opacity-50">
+          Vorgang anlegen
         </button>
       }
     >
@@ -627,6 +638,22 @@ export function NewVorgangPage() {
           </div>
         </div>
 
+        {feld ? (
+          <div className="space-y-4">
+            <div>
+              <p id={`${uid}-lt`} className="mb-1.5 block text-fliess font-medium text-label">Leistungstyp</p>
+              <PillenAuswahl ariaLabel="Leistungstyp" optionen={LEISTUNGSTYPEN} wert={leistungstyp} onChange={(w) => w && setLeistungstyp(w)} />
+            </div>
+            <div>
+              <p className="mb-1.5 block text-fliess font-medium text-label">Priorität</p>
+              <PillenAuswahl ariaLabel="Priorität" optionen={PRIORITAET_OPTIONEN} wert={prioritaet} onChange={(w) => w && setPrioritaet(Number(w))} />
+            </div>
+            <div>
+              <p className="mb-1.5 block text-fliess font-medium text-label">Abrechnungsart</p>
+              <PillenAuswahl ariaLabel="Abrechnungsart" optionen={ABRECHNUNGSARTEN} wert={abrechnungsart} onChange={(w) => w && setAbrechnungsart(w)} />
+            </div>
+          </div>
+        ) : (
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label htmlFor={`${uid}-11`} className="mb-1 block text-fliess font-medium text-label">Leistungstyp</label>
@@ -665,6 +692,7 @@ export function NewVorgangPage() {
             </Select>
           </div>
         </div>
+        )}
 
         {error && <p className="text-fliess text-st-fehlt">{error}</p>}
 
@@ -672,9 +700,11 @@ export function NewVorgangPage() {
             Button bleibt als zweite, gut sichtbare Erreichbarkeit am Ende
             des langen Formulars -- sonst müsste nach dem Ausfüllen wieder
             ganz nach oben gescrollt werden. */}
-        <button type="submit" disabled={createMutation.isPending} className="btn-ap-primary w-full">
-          Vorgang anlegen
-        </button>
+        {!feld && (
+          <button type="submit" disabled={createMutation.isPending} className="btn-ap-primary w-full">
+            Vorgang anlegen
+          </button>
+        )}
       </form>
     </Sheet>
   );

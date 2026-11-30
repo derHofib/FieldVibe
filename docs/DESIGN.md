@@ -267,8 +267,24 @@ Kundenprofil, damit sich alle Detailseiten gleich lesen.
 - **Auswertung**: eine große Zahl, Balken je Tag, vier Kacheln.
 - Die Feld-App schrumpft nicht: Skala siehe Typografie-Tabelle (Fließtext 15 px,
   Listenzeile 17 px, Titel 28 px), Touch-Ziele `.btn-touch` (44 px).
-- Feld-Pillen und -Chips sind im Mockup etwas größer (24/36 px, 12,5/14,5 px) als
-  die Office-Bausteine; die Feld-Varianten kommen mit Etappe E.
+- **Feld-Bausteine** (Etappe E, `components/feld/`): `FeldSeitenkopf` (h1 28 px,
+  optional Überzeile, runde Knöpfe), `RundKnopf` (44 px Tippfläche), `FeldHauptaktion`
+  (54 px, fest unten, `mitNav` über der Leiste), `FeldListe` (`FeldAbschnitt`,
+  `FeldKartenListe`, `FeldZeile`, `FeldKachel`, `FeldZaehler`), `PillenAuswahl`
+  (Auswahl aus wenigen Optionen statt Select/Segment), `LaufendeZeitKarte`.
+  Feld-Größen der vorhandenen Bausteine über `groesse="feld"`: `StatusPille`/
+  `LaeuftPille` 24 px, `FilterChip` 36 px (aktiv invertiert, `bg-label text-gbg`),
+  `SearchField` 44 px. Feld-Karten `card-feld` (18 px). Die Office-Größen bleiben.
+- **Navigation**: `BottomNav` schwebt (66 px, 24 px Radius, Glas), aktiver Tab als
+  Pille in `acc` mit `acc-on` (Token für Schrift auf Akzentfläche), Verlauf darüber.
+  Unterseiten gehören zu einem Tab (Vorgang zu "Vorgänge", Kunden/Material/
+  Arbeitszeit zu "Mehr").
+- **Sheet** (`components/apple/Sheet.tsx`): in der Feld-App Klasse `sheet-feld`
+  (nur `!istOfficeHost()`): Felder 52 px/14 px Radius (auch Formulare mit
+  einzeln gesetzten Tailwind-Klassen), letzter gefüllter Knopf des Formulars klebt
+  unten, oder explizit über die Prop `aktion`. Office-Dialog unverändert.
+- Mockup-Teile ohne Backend fehlen bewusst: "Zuletzt besucht", Zähler "offen"
+  je Kunde, Sollzeit/Überstunden-Saldo in "Meine Woche".
 
 ## Kundenportal und Anmeldung
 

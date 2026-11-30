@@ -9,7 +9,7 @@ export function HauptkontaktZeile({ kontakt }: { kontakt: VorOrtHauptkontaktKurz
   const name = kontakt.name?.trim() || kontakt.telefon || VOR_ORT_ROLLE_LABEL[kontakt.rolle];
   const titel = kontakt.name?.trim() ? `${name} (${VOR_ORT_ROLLE_LABEL[kontakt.rolle]})` : name;
   return (
-    <div className="flex items-center gap-2 border-t-[0.5px] border-sep px-3 py-2">
+    <div className="mx-4 flex items-center gap-2 border-t-[0.5px] border-sep py-2">
       <UserRound size={14} strokeWidth={1.5} className="shrink-0 text-label2" aria-hidden="true" />
       <span className="min-w-0 flex-1 truncate text-sekundaer text-label">{titel}</span>
       {kontakt.telefon && (

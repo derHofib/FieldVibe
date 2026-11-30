@@ -1,8 +1,10 @@
 import { Clock } from "lucide-react";
+import { useState } from "react";
 import { useLocation } from "react-router-dom";
 
 import { useAppLiveDaten } from "../hooks/useAppLiveDaten";
 import { BottomNav } from "./BottomNav";
+import { FeldTitelProvider } from "./feld/FeldTitel";
 import { ImpersonationBanner } from "./ImpersonationBanner";
 import { SeitenGrenze } from "./ErrorBoundary";
 
@@ -32,9 +34,10 @@ function useSeitentitel(): string {
 export function FeldLayout() {
   const { outboxCount, isOnline } = useAppLiveDaten();
   const seitentitel = useSeitentitel();
+  const [eigenerTitel, setEigenerTitel] = useState(false);
 
   return (
-    <div className="min-h-screen bg-gbg text-label" style={{ paddingBottom: "calc(61px + env(safe-area-inset-bottom))" }}>
+    <div className="min-h-screen bg-gbg text-label" style={{ paddingBottom: "calc(100px + env(safe-area-inset-bottom))" }}>
       <ImpersonationBanner />
       {!isOnline && (
         <div className="bg-st-arbeit-bg px-4 py-1.5 text-center text-sekundaer font-medium text-st-arbeit">
@@ -52,8 +55,10 @@ export function FeldLayout() {
          * Recht genau eine h1 pro Seite -- muss innerhalb eines Landmarks
          * (hier <main>) liegen, sonst meldet axe "region". AbschnittskopfA
          * (h2) darunter bleibt die eigentliche, sichtbare Seitenueberschrift. */}
-        <h1 className="sr-only">{seitentitel}</h1>
-        <SeitenGrenze />
+        {!eigenerTitel && <h1 className="sr-only">{seitentitel}</h1>}
+        <FeldTitelProvider onEigenerTitel={setEigenerTitel}>
+          <SeitenGrenze />
+        </FeldTitelProvider>
       </main>
       <BottomNav />
     </div>
