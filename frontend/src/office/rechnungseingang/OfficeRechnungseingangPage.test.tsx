@@ -18,6 +18,7 @@ const mock = vi.hoisted(() => ({
   eRechnungImport: vi.fn(),
 }));
 
+vi.mock("../SeitenKopfSymbole", () => ({ SeitenKopfSymbole: () => null }));
 vi.mock("../../api/endpoints", () => ({
   eingangsrechnungenApi: { list: mock.list, eRechnungImport: mock.eRechnungImport },
   lieferantenApi: { list: vi.fn(async () => []) },

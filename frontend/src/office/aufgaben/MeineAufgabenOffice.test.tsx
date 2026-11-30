@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   update: vi.fn(() => Promise.resolve({})),
 }));
 
+vi.mock("../SeitenKopfSymbole", () => ({ SeitenKopfSymbole: () => null }));
 vi.mock("../../api/endpoints", () => ({
   projektAufgabenApi: {
     list: (f: { erledigt?: string }) => Promise.resolve(f.erledigt === "erledigt" ? mocks.erledigt : mocks.offen),

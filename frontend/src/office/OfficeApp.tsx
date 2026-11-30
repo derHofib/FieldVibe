@@ -65,6 +65,7 @@ import { OfficeAnfragenPage } from "./anfragen/OfficeAnfragenPage";
 import { OfficeRechnungseingangPage } from "./rechnungseingang/OfficeRechnungseingangPage";
 import { OfficeTelefonatePage } from "./telefonate/OfficeTelefonatePage";
 import { OfficeVorgaengePage } from "./vorgaenge/OfficeVorgaengePage";
+import { NotificationsPage } from "../pages/feld/NotificationsPage";
 import { NichtGefunden } from "../components/NichtGefunden";
 
 /** `/suche?q=…` bleibt als Deep-Link: das Fenster öffnet sich über der Startseite, die Adresse wird ersetzt. */
@@ -249,6 +250,7 @@ export function OfficeApp() {
           <Route path="/angebote/:id" element={<AngebotDetailPage />} />
           <Route path="/rechnungen/:id" element={<RechnungDetailPage />} />
           <Route path="/bestellungen/:id" element={<BestellungDetailPage />} />
+          <Route path="/benachrichtigungen" element={<NotificationsPage />} />
           <Route path="/highlights" element={<HighlightsPage />} />
           <Route path="/integrationen" element={<IntegrationenPage />} />
           <Route path="/accounts" element={<UsersPage />} />

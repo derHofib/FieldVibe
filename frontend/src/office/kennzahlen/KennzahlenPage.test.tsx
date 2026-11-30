@@ -17,6 +17,7 @@ const api = vi.hoisted(() => ({
   dashboardLoeschen: vi.fn(),
   reihenfolge: vi.fn(),
 }));
+vi.mock("../SeitenKopfSymbole", () => ({ SeitenKopfSymbole: () => null }));
 vi.mock("../../api/endpoints", () => ({
   kennzahlenApi: api,
   exportApi: { vorgaengeCsv: vi.fn(), zeiterfassungCsv: vi.fn(), materialCsv: vi.fn(), eingangsrechnungenCsv: vi.fn() },

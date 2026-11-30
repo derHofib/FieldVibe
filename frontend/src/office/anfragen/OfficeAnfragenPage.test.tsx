@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   rechte: { kunden: true },
 }));
 
+vi.mock("../SeitenKopfSymbole", () => ({ SeitenKopfSymbole: () => null }));
 vi.mock("../../api/endpoints", () => ({
   vorgangAnfragenApi: {
     list: () => Promise.resolve(mocks.anfragen),

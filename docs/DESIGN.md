@@ -167,6 +167,11 @@ plain CSS außerhalb jedes `@layer`; das gewinnt gegen Tailwind-Utilities
 
 Icon-Schiene mit Spalte (Etappe B). Variante A (dunkle schwebende Leiste)
 liegt nur als Alternative in `screenshots/design-neu/menue/`.
+Umsetzung: `components/rahmen/Rahmen.tsx` (Rahmen, Schiene, Spalte, Spaltenein-
+träge; gemeinsam mit dem Super-Admin), `office/OfficeLayout.tsx`,
+`office/LaeuftKarte.tsx`, Glocke und Hell/Dunkel im Seitenkopf in
+`office/SeitenKopfSymbole.tsx`. Seiten ohne `SeitenKopf` (geteilte Feld-Seiten)
+erreichen Meldungen über die Schiene und Hell/Dunkel über das Benutzermenü.
 
 - **Schiene links (68 px)**: vier Workspaces Operativ, Sales, Finanzen,
   Verwaltung; unten Suche, Meldungen, Profil. Aktiv: Kachel in Aktionsfarbe.

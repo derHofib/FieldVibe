@@ -4,8 +4,7 @@ import { vorgaengeLink } from "../config/vorgaengeFilter";
 import {
   Bug,
   CalendarDays,
-  ChevronDown,
-  ChevronUp,
+  Bell,
   ClipboardList,
   Clock,
   Flag,
@@ -14,23 +13,24 @@ import {
   Inbox,
   Lightbulb,
   LogOut,
-  PanelLeftClose,
+  Moon,
   PanelLeftOpen,
   Search,
   Settings,
   Smartphone,
+  Sun,
 } from "lucide-react";
 import type { CSSProperties } from "react";
 import { useEffect, useState } from "react";
-import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
-import { navKategorienApi, projekteApi, statistikApi, vorgaengeApi } from "../api/endpoints";
+import { navKategorienApi, notificationsApi, projekteApi, statistikApi, vorgaengeApi } from "../api/endpoints";
 import { useFehlerbericht } from "../bugreport/ui";
 import { ImpersonationBanner } from "../components/ImpersonationBanner";
 import { Monogramm } from "../components/apple/Monogramm";
 import { Logo } from "../components/brand/Logo";
 import { AktionsMenue, type AktionsMenueEintrag } from "../components/AktionsMenue";
-import { ThemeToggle } from "../components/ThemeToggle";
+import { Rahmen, Schiene, SchienenKnopf, Spalte, SpaltenEintrag, SpaltenGruppe } from "../components/rahmen/Rahmen";
 import { GlobaleSucheProvider, useGlobaleSucheFenster } from "../components/suche/GlobaleSucheProvider";
 import {
   effektiveNavGruppen,
@@ -41,9 +41,11 @@ import {
   type WorkspaceKey,
 } from "../config/navSeiten";
 import { useAuth } from "../context/AuthContext";
+import { useTheme } from "../context/ThemeContext";
 import { useAppLiveDaten } from "../hooks/useAppLiveDaten";
 import { useAnzahlOffeneRueckrufe } from "../hooks/useTelefonate";
 import { useVorgemerkteZeitenAnzahl } from "../hooks/useVorgemerkteZeitenAnzahl";
+import { LaeuftKarte } from "./LaeuftKarte";
 import { weicheAus } from "./geraeteWeiche";
 import { mobileUrl } from "./hostname";
 import { WORKSPACE_STORAGE_KEY, aktiverNavKey, fuerOffice, workspaceFuerRoute } from "./navAktiv";
@@ -64,13 +66,6 @@ function geladeneEingeklappteKategorien(): Record<string, boolean> {
     return {};
   }
 }
-
-const ROLLE_LABEL: Record<string, string> = {
-  super_admin: "Super-Admin",
-  mandant_admin: "Administrator",
-  loesch_ansicht: "Papierkorb (Ansicht)",
-  loesch_operativ: "Papierkorb (Verwaltung)",
-};
 
 const ZAEHL_LIMIT = 200;
 const ERLEDIGTE_STATUS = ["abgeschlossen", "abgerechnet", "storniert"];
@@ -95,40 +90,6 @@ function useOffeneAnzahl(
   };
 }
 
-function SchnellfilterKachel({
-  icon: Icon,
-  label,
-  anzahl,
-  gekappt = false,
-  warnung = false,
-  onClick,
-}: {
-  icon: typeof CalendarDays;
-  label: string;
-  anzahl: number | undefined;
-  gekappt?: boolean;
-  /** Zahl > 0 als Status-Rot (nur "Dringend"); 0 bleibt gedaempft. */
-  warnung?: boolean;
-  onClick: () => void;
-}) {
-  const zahlKlasse = !anzahl ? "text-label2" : warnung ? "text-st-fehlt" : "text-label";
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="card-ap flex flex-col items-start gap-2 p-2.5 text-left transition-opacity hover:opacity-90"
-    >
-      <div className="flex w-full items-start justify-between">
-        <Icon size={15} strokeWidth={2} className="text-label2" aria-hidden="true" />
-        <span className={`text-zeile font-bold tabular-nums ${zahlKlasse}`}>
-          {anzahl === undefined ? "–" : gekappt ? `${ZAEHL_LIMIT}+` : anzahl}
-        </span>
-      </div>
-      <span className="text-sekundaer font-semibold text-label2">{label}</span>
-    </button>
-  );
-}
-
 export function OfficeLayout() {
   return (
     <GlobaleSucheProvider>
@@ -144,7 +105,16 @@ function OfficeLayoutInhalt() {
   const { pathname } = useLocation();
   const fehlerbericht = useFehlerbericht();
   const { outboxCount, isOnline } = useAppLiveDaten();
+  const { angewandtesTheme, toggleTheme } = useTheme();
   const vorgemerkteAnzahl = useVorgemerkteZeitenAnzahl();
+  // loesch_ansicht sieht nur den Papierkorb, Meldungen scheiterten dort mit 403
+  const meldungenSichtbar = currentUser?.role !== "loesch_ansicht";
+  const { data: ungeleseneMeldungen } = useQuery({
+    queryKey: ["notifications", "unread"],
+    queryFn: () => notificationsApi.list(true),
+    enabled: meldungenSichtbar,
+  });
+  const ungelesen = ungeleseneMeldungen?.length ?? 0;
   const rueckrufAnzahl = useAnzahlOffeneRueckrufe(hatRecht("vorgaenge", "sehen"));
   // In localStorage gemerkt (nicht im Backend wie office_nav_items) -- ist
   // reine Anzeige-Praeferenz des Geraets, keine Nutzer-Stammdaten.
@@ -266,6 +236,11 @@ function OfficeLayoutInhalt() {
     ...(currentUser?.role === "mandant_admin"
       ? [{ label: "Menü-Kategorien", icon: FolderCog, onClick: () => navigate("/einstellungen/kategorien") }]
       : []),
+    {
+      label: angewandtesTheme === "dark" ? "Helles Design" : "Dunkles Design",
+      icon: angewandtesTheme === "dark" ? Sun : Moon,
+      onClick: toggleTheme,
+    },
     "trenner",
     ...(hatRecht("fehlerberichte", "sehen")
       ? [{ label: "Fehler & Ideen", icon: ClipboardList, onClick: () => navigate("/fehlerberichte") }]
@@ -306,202 +281,159 @@ function OfficeLayoutInhalt() {
         </div>
       )}
 
-      <div className="flex">
-        <aside
-          className={`sticky top-0 flex h-screen shrink-0 flex-col overflow-hidden border-r-[0.5px] border-sepstrong py-3.5 transition-[width] duration-200 ease-in-out ${
-            eingeklappt ? "w-16 px-2" : "w-64 px-2.5"
-          }`}
-          style={{ backgroundColor: "var(--side)", backdropFilter: "blur(30px)", WebkitBackdropFilter: "blur(30px)" }}
-        >
-          <div className={`mb-3 flex items-center ${eingeklappt ? "flex-col gap-2" : "justify-between px-1.5"}`}>
-            <div className="flex min-w-0 items-center gap-2.5">
-              {eingeklappt ? (
+      <Rahmen
+        schiene={
+          <Schiene
+            logo={
+              <button onClick={() => navigate("/vorgaenge")} aria-label="FieldVibe – zu den Vorgängen">
                 <Logo variante="pin" hoehe={28} />
-              ) : (
-                <button onClick={() => navigate("/vorgaenge")} className="min-w-0 text-left" aria-label="FieldVibe – zu den Vorgängen">
-                  <Logo variante="wortmarke" hoehe={23} />
-                </button>
-              )}
-            </div>
-            <button
-              onClick={sidebarUmschalten}
-              aria-label={eingeklappt ? "Seitenleiste ausklappen" : "Seitenleiste einklappen"}
-              title={eingeklappt ? "Ausklappen" : "Einklappen"}
-              className="btn-ap-toolbar shrink-0"
-            >
-              {eingeklappt ? <PanelLeftOpen size={16} strokeWidth={2} /> : <PanelLeftClose size={16} strokeWidth={2} />}
-            </button>
-          </div>
-
-          {!eingeklappt && aktiverWorkspace?.key === "operativ" && darfVorgaenge && (
-            <div className="mb-4 grid grid-cols-2 gap-2">
-              <SchnellfilterKachel
-                icon={CalendarDays}
-                label="Heute"
-                anzahl={heute.anzahl}
-                gekappt={heute.gekappt}
-                onClick={() => navigate(vorgaengeLink("/vorgaenge", [{ feld: "faellig", op: "relativ", wert: { relativ: "heute" } }]))}
-              />
-              <SchnellfilterKachel
-                icon={Clock}
-                label="Diese Woche"
-                anzahl={woche.anzahl}
-                gekappt={woche.gekappt}
-                onClick={() => navigate(vorgaengeLink("/vorgaenge", [{ feld: "faellig", op: "zwischen", wert: { von: heuteIso(), bis: heuteIso(7) } }]))}
-              />
-              <SchnellfilterKachel
-                icon={Flag}
-                label="Dringend"
-                anzahl={dringend.anzahl}
-                gekappt={dringend.gekappt}
-                warnung
-                onClick={() => navigate(vorgaengeLink("/vorgaenge", [{ feld: "faellig", op: "vor", wert: heuteIso(1) }]))}
-              />
-              <SchnellfilterKachel
-                icon={Inbox}
-                label="Alle"
-                anzahl={darfStatistik ? kennzahlen?.offene_vorgaenge_gesamt : alleListe.anzahl}
-                gekappt={!darfStatistik && alleListe.gekappt}
-                onClick={() => navigate("/vorgaenge")}
-              />
-            </div>
-          )}
-
-          <nav aria-label="Hauptnavigation" className="flex-1 space-y-4 overflow-x-hidden overflow-y-auto">
-            {gruppen.map((gruppe) => {
-              const kollabiert = !!eingeklappteKategorien[gruppe.name];
-              return (
-                <div key={gruppe.name}>
-                  {eingeklappt ? (
-                    <div className="mx-1 mb-1.5 border-t-[0.5px] border-sep" />
-                  ) : (
-                    <button
-                      onClick={() => kategorieUmschalten(gruppe.name)}
-                      aria-expanded={!kollabiert}
-                      className="flex w-full items-center justify-between px-2 pb-1.5 text-meta font-semibold text-label2 hover:text-label"
-                    >
-                      <span>{gruppe.name}</span>
-                      <ChevronDown
-                        size={12}
-                        strokeWidth={2}
-                        className={`transition-transform duration-150 ${kollabiert ? "-rotate-90" : ""}`}
-                      />
-                    </button>
-                  )}
-                  {!kollabiert &&
-                    gruppe.seiten.map((seite) => (
-                      <Link
-                        key={seite.key}
-                        to={seite.route}
-                        aria-current={seite.key === aktiverKey ? "page" : undefined}
-                        title={eingeklappt ? seite.label : undefined}
-                        className={`relative mb-0.5 flex h-[30px] items-center rounded-[7px] text-sekundaer ${
-                          eingeklappt ? "justify-center px-0" : "gap-2.5 px-2.5"
-                        } ${seite.key === aktiverKey ? "bg-fill2 font-semibold text-label" : "text-label2 hover:bg-fill hover:text-label"}`}
-                      >
-                        <seite.icon
-                          size={17}
-                          strokeWidth={2}
-                          className={`shrink-0 ${seite.key === aktiverKey ? "text-tint" : "text-label2"}`}
-                        />
-                        {!eingeklappt && <span className="truncate">{seite.label}</span>}
-                        {((seite.key === "zeiten_buchen" && !!vorgemerkteAnzahl) ||
-                          (seite.key === "telefonate" && !!rueckrufAnzahl)) && (
-                          <span
-                            className={
-                              eingeklappt
-                                ? "absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-st-fehlt-dot"
-                                : "ml-auto flex h-4 min-w-[16px] shrink-0 items-center justify-center rounded-full bg-st-fehlt-dot px-1 text-meta font-bold text-white"
-                            }
-                          >
-                            {!eingeklappt &&
-                              (() => {
-                                const n = seite.key === "telefonate" ? rueckrufAnzahl! : vorgemerkteAnzahl!;
-                                return n > 9 ? "9+" : n;
-                              })()}
-                          </span>
-                        )}
-                      </Link>
-                    ))}
-                </div>
-              );
-            })}
-
-            {!eingeklappt && aktiveProjekte.length > 0 && (
-              <div>
-                <p className="px-2 pb-1.5 text-meta font-semibold text-label2">Aktive Projekte</p>
-                {aktiveProjekte.map((p) => (
-                  <NavLink
-                    key={p.id}
-                    to={vorgaengeLink("/vorgaenge", [{ feld: "projekt", op: "ist", wert: [p.id] }])}
-                    className="mb-0.5 flex h-[30px] items-center gap-2.5 rounded-[7px] px-2.5 text-sekundaer text-label2 hover:bg-fill hover:text-label"
-                  >
-                    <Folder size={15} strokeWidth={2} className="shrink-0 text-label2" aria-hidden="true" />
-                    <span className="truncate">{p.name}</span>
-                  </NavLink>
-                ))}
-              </div>
-            )}
-          </nav>
-
-          <div className="border-t-[0.5px] border-sep pt-2.5">
-            <AktionsMenue
-              label="Benutzermenü"
-              eintraege={nutzerMenue}
-              richtung="oben"
-              ausloeser={({ offen }) => (
-                <span
-                  className={`flex w-full items-center gap-2.5 rounded-[7px] py-1 text-left hover:bg-fill ${
-                    eingeklappt ? "justify-center px-0" : "px-1.5"
-                  } ${offen ? "bg-fill" : ""}`}
+              </button>
+            }
+            bereiche={workspaces.map((w) => ({
+              key: w.key,
+              label: w.label,
+              icon: w.icon,
+              aktiv: w.key === aktiverWorkspace?.key,
+              onWaehlen: () => workspaceWechseln(w.key),
+            }))}
+            oben={
+              eingeklappt ? (
+                <button
+                  onClick={sidebarUmschalten}
+                  aria-label="Seitenleiste ausklappen"
+                  title="Ausklappen"
+                  className="btn-ap-toolbar mb-1"
                 >
-                  <Monogramm name={currentUser?.name ?? "?"} groesse={28} />
-                  {!eingeklappt && (
-                    <>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sekundaer font-semibold text-label">{currentUser?.name}</span>
-                        <span className="block truncate text-meta text-label2">
-                          {currentUser?.account_typ_name ?? (currentUser ? ROLLE_LABEL[currentUser.role] : "")}
-                        </span>
+                  <PanelLeftOpen size={16} strokeWidth={2} />
+                </button>
+              ) : undefined
+            }
+            unten={
+              <>
+                {outboxCount > 0 && (
+                  <span
+                    title={`${outboxCount} noch nicht synchronisiert`}
+                    className="mb-1 flex items-center gap-1 rounded-[var(--radius-ap-pill)] bg-st-arbeit-bg px-2 py-1 text-meta font-medium text-st-arbeit"
+                  >
+                    <Clock size={12} strokeWidth={2} aria-hidden="true" /> {outboxCount}
+                  </span>
+                )}
+                <SchienenKnopf icon={Search} label="Suche" titel="Suche (/ oder Strg+K)" onClick={() => suchfenster.oeffnen()} />
+                {meldungenSichtbar && (
+                  <SchienenKnopf
+                    icon={Bell}
+                    label={ungelesen > 0 ? `Meldungen, ${ungelesen} ungelesen` : "Meldungen"}
+                    to="/benachrichtigungen"
+                    punkt={ungelesen > 0}
+                  />
+                )}
+                <div className="mt-1.5">
+                  <AktionsMenue
+                    label="Benutzermenü"
+                    eintraege={nutzerMenue}
+                    richtung="oben"
+                    ausloeser={({ offen }) => (
+                      <span className={`flex items-center justify-center rounded-full p-0.5 hover:bg-fill ${offen ? "bg-fill" : ""}`}>
+                        <Monogramm name={currentUser?.name ?? "?"} groesse={32} />
                       </span>
-                      <ChevronUp size={14} strokeWidth={2} className="shrink-0 text-label2" />
-                    </>
-                  )}
-                </span>
-              )}
-            />
-          </div>
-        </aside>
-
-        <div className="min-w-0 flex-1">
-          <header
-            className="sticky top-0 z-30 flex items-center justify-end gap-2 border-b-[0.5px] border-sepstrong px-5 py-2.5"
-            style={{ backgroundColor: "var(--win)" }}
-          >
-            {outboxCount > 0 && (
-              <span
-                title={`${outboxCount} noch nicht synchronisiert`}
-                className="flex items-center gap-1 rounded-[var(--radius-ap-pill)] bg-st-arbeit-bg px-2 py-1 text-sekundaer font-medium text-st-arbeit"
-              >
-                <Clock size={13} strokeWidth={2} /> {outboxCount}
-              </span>
-            )}
-            <button
-              onClick={() => suchfenster.oeffnen()}
-              aria-label="Suche"
-              title="Suche (/ oder Strg+K)"
-              className="btn-ap-toolbar"
+                    )}
+                  />
+                </div>
+              </>
+            }
+          />
+        }
+        spalte={
+          eingeklappt ? null : (
+            <Spalte
+              titel={aktiverWorkspace?.label ?? "Menü"}
+              untertitel={currentUser?.mandant_name ?? undefined}
+              onEinklappen={sidebarUmschalten}
+              fuss={<LaeuftKarte />}
             >
-              <Search size={17} strokeWidth={2} />
-            </button>
-            <ThemeToggle />
-          </header>
+              <nav aria-label="Hauptnavigation">
+                {aktiverWorkspace?.key === "operativ" && darfVorgaenge && (
+                  <SpaltenGruppe name="Im Blick">
+                    <SpaltenEintrag
+                      icon={CalendarDays}
+                      label="Heute"
+                      zaehler={zaehlerText(heute)}
+                      onClick={() => navigate(vorgaengeLink("/vorgaenge", [{ feld: "faellig", op: "relativ", wert: { relativ: "heute" } }]))}
+                    />
+                    <SpaltenEintrag
+                      icon={Clock}
+                      label="Diese Woche"
+                      zaehler={zaehlerText(woche)}
+                      onClick={() => navigate(vorgaengeLink("/vorgaenge", [{ feld: "faellig", op: "zwischen", wert: { von: heuteIso(), bis: heuteIso(7) } }]))}
+                    />
+                    <SpaltenEintrag
+                      icon={Flag}
+                      label="Dringend"
+                      zaehler={dringend.anzahl ? zaehlerText(dringend) : undefined}
+                      warnung
+                      onClick={() => navigate(vorgaengeLink("/vorgaenge", [{ feld: "faellig", op: "vor", wert: heuteIso(1) }]))}
+                    />
+                    <SpaltenEintrag
+                      icon={Inbox}
+                      label="Alle"
+                      zaehler={
+                        darfStatistik
+                          ? (kennzahlen?.offene_vorgaenge_gesamt ?? "–")
+                          : zaehlerText(alleListe)
+                      }
+                      onClick={() => navigate("/vorgaenge")}
+                    />
+                  </SpaltenGruppe>
+                )}
 
-          <main className="px-5 py-5">
-            <SeitenGrenze />
-          </main>
-        </div>
-      </div>
+                {gruppen.map((gruppe) => (
+                  <SpaltenGruppe
+                    key={gruppe.name}
+                    name={gruppe.name}
+                    eingeklappt={!!eingeklappteKategorien[gruppe.name]}
+                    onUmschalten={() => kategorieUmschalten(gruppe.name)}
+                  >
+                    {gruppe.seiten.map((seite) => {
+                      const n =
+                        seite.key === "telefonate" ? rueckrufAnzahl : seite.key === "zeiten_buchen" ? vorgemerkteAnzahl : 0;
+                      return (
+                        <SpaltenEintrag
+                          key={seite.key}
+                          to={seite.route}
+                          icon={seite.icon}
+                          label={seite.label}
+                          aktiv={seite.key === aktiverKey}
+                          zaehler={n ? (n > 9 ? "9+" : n) : undefined}
+                          warnung
+                        />
+                      );
+                    })}
+                  </SpaltenGruppe>
+                ))}
+
+                {aktiveProjekte.length > 0 && (
+                  <SpaltenGruppe name="Aktive Projekte">
+                    {aktiveProjekte.map((p) => (
+                      <SpaltenEintrag
+                        key={p.id}
+                        to={vorgaengeLink("/vorgaenge", [{ feld: "projekt", op: "ist", wert: [p.id] }])}
+                        icon={Folder}
+                        label={p.name}
+                      />
+                    ))}
+                  </SpaltenGruppe>
+                )}
+              </nav>
+            </Spalte>
+          )
+        }
+      >
+        <SeitenGrenze />
+      </Rahmen>
     </div>
   );
+}
+
+function zaehlerText(z: { anzahl: number | undefined; gekappt: boolean }): string {
+  return z.anzahl === undefined ? "–" : z.gekappt ? `${ZAEHL_LIMIT}+` : String(z.anzahl);
 }
