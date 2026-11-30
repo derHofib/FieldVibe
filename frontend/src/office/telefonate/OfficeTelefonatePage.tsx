@@ -1,15 +1,13 @@
-import { Bell, Check, CircleDot, Phone, PhoneIncoming, PhoneOutgoing, Search, User } from "lucide-react";
-import { useEffect, useMemo, useRef } from "react";
+import { Bell, Check, CircleDot, List, Phone, PhoneIncoming, PhoneOutgoing, Search, Table2, User } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { EmptyState } from "../../components/EmptyState";
 import { FehlerZustand } from "../../components/FehlerZustand";
 import { filterAnwenden, sucheAnwenden } from "../../components/filter/auswerten";
 import { FilterLeiste } from "../../components/filter/FilterLeiste";
-import type { FilterFeld } from "../../components/filter/typen";
+import type { FilterBedingung, FilterFeld } from "../../components/filter/typen";
 import { useFilterZustand } from "../../components/filter/useFilterZustand";
-import { NEU_BUTTON_KLASSE } from "../../components/FormularFeld";
 import { SkeletonList } from "../../components/Skeleton";
-import { StatusBadge } from "../../components/StatusBadge";
 import { StatusPille } from "../../components/apple/StatusPille";
 import { useTelefonat } from "../../components/telefonat/TelefonatProvider";
 import { useAuth } from "../../context/AuthContext";
@@ -22,7 +20,10 @@ import {
   formatDauer,
   istRueckrufOffen,
 } from "../../utils/telefonat";
-import { SeitenKopf } from "../OfficeUi";
+import { AnsichtUmschalter, SeitenKopf } from "../OfficeUi";
+import { ListeDetailRahmen, ListenGruppenKopf, ListenZeile, faelligText } from "../ListenBausteine";
+import { TelefonatDetail } from "./TelefonatDetail";
+import { TELEFONAT_GRUPPEN_LABEL, ergebnisToken, gruppiereTelefonate, zeit } from "./telefonatDarstellung";
 import { SortierbareTabelle, type Spalte } from "../SortierbareTabelle";
 import { VerknuepfungsLink } from "../../components/apple/VerknuepfungsLink";
 
@@ -34,8 +35,11 @@ export function rueckrufFilterWerte(t: Telefonat, meineId: string | undefined): 
   return t.rueckruf_erledigt_am ? ["erledigt"] : [];
 }
 
-const zeit = (iso: string) =>
-  new Date(iso).toLocaleString("de-DE", { timeZone: "Europe/Berlin", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+type Ansicht = "liste" | "tabelle";
+const UMSCHALTER = [
+  { wert: "liste" as const, label: "Liste", icon: List },
+  { wert: "tabelle" as const, label: "Tabelle", icon: Table2 },
+];
 
 /** Office-Liste aller Telefonate; Standardfilter "Rückruf ist Offen, von mir". Geladen werden die letzten
  * {LIMIT} Einträge, Filter und Suche laufen im Browser (wie bei den übrigen Office-Listen). */
@@ -93,6 +97,9 @@ export function OfficeTelefonatePage() {
     [erfasser, meineId],
   );
   const zustand = useFilterZustand({ felder });
+  const [ansicht, setAnsicht] = useState<Ansicht>("liste");
+  const [gewaehlt, setGewaehlt] = useState<string | null>(null);
+  const [eingeklappt, setEingeklappt] = useState<ReadonlySet<string>>(new Set());
 
   // Standardfilter nur beim ersten Öffnen ohne eigene Filter/Suche in der URL; wer die Pille entfernt, bekommt sie nicht zurück.
   const standardGesetzt = useRef(false);
@@ -162,7 +169,7 @@ export function OfficeTelefonatePage() {
     {
       key: "ergebnis",
       label: "Ergebnis",
-      render: (t) => <StatusBadge label={TELEFONAT_ERGEBNIS_LABEL[t.ergebnis]} tone={t.ergebnis === "erreicht" ? "emerald" : "slate"} />,
+      render: (t) => <StatusPille status={ergebnisToken(t.ergebnis)} label={TELEFONAT_ERGEBNIS_LABEL[t.ergebnis]} />,
       sortWert: (t) => TELEFONAT_ERGEBNIS_LABEL[t.ergebnis],
     },
     {
@@ -191,15 +198,91 @@ export function OfficeTelefonatePage() {
 
   const leer = (data ?? []).length === 0;
 
+  // Schnellfilter setzen genau eine Rückruf-Bedingung und ersetzen die vorherige.
+  const rueckrufWahl = (wert: string): FilterBedingung => ({ feld: "rueckruf", op: "ist", wert: [wert] });
+  const rueckrufAktiv = (wert: string) =>
+    zustand.bedingungen.some((b) => b.feld === "rueckruf" && Array.isArray(b.wert) && b.wert.length === 1 && b.wert[0] === wert);
+  const umschalten = (wert: string) => {
+    const rest = zustand.bedingungen.filter((x) => x.feld !== "rueckruf");
+    zustand.setBedingungen(rueckrufAktiv(wert) ? rest : [...rest, rueckrufWahl(wert)]);
+  };
+  const offenMir = (data ?? []).filter((t) => rueckrufFilterWerte(t, meineId).includes("offen_mir")).length;
+  const schnellfilter = [
+    { key: "alle", label: "Alle", aktiv: zustand.bedingungen.length === 0, onClick: () => zustand.setBedingungen([]) },
+    { key: "mir", label: "Rückruf von mir", anzahl: offenMir, aktiv: rueckrufAktiv("offen_mir"), onClick: () => umschalten("offen_mir") },
+    { key: "offen", label: "Rückruf offen", aktiv: rueckrufAktiv("offen"), onClick: () => umschalten("offen") },
+  ];
+
+  const gruppen = useMemo(() => gruppiereTelefonate(gefiltert), [gefiltert]);
+  const aktivId = gewaehlt && gefiltert.some((t) => t.id === gewaehlt) ? gewaehlt : gruppen[0]?.eintraege[0]?.id;
+  const aktiv = gefiltert.find((t) => t.id === aktivId);
+
+  const liste = (
+    <>
+      {gruppen.map(({ gruppe, eintraege }) => {
+        const offen = !eingeklappt.has(gruppe);
+        return (
+          <div key={gruppe}>
+            <ListenGruppenKopf
+              titel={TELEFONAT_GRUPPEN_LABEL[gruppe]}
+              anzahl={eintraege.length}
+              offen={offen}
+              onUmschalten={() =>
+                setEingeklappt((alt) => {
+                  const neu = new Set(alt);
+                  if (neu.has(gruppe)) neu.delete(gruppe);
+                  else neu.add(gruppe);
+                  return neu;
+                })
+              }
+            />
+            {offen &&
+              eintraege.map((t) => {
+                const rueckrufOffen = istRueckrufOffen(t);
+                const ueber = rueckrufOffen && new Date(t.rueckruf_am as string).getTime() < Date.now();
+                const tageUeber = ueber ? Math.max(1, Math.floor((Date.now() - new Date(t.rueckruf_am as string).getTime()) / 86_400_000)) : 0;
+                return (
+                  <ListenZeile
+                    key={t.id}
+                    gewaehlt={t.id === aktivId}
+                    onKlick={() => setGewaehlt(t.id)}
+                    kopf={`${t.richtung === "ausgehend" ? "Ausgehend" : "Eingehend"} · ${t.kunde_name ?? "ohne Kunde"}`}
+                    datum={rueckrufOffen ? `Rückruf ${faelligText(t.rueckruf_am, ueber, tageUeber)}` : zeit(t.beginn)}
+                    datumUeberfaellig={ueber}
+                    titel={t.partner_name}
+                    person={t.erfasst_von_name}
+                    pillen={
+                      <>
+                        <StatusPille status={ergebnisToken(t.ergebnis)} label={TELEFONAT_ERGEBNIS_LABEL[t.ergebnis]} />
+                        {rueckrufOffen && <StatusPille status={ueber ? "fehlt" : "wartet"} label={ueber ? "Fällig" : "Rückruf offen"} />}
+                      </>
+                    }
+                  />
+                );
+              })}
+          </div>
+        );
+      })}
+    </>
+  );
+
   return (
     <div>
       <SeitenKopf titel="Telefonate" anzahl={isLoading || isError ? undefined : gefiltert.length}>
-        <button type="button" onClick={() => telefonat.erfassen({ kundeWaehlbar: true })} className={NEU_BUTTON_KLASSE}>
+        <AnsichtUmschalter wert={ansicht} optionen={UMSCHALTER} onWechsel={setAnsicht} />
+        <button type="button" onClick={() => telefonat.erfassen({ kundeWaehlbar: true })} className="btn-ap-primary">
           + Telefonat erfassen
         </button>
       </SeitenKopf>
 
-      <FilterLeiste felder={felder} zustand={zustand} variante="office" suchPlatzhalter="Telefonate suchen…" className="mb-4" />
+      <FilterLeiste
+        felder={felder}
+        zustand={zustand}
+        variante="office"
+        suchPlatzhalter="Telefonate suchen…"
+        schnellfilter={schnellfilter}
+        className="mb-3"
+      />
 
       {isLoading ? (
         <SkeletonList count={6} />
@@ -223,6 +306,24 @@ export function OfficeTelefonatePage() {
             <button type="button" onClick={zustand.zuruecksetzen} className="btn-ap px-4 py-2 text-sekundaer">
               Filter zurücksetzen
             </button>
+          }
+        />
+      ) : ansicht === "liste" ? (
+        <ListeDetailRahmen
+          liste={liste}
+          detail={
+            aktiv ? (
+              <TelefonatDetail
+                key={aktiv.id}
+                telefonat={aktiv}
+                darfBearbeiten={darfBearbeiten(aktiv)}
+                onBearbeiten={() => telefonat.bearbeiten(aktiv)}
+                onRueckrufErledigt={() => erledigen.mutate({ id: aktiv.id, body: { rueckruf_erledigt: true } })}
+                rueckrufLaeuft={erledigen.isPending}
+              />
+            ) : (
+              <p className="py-10 text-center text-sekundaer text-label2">Links ein Telefonat auswählen.</p>
+            )
           }
         />
       ) : (
