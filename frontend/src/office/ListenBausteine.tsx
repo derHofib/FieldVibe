@@ -50,18 +50,21 @@ export function ListenGruppenKopf({
   anzahl,
   offen,
   onUmschalten,
+  warnung = false,
 }: {
   titel: string;
   anzahl: number;
   offen: boolean;
   onUmschalten: () => void;
+  /** Gruppe mit Handlungsbedarf (z. B. Überfällig): Titel in Fehlerfarbe. */
+  warnung?: boolean;
 }) {
   return (
     <button
       type="button"
       onClick={onUmschalten}
       aria-expanded={offen}
-      className="sticky top-0 z-[1] flex w-full items-center gap-2 border-b border-sep bg-[color-mix(in_srgb,var(--fill)_55%,var(--panel))] px-5 py-2.5 text-left text-sekundaer font-semibold text-label2"
+      className={`sticky top-0 z-[1] flex w-full items-center gap-2 border-b border-sep bg-[color-mix(in_srgb,var(--fill)_55%,var(--panel))] px-5 py-2.5 text-left text-sekundaer font-semibold ${warnung ? "text-st-fehlt" : "text-label2"}`}
     >
       <ChevronDown
         size={14}
@@ -91,6 +94,7 @@ export function ListenZeile({
   ungelesen = false,
   children,
   zeilenRef,
+  vorne,
 }: {
   kopf: ReactNode;
   datum?: ReactNode;
@@ -108,15 +112,17 @@ export function ListenZeile({
   /** Zusatzzeilen zwischen Titel und Pillen (z. B. Textauszug). */
   children?: ReactNode;
   zeilenRef?: React.Ref<HTMLButtonElement>;
+  /** Bedienelement links neben der Zeile (z. B. Abhak-Kreis); steht außerhalb des Zeilen-Buttons, weil Buttons sich nicht verschachteln lassen. */
+  vorne?: ReactNode;
 }) {
   const hatFuss = pillen || person || ohnePerson;
-  return (
+  const zeile = (
     <button
       ref={zeilenRef}
       type="button"
       onClick={onKlick}
       aria-current={gewaehlt ? "true" : undefined}
-      className={`relative block w-full border-b border-sep px-5 py-3.5 text-left ${
+      className={`relative block w-full border-b border-sep py-3.5 pr-5 text-left ${vorne ? "pl-12" : "pl-5"} ${
         gewaehlt
           ? "bg-acc-soft before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-acc-line"
           : "hover:bg-fill"
@@ -154,6 +160,13 @@ export function ListenZeile({
         </span>
       )}
     </button>
+  );
+  if (!vorne) return zeile;
+  return (
+    <div className="relative">
+      <div className="absolute top-[15px] left-4 z-[2]">{vorne}</div>
+      {zeile}
+    </div>
   );
 }
 

@@ -106,7 +106,8 @@ describe("MeineAufgabenOffice", () => {
     expect(gruppen[1]).toMatch(/^Ohne Projekt/);
     const kopf = screen.getAllByRole("button", { expanded: true }).find((b) => /^Neubau Kita/.test(b.textContent ?? ""))!;
     fireEvent.click(kopf);
-    expect(screen.queryByText("Überfällige Sache")).toBeNull();
+    // Das Detail zeigt die erste Aufgabe weiter, nur die Listenzeile verschwindet.
+    expect(screen.queryByRole("button", { name: /Überfällige Sache/ })).toBeNull();
     expect(kopf).toHaveAttribute("aria-expanded", "false");
   });
 
@@ -132,6 +133,7 @@ describe("MeineAufgabenOffice", () => {
 
   it("Zeilenklick öffnet das Panel als Split, Taste N das leere Panel", async () => {
     rendere();
+    fireEvent.click(await screen.findByRole("button", { name: "Tabelle" }));
     await screen.findByText("Heutige Sache");
     const zeile = screen.getByText("Heutige Sache").closest("tr")!;
     fireEvent.click(within(zeile).getByText("Heutige Sache"));
