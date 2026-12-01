@@ -311,7 +311,7 @@ export function OfficeKiAktivitaetPage() {
     <TabellenRahmen>
       <table className="w-full text-left text-fliess">
         <caption className="sr-only">KI-Aktionen, neueste zuerst</caption>
-        <thead className="bg-fill text-meta text-label2">
+        <thead className="border-b border-sep text-meta font-semibold text-label3">
           <tr>
             <th scope="col" className="px-3 py-2">Zeit</th>
             <th scope="col" className="px-3 py-2">Mitarbeiter</th>
@@ -387,7 +387,7 @@ export function OfficeKiAktivitaetPage() {
   );
 
   return (
-    <div className="mx-auto max-w-[1400px]">
+    <div>
       <SeitenKopf titel="KI-Aktivität" untertitel="Alles, was Claude im Namen von Mitarbeitern getan hat" />
       <div className="mb-3 space-y-2">
         <SegmentedControl ariaLabel="Status" optionen={STATUS_OPTIONEN} wert={status} onChange={statusSetzen} />

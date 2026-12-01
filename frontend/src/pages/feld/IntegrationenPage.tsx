@@ -221,7 +221,7 @@ function FirmenprofilSection({ einstellungen }: { einstellungen: MandantEinstell
             <input
               type="radio"
               name="e-rechnung-modus"
-              className="mt-0.5"
+              className="mt-0.5 accent-tint"
               value={o.wert}
               checked={eRechnungModusWahl === o.wert}
               onChange={() => setERechnungModusWahl(o.wert)}

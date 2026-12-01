@@ -9,6 +9,7 @@ import { FehlerZustand } from "../components/FehlerZustand";
 import { IconBadge } from "../components/IconBadge";
 import { SkeletonList } from "../components/Skeleton";
 import { NAV_KATEGORIE_REIHENFOLGE, NAV_SEITEN } from "../config/navSeiten";
+import { Karte } from "../components/apple/Karte";
 import { Select } from "../components/apple/Select";
 import type { NavKategorienRead } from "../types";
 import { SeitenKopf } from "./OfficeUi";
@@ -134,7 +135,7 @@ export function OfficeNavKategorienPage() {
 
   if (error) {
     return (
-      <div className="max-w-2xl space-y-6">
+      <div>
         <SeitenKopf titel="Menü-Kategorien" />
         <FehlerZustand fehler={error} was="Die Menü-Kategorien" onErneut={() => void refetch()} />
       </div>
@@ -143,7 +144,7 @@ export function OfficeNavKategorienPage() {
 
   if (isLoading || !initialisiert) {
     return (
-      <div className="max-w-2xl space-y-6">
+      <div>
         <SeitenKopf titel="Menü-Kategorien" />
         <SkeletonList count={4} />
       </div>
@@ -151,108 +152,113 @@ export function OfficeNavKategorienPage() {
   }
 
   return (
-    <div className="max-w-2xl space-y-6">
-      <div>
-        <button onClick={() => navigate(-1)} className="mb-1 text-sekundaer text-label2">
-          ‹ Zurück
+    <div>
+      <SeitenKopf
+        titel="Menü-Kategorien"
+        untertitel="Bestimmt, wie die Office-Seitenleiste gruppiert. Gilt für alle Nutzer dieses Mandanten."
+      >
+        <button type="button" onClick={() => navigate(-1)} className="btn-ap px-3 text-sekundaer">
+          Zurück
         </button>
-        <SeitenKopf titel="Menü-Kategorien" />
-        <p className="-mt-2 text-sekundaer text-label2">
-          Bestimmt, wie die Office-Seitenleiste gruppiert. Gilt für alle Nutzer dieses Mandanten.
-        </p>
+      </SeitenKopf>
+
+      <div className="max-w-[860px] space-y-4 pb-5">
+        <Karte
+          titel="Kategorien"
+          innen={false}
+          className="overflow-hidden"
+          aktion={
+            <button type="button" onClick={kategorieHinzufuegen} className="btn-ap-ghost px-2 text-sekundaer">
+              <Plus size={14} strokeWidth={1.75} aria-hidden="true" /> Kategorie hinzufügen
+            </button>
+          }
+        >
+          <div className="pt-1">
+            {kategorien.map((k, i) => (
+              <div key={k.localId} className="flex items-center gap-2 border-t border-sep px-4 py-2.5 first:border-t-0">
+                <input
+                  value={k.name}
+                  onChange={(e) => kategorieUmbenennen(k.localId, e.target.value)}
+                  aria-label={`Name der Kategorie ${i + 1}`}
+                  className="field-ap min-w-0 flex-1"
+                />
+                <button
+                  type="button"
+                  onClick={() => kategorieVerschieben(i, -1)}
+                  disabled={i === 0}
+                  aria-label="Nach oben"
+                  className="btn-ap-toolbar disabled:opacity-30"
+                >
+                  <ArrowUp size={14} strokeWidth={1.75} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => kategorieVerschieben(i, 1)}
+                  disabled={i === kategorien.length - 1}
+                  aria-label="Nach unten"
+                  className="btn-ap-toolbar disabled:opacity-30"
+                >
+                  <ArrowDown size={14} strokeWidth={1.75} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => kategorieLoeschen(k.localId)}
+                  aria-label="Kategorie löschen"
+                  className="btn-ap-toolbar text-st-fehlt"
+                >
+                  <Trash2 size={14} strokeWidth={1.75} />
+                </button>
+              </div>
+            ))}
+          </div>
+        </Karte>
+
+        <Karte titel="Zuordnung" innen={false} className="overflow-hidden">
+          <div className="pt-1">
+            {NAV_SEITEN.filter((s) => !s.nurFeld).map((seite) => (
+              <div key={seite.key} className="flex items-center gap-3 border-t border-sep px-4 py-2.5 first:border-t-0">
+                <IconBadge icon={seite.icon} tone={seite.tone} size="sm" />
+                <span className="min-w-0 flex-1 truncate text-fliess font-medium text-label">{seite.label}</span>
+                <Select
+                  className="w-auto"
+                  groesse="kompakt"
+                  aria-label={`Kategorie für ${seite.label}`}
+                  value={zuordnungen[seite.key] ?? OHNE_KATEGORIE}
+                  onChange={(e) =>
+                    setZuordnungen((bisher) => {
+                      const wert = e.target.value;
+                      if (wert === OHNE_KATEGORIE) {
+                        const { [seite.key]: _entfernt, ...rest } = bisher;
+                        return rest;
+                      }
+                      return { ...bisher, [seite.key]: wert };
+                    })
+                  }
+                >
+                  <option value={OHNE_KATEGORIE}>Nicht zugeordnet</option>
+                  {kategorien.map((k) => (
+                    <option key={k.localId} value={k.localId}>
+                      {k.name}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+            ))}
+          </div>
+        </Karte>
       </div>
 
-      <section className="space-y-2">
-        <h2 className="px-1 text-meta font-semibold text-label2">
-          Kategorien
-        </h2>
-        <div className="divide-y divide-sep rounded-lg bg-card shadow-xs dark:shadow-none dark:ring-1">
-          {kategorien.map((k, i) => (
-            <div key={k.localId} className="flex items-center gap-2 p-3">
-              <input
-                value={k.name}
-                onChange={(e) => kategorieUmbenennen(k.localId, e.target.value)}
-                className="min-w-0 flex-1 border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-2 py-1.5 text-zeile text-label"
-              />
-              <button
-                onClick={() => kategorieVerschieben(i, -1)}
-                disabled={i === 0}
-                aria-label="Nach oben"
-                className="btn-touch rounded-md p-1.5 text-label2 disabled:opacity-30"
-              >
-                <ArrowUp size={16} />
-              </button>
-              <button
-                onClick={() => kategorieVerschieben(i, 1)}
-                disabled={i === kategorien.length - 1}
-                aria-label="Nach unten"
-                className="btn-touch rounded-md p-1.5 text-label2 disabled:opacity-30"
-              >
-                <ArrowDown size={16} />
-              </button>
-              <button
-                onClick={() => kategorieLoeschen(k.localId)}
-                aria-label="Kategorie löschen"
-                className="btn-touch rounded-md p-1.5 text-st-fehlt "
-              >
-                <Trash2 size={16} />
-              </button>
-            </div>
-          ))}
-        </div>
+      <div className="sticky bottom-0 -mx-5 -mb-5 flex items-center justify-end gap-3 border-t border-sep bg-panel px-5 py-3">
+        {fehler && <p className="mr-auto text-fliess text-st-fehlt">{fehler}</p>}
         <button
-          onClick={kategorieHinzufuegen}
-          className="btn-touch flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sekundaer font-medium text-tint "
+          type="button"
+          onClick={speichern}
+          disabled={speichernMutation.isPending}
+          className="btn-ap-primary px-3 text-sekundaer disabled:opacity-50"
         >
-          <Plus size={16} /> Kategorie hinzufügen
+          {speichernMutation.isPending ? "Speichern…" : "Speichern"}
         </button>
-      </section>
-
-      <section className="space-y-2">
-        <h2 className="px-1 text-meta font-semibold text-label2">
-          Zuordnung
-        </h2>
-        <div className="divide-y divide-sep rounded-lg bg-card shadow-xs dark:shadow-none dark:ring-1">
-          {NAV_SEITEN.filter((s) => !s.nurFeld).map((seite) => (
-            <div key={seite.key} className="flex items-center gap-3 p-3">
-              <IconBadge icon={seite.icon} tone={seite.tone} size="sm" />
-              <span className="min-w-0 flex-1 truncate font-medium text-label">
-                {seite.label}
-              </span>
-              <Select className="w-auto" groesse="kompakt"
-                value={zuordnungen[seite.key] ?? OHNE_KATEGORIE}
-                onChange={(e) =>
-                  setZuordnungen((bisher) => {
-                    const wert = e.target.value;
-                    if (wert === OHNE_KATEGORIE) {
-                      const { [seite.key]: _entfernt, ...rest } = bisher;
-                      return rest;
-                    }
-                    return { ...bisher, [seite.key]: wert };
-                  })
-                }
-              >
-                <option value={OHNE_KATEGORIE}>Nicht zugeordnet</option>
-                {kategorien.map((k) => (
-                  <option key={k.localId} value={k.localId}>
-                    {k.name}
-                  </option>
-                ))}
-              </Select>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {fehler && <p className="text-fliess text-st-fehlt">{fehler}</p>}
-
-      <button
-        onClick={speichern}
-        disabled={speichernMutation.isPending}
-        className="btn-ap-primary w-full"
-      >
-        {speichernMutation.isPending ? "Speichern…" : "Speichern"}
-      </button>
+      </div>
     </div>
   );
 }

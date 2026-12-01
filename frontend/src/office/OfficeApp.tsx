@@ -26,6 +26,7 @@ import { LeistungsverzeichnisPage } from "../pages/feld/LeistungsverzeichnisPage
 import { MeineAufgabeSeite } from "./aufgaben/MeineAufgabeSeite";
 import { MeineAufgabenOffice } from "./aufgaben/MeineAufgabenOffice";
 import { PapierkorbPage } from "../pages/feld/PapierkorbPage";
+import { PlanSymbolePage } from "../pages/feld/PlanSymbolePage";
 import { KiVerbindenPage } from "../pages/KiVerbindenPage";
 import { ProfilePage } from "../pages/feld/ProfilePage";
 import { OfficePruefmittelPage } from "./pruefmittel/OfficePruefmittelPage";
@@ -245,6 +246,17 @@ export function OfficeApp() {
           {/* Typ 1 ohne Detailspalte: eigener SeitenKopf, deshalb nicht in der Lesespalte. */}
           <Route path="/benachrichtigungen" element={<NotificationsPage />} />
           <Route path="/highlights" element={<HighlightsPage />} />
+          {/* Typ-7-Seiten (Formular in Karten), Typ-2-Tabellen und Dauerauftraege: eigene Breite statt der schmalen Lesespalte */}
+          <Route path="/dauerauftraege/neu" element={<DauerauftragNeuPage />} />
+          <Route path="/accounts" element={<UsersPage />} />
+          <Route path="/einstellungen" element={<SettingsPage />} />
+          <Route path="/einstellungen/seitenleiste" element={<OfficeNavSettingsPage />} />
+          <Route path="/einstellungen/kategorien" element={<OfficeNavKategorienPage />} />
+          <Route path="/papierkorb" element={<PapierkorbPage />} />
+          <Route path="/plan-symbole" element={<PlanSymbolePage />} />
+          {/* Detailseiten Typ 3: zwei Spalten ab Containerbreite, deshalb breiter als die Lesespalte */}
+          <Route path="/angebote/:id" element={<div className="max-w-[1400px]"><AngebotDetailPage /></div>} />
+          <Route path="/rechnungen/:id" element={<div className="max-w-[1400px]"><RechnungDetailPage /></div>} />
 
           {/* Aus der Feld-App uebernommen, in begrenzter Lesespalte */}
           <Route element={<SchmaleSpalte />}>
@@ -255,16 +267,8 @@ export function OfficeApp() {
           <Route path="/anlagen/:id" element={<AnlageProfilePage />} />
           <Route path="/standorte/:id" element={<StandortDetailPage />} />
           <Route path="/form-submissions/:id" element={<FormSubmissionAusfuellenPage />} />
-          <Route path="/dauerauftraege/neu" element={<DauerauftragNeuPage />} />
-          <Route path="/angebote/:id" element={<AngebotDetailPage />} />
-          <Route path="/rechnungen/:id" element={<RechnungDetailPage />} />
-          <Route path="/accounts" element={<UsersPage />} />
-          <Route path="/einstellungen" element={<SettingsPage />} />
-          <Route path="/einstellungen/seitenleiste" element={<OfficeNavSettingsPage />} />
           <Route path="/einstellungen/arbeitszeit" element={<OfficeArbeitszeitEinstellungenPage />} />
-          <Route path="/einstellungen/kategorien" element={<OfficeNavKategorienPage />} />
           <Route path="/techniker-zuweisungen" element={<Navigate to="/kunden" replace />} />
-          <Route path="/papierkorb" element={<PapierkorbPage />} />
           </Route>
 
           <Route path="/" element={<Navigate to={startseite} replace />} />
