@@ -98,7 +98,7 @@ export function KundeKontaktverlauf({
       <div className="mb-2 flex items-center justify-between">
         <h2 className="text-fliess font-semibold text-label2">Kontaktverlauf</h2>
         {kannErfassen && (
-          <button type="button" onClick={erfassen} className="btn-touch btn-ap px-4">
+          <button type="button" onClick={erfassen} className="btn-ap px-3 text-sekundaer font-semibold max-md:min-h-[44px]">
             + Telefonat erfassen
           </button>
         )}

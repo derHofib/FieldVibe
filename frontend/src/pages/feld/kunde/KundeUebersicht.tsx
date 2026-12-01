@@ -239,7 +239,7 @@ export function Stammdaten({
         <button
           onClick={() => speichernMutation.mutate()}
           disabled={speichernMutation.isPending || leitwegIdFehler(form.leitwegId) !== null || !!kontoFehler}
-          className="btn-touch flex-1 rounded-md btn-ap-primary py-2 text-sekundaer font-medium disabled:opacity-50"
+          className="btn-ap-primary max-md:min-h-[44px] flex-1 px-3 py-2 text-sekundaer font-semibold disabled:opacity-50"
         >
           Speichern
         </button>

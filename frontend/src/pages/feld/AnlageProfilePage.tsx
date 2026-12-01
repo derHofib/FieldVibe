@@ -619,9 +619,10 @@ export function AnlageProfilePage() {
                 )}
               </Feld>
             </div>
-            <button type="submit" disabled={createMutation.isPending} className="btn-touch btn-ap-primary w-full rounded-md py-2 text-sekundaer font-medium">
-              Anlegen
+            <div className="flex justify-end">
+              <button type="submit" disabled={createMutation.isPending} className="btn-ap-primary px-4 py-2 text-sekundaer font-semibold max-md:min-h-[44px] max-md:w-full">              Anlegen
             </button>
+            </div>
           </form>
         </AnlegenPanel>
 

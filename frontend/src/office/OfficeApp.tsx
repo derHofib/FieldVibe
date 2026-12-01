@@ -232,6 +232,10 @@ export function OfficeApp() {
           <Route path="/integrationen" element={<IntegrationenPage />} />
           <Route path="/anlagen-felder" element={<AnlagenFelderPage />} />
 
+          {/* Typ 1 ohne Detailspalte: eigener SeitenKopf, deshalb nicht in der Lesespalte. */}
+          <Route path="/benachrichtigungen" element={<NotificationsPage />} />
+          <Route path="/highlights" element={<HighlightsPage />} />
+
           {/* Aus der Feld-App uebernommen, in begrenzter Lesespalte */}
           <Route element={<SchmaleSpalte />}>
           <Route path="/feed" element={<Navigate to="/vorgaenge" replace />} />
@@ -250,8 +254,6 @@ export function OfficeApp() {
           <Route path="/angebote/:id" element={<AngebotDetailPage />} />
           <Route path="/rechnungen/:id" element={<RechnungDetailPage />} />
           <Route path="/bestellungen/:id" element={<BestellungDetailPage />} />
-          <Route path="/benachrichtigungen" element={<NotificationsPage />} />
-          <Route path="/highlights" element={<HighlightsPage />} />
           <Route path="/accounts" element={<UsersPage />} />
           <Route path="/einstellungen" element={<SettingsPage />} />
           <Route path="/einstellungen/seitenleiste" element={<OfficeNavSettingsPage />} />

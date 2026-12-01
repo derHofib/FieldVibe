@@ -3,7 +3,6 @@ import { Repeat } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 import { dauerauftraegeApi } from "../../../api/endpoints";
-import { NEU_BUTTON_KLASSE } from "../../../components/FormularFeld";
 import { EmptyState } from "../../../components/EmptyState";
 import { FehlerZustand } from "../../../components/FehlerZustand";
 import { SkeletonList } from "../../../components/Skeleton";
@@ -57,7 +56,7 @@ export function DauerauftraegeUebersicht({ kundeId }: { kundeId: string }) {
       )}
       <button
         onClick={() => navigate(`/dauerauftraege/neu?kunde_id=${kundeId}`)}
-        className={`${NEU_BUTTON_KLASSE} mt-2`}
+        className="btn-ap mt-2 px-3 py-1.5 text-sekundaer font-semibold max-md:min-h-[44px]"
       >
         + Neuer Dauerauftrag
       </button>

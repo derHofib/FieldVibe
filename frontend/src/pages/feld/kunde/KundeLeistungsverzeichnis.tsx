@@ -5,7 +5,7 @@ import { useState, type FormEvent } from "react";
 import { leistungsverzeichnisApi, leistungsverzeichnisseApi } from "../../../api/endpoints";
 import { ApiError } from "../../../api/client";
 import { AnlegenPanel } from "../../../components/AnlegenPanel";
-import { Feld, FELD_KLASSE, NEU_BUTTON_KLASSE } from "../../../components/FormularFeld";
+import { Feld, FELD_KLASSE } from "../../../components/FormularFeld";
 import { AktionsMenue } from "../../../components/AktionsMenue";
 import { EmptyState } from "../../../components/EmptyState";
 import { FehlerZustand } from "../../../components/FehlerZustand";
@@ -73,7 +73,7 @@ function NeueLvPosition({ kundeId, kundeName, zielLvId }: { kundeId: string; kun
 
   return (
     <>
-      <button onClick={() => setZeigen(true)} className={NEU_BUTTON_KLASSE}>
+      <button onClick={() => setZeigen(true)} className="btn-ap px-3 py-1.5 text-sekundaer font-semibold max-md:min-h-[44px]">
         + Neue Position
       </button>
       <AnlegenPanel offen={zeigen} titel="Neue Position" onClose={() => setZeigen(false)}>
@@ -110,9 +110,10 @@ function NeueLvPosition({ kundeId, kundeName, zielLvId }: { kundeId: string; kun
               {error}
             </p>
           )}
-          <button type="submit" disabled={createMutation.isPending} className="btn-touch btn-ap-primary w-full rounded-md py-2 text-sekundaer font-medium">
-            Anlegen
+          <div className="flex justify-end">
+            <button type="submit" disabled={createMutation.isPending} className="btn-ap-primary px-4 py-2 text-sekundaer font-semibold max-md:min-h-[44px] max-md:w-full">            Anlegen
           </button>
+          </div>
         </form>
       </AnlegenPanel>
     </>

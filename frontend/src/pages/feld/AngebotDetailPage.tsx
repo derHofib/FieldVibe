@@ -295,13 +295,15 @@ export function AngebotDetailPage({ id: idProp }: { id?: string } = {}) {
             Gültigkeit festlegen
           </button>
         )}
-        <button
-          onClick={() => pdfMutation.mutate()}
-          disabled={pdfMutation.isPending}
-          className="btn-ap mt-3 flex items-center justify-center gap-1 px-3 py-1.5 text-sekundaer font-semibold max-md:min-h-[44px] disabled:opacity-50"
-        >
-          <FileText size={14} strokeWidth={2} /> PDF anzeigen
-        </button>
+        <div className="mt-3">
+          <button
+            onClick={() => pdfMutation.mutate()}
+            disabled={pdfMutation.isPending}
+            className="btn-ap gap-1 px-3 py-1.5 text-sekundaer font-semibold max-md:min-h-[44px] disabled:opacity-50"
+          >
+            <FileText size={14} strokeWidth={2} /> PDF anzeigen
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-2.5 @2xl:grid-cols-4">
@@ -493,7 +495,7 @@ export function AngebotDetailPage({ id: idProp }: { id?: string } = {}) {
                       onClick={() => neuOrdnenMutation.mutate(verschiebePosition(positionIds, index, -1))}
                       disabled={index === 0 || neuOrdnenMutation.isPending}
                       aria-label={`Position ${p.position} nach oben`}
-                      className="btn-touch p-0.5 text-label2 disabled:opacity-30"
+                      className="p-0.5 text-label2 disabled:opacity-30 max-md:min-h-[44px] max-md:min-w-[44px]"
                     >
                       <ChevronUp size={16} strokeWidth={2} />
                     </button>
@@ -502,7 +504,7 @@ export function AngebotDetailPage({ id: idProp }: { id?: string } = {}) {
                       onClick={() => neuOrdnenMutation.mutate(verschiebePosition(positionIds, index, 1))}
                       disabled={index === angebot.positionen.length - 1 || neuOrdnenMutation.isPending}
                       aria-label={`Position ${p.position} nach unten`}
-                      className="btn-touch p-0.5 text-label2 disabled:opacity-30"
+                      className="p-0.5 text-label2 disabled:opacity-30 max-md:min-h-[44px] max-md:min-w-[44px]"
                     >
                       <ChevronDown size={16} strokeWidth={2} />
                     </button>

@@ -11,7 +11,6 @@ import { Select } from "../../../components/apple/Select";
 import { useBestaetigung } from "../../../components/ConfirmDialog";
 import { EmptyState } from "../../../components/EmptyState";
 import { FehlerZustand } from "../../../components/FehlerZustand";
-import { NEU_BUTTON_KLASSE } from "../../../components/FormularFeld";
 import { SkeletonList } from "../../../components/Skeleton";
 import { useDebouncedValue } from "../../../hooks/useDebouncedValue";
 import {
@@ -146,7 +145,7 @@ export function KundeVorOrtTab({
           ))}
         </Select>
         {kannVerwalten && (
-          <button type="button" onClick={() => setAnlegen(true)} className={`${NEU_BUTTON_KLASSE} text-sekundaer`}>
+          <button type="button" onClick={() => setAnlegen(true)} className="btn-ap px-3 py-1.5 text-sekundaer font-semibold max-md:min-h-[44px]">
             + Kontakt vor Ort
           </button>
         )}
