@@ -37,7 +37,7 @@ export function FeldLayout() {
   const [eigenerTitel, setEigenerTitel] = useState(false);
 
   return (
-    <div className="min-h-screen bg-gbg text-label" style={{ paddingBottom: "calc(100px + env(safe-area-inset-bottom))" }}>
+    <div className="feld-app min-h-screen bg-gbg text-label" style={{ paddingBottom: "calc(100px + env(safe-area-inset-bottom))" }}>
       <ImpersonationBanner />
       {!isOnline && (
         <div className="bg-st-arbeit-bg px-4 py-1.5 text-center text-sekundaer font-medium text-st-arbeit">

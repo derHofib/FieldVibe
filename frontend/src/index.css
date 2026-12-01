@@ -946,3 +946,10 @@ textarea.field-ap {
     box-shadow: var(--float);
   }
 }
+
+/* Feld: Links und Hervorhebungen sind Textfarbe statt Aktionsfarbe (Farbe nur
+   für Status). Unlayered, damit es das Utility `text-tint` der Seiten schlägt;
+   Office bleibt unberührt, da die Klasse nur an FeldLayout hängt. */
+.feld-app .text-tint {
+  color: var(--label);
+}
