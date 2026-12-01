@@ -1,7 +1,7 @@
 import type { VorgangEvent } from "../../../types";
 
 /** Zwei "anlage_angelegt"-Events derselben Person werden zusammengefasst, wenn
- * sie direkt aufeinander folgen und höchstens so weit auseinander liegen. */
+ * sie direkt aufeinander folgen und höchstens so weit nach dem ersten der Gruppe liegen. */
 const BUENDEL_FENSTER_MS = 2 * 60 * 1000;
 
 export interface AnlageAngelegtPayload {
@@ -28,38 +28,36 @@ export function anlageAngelegtPayload(event: VorgangEvent): AnlageAngelegtPayloa
 }
 
 /** Bündelt aufeinanderfolgende "anlage_angelegt"-Events (Liste neueste zuerst) zu einem
- * Eintrag, damit vier Wallboxen nicht vier Verlaufszeilen erzeugen. Der Sammel-Eintrag
- * behält id und Zeit des neuesten Events; ein dazwischenliegendes anderes Event trennt. */
+ * Eintrag, damit vier Wallboxen nicht vier Verlaufszeilen erzeugen. Das Fenster läuft ab dem
+ * ersten Event der Gruppe (keine Verkettung ohne Obergrenze); der Sammel-Eintrag behält id und
+ * Zeit des neuesten Events, ein dazwischenliegendes anderes Event trennt. */
 export function buendleAnlageEvents(events: VorgangEvent[]): VorgangEvent[] {
-  const ergebnis: VorgangEvent[] = [];
-  // Zeit des jeweils ältesten Events im aktuellen Bündel (Liste läuft absteigend).
-  let aeltesteZeit = 0;
-  for (const event of events) {
-    const letzter = ergebnis[ergebnis.length - 1];
+  const aufsteigend: VorgangEvent[] = [];
+  let gruppenStart = 0;
+  for (const event of [...events].reverse()) {
+    const letzter = aufsteigend[aufsteigend.length - 1];
     const zeit = new Date(event.created_at).getTime();
     if (
       event.event_type === "anlage_angelegt" &&
       letzter?.event_type === "anlage_angelegt" &&
       letzter.author_user_id === event.author_user_id &&
-      aeltesteZeit - zeit <= BUENDEL_FENSTER_MS
+      zeit - gruppenStart <= BUENDEL_FENSTER_MS
     ) {
       const alt = anlageAngelegtPayload(letzter);
       const neu = anlageAngelegtPayload(event);
-      ergebnis[ergebnis.length - 1] = {
-        ...letzter,
+      aufsteigend[aufsteigend.length - 1] = {
+        ...event,
         payload: {
-          ...letzter.payload,
+          ...event.payload,
           anzahl: alt.anzahl + neu.anzahl,
-          // Ältere Anlagen stehen vorn: chronologische Lesereihenfolge.
-          bezeichnungen: [...neu.bezeichnungen, ...alt.bezeichnungen],
-          anlagentypen: Array.from(new Set([...neu.anlagentypen, ...alt.anlagentypen])),
+          bezeichnungen: [...alt.bezeichnungen, ...neu.bezeichnungen],
+          anlagentypen: Array.from(new Set([...alt.anlagentypen, ...neu.anlagentypen])),
         },
       };
-      aeltesteZeit = zeit;
       continue;
     }
-    ergebnis.push(event);
-    aeltesteZeit = zeit;
+    aufsteigend.push(event);
+    gruppenStart = zeit;
   }
-  return ergebnis;
+  return aufsteigend.reverse();
 }

@@ -1532,8 +1532,34 @@ def _render_form_anlagen(pdf: FPDF, anlagen: list[dict], kopf: str | None, stand
     # Typ-Felder werden zu eigenen Spalten, solange die Tabelle nicht zu eng wird; sonst eine Zeile unter der Anlage.
     gewichte = [4.0, 2.5, 4.0, 3.0] + ([2.5] * len(typ_labels) if als_spalten else [])
     gesamt = pdf.w - pdf.l_margin - pdf.r_margin
-    breiten = tuple(gesamt * g / sum(gewichte) for g in gewichte)
-    spalten = len(breiten)
+    spalten = len(gewichte)
+    kopf_titel = ["Bezeichnung", "Typ", "Hersteller / Modell", "Seriennr.", *(typ_labels if als_spalten else [])]
+    spalten_texte: list[list[str]] = [[_pdf_safe_text(t)] for t in kopf_titel]
+    for anlage in anlagen:
+        hm = " · ".join(t for t in (anlage.get("hersteller"), anlage.get("modell")) if t)
+        zellen = [anlage.get("bezeichnung"), anlage.get("anlagentyp"), hm, anlage.get("seriennummer")]
+        if als_spalten:
+            werte = {t["label"]: t.get("wert") for t in (anlage.get("typfelder") or [])}
+            zellen += [werte.get(label) for label in typ_labels]
+        for i, z in enumerate(zellen):
+            spalten_texte[i].append(_pdf_safe_text(z or "-"))
+    # Mindestbreite je Spalte = laengstes Wort (Zeilenumbruch nur zwischen Woertern) plus Polster; der Rest
+    # wird proportional zu den Gewichten verteilt.
+    pdf.set_font("Helvetica", "B", 9)
+    minima = [
+        max(pdf.get_string_width(w) for text in texte for w in text.split()) + 4 if any(t.split() for t in texte) else 10.0
+        for texte in spalten_texte
+    ]
+    pdf.set_font("Helvetica", "", 9)
+    minima = [
+        max(m, max((pdf.get_string_width(w) + 4 for text in texte[1:] for w in text.split()), default=0.0))
+        for m, texte in zip(minima, spalten_texte)
+    ]
+    if sum(minima) >= gesamt:
+        breiten = tuple(gesamt * m / sum(minima) for m in minima)
+    else:
+        rest = gesamt - sum(minima)
+        breiten = tuple(m + rest * g / sum(gewichte) for m, g in zip(minima, gewichte))
     with pdf.table(
         col_widths=breiten,
         line_height=5,

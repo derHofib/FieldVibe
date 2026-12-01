@@ -468,3 +468,18 @@ async def test_pdf_acht_spalten_im_querformat_mit_typfeld_spalten(client, umgebu
     text = letzte.extract_text()
     assert "Eichfrist" in text and "Leistung: 11 kW" not in text
     assert float(leser.pages[0].mediabox.width) < float(leser.pages[0].mediabox.height)
+
+
+@pytest.mark.asyncio
+async def test_pdf_langes_typfeld_wort_bricht_nicht_mitten_im_wort(client, umgebung):
+    mandant, token, _, vorgang = umgebung
+    await _felddefinitionen(mandant, "Ladestation", ["Zaehlernummer", "Leistung"])
+    await _anlegen(
+        client, token, vorgang, bezeichnung="Wallbox 1", anlagentyp="Ladestation", seriennummer="SN-1",
+        stammdaten={"Zaehlernummer": "1EMH001234567", "Leistung": "11 kW"},
+    )
+    schema = await _schema(client, token)
+    await _druckansicht(client, token, schema)
+    submission = await _start(client, token, vorgang, schema)
+    text, _ = await _pdf_text(client, token, submission["id"])
+    assert "1EMH001234567" in text

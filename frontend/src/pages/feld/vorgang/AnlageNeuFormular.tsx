@@ -46,6 +46,7 @@ export function AnlageNeuFormular({
   zusatzPlatzhalter = {},
   seriennummerRef,
   seriennummerBestaetigung = null,
+  seriennummerHinweis = null,
   onSeriennummerTippen,
   onScanSeriennummer,
   onScanQr,
@@ -67,12 +68,14 @@ export function AnlageNeuFormular({
   fehler: { bezeichnung?: string; standort?: string };
   zweispaltig: boolean;
   bezeichnungHinweis: string | null;
-  /** Vorwerte nicht übernommener Text-Zusatzfelder (Serienerfassung), als "wie vorige: …". */
+  /** Vorwerte nicht übernommener Text-Zusatzfelder (Serienerfassung), als "Vorige: …" mit Übernehmen. */
   zusatzPlatzhalter?: Record<string, string>;
   /** Fokusziel nach "+ Nächste": die Seriennummer ist das Feld, das sich pro Gerät ändert. */
   seriennummerRef?: Ref<HTMLInputElement>;
   /** Bestätigung der zuvor angelegten Anlage, steht unter der Seriennummer (dort liegt der Fokus) bis zur ersten Eingabe. */
   seriennummerBestaetigung?: string | null;
+  /** Weiche Warnung (kein Blocker), wenn die Seriennummer schon bei einer Anlage des Vorgangs vorkommt. */
+  seriennummerHinweis?: string | null;
   onSeriennummerTippen?: () => void;
   onScanSeriennummer: () => void;
   onScanQr: () => void;
@@ -210,6 +213,11 @@ export function AnlageNeuFormular({
                 <ScanLine size={18} strokeWidth={1.75} aria-hidden="true" />
               </button>
             </div>
+            {seriennummerHinweis && (
+              <p role="status" className="mt-1.5 text-meta text-st-fehlt">
+                {seriennummerHinweis}
+              </p>
+            )}
             {seriennummerBestaetigung && (
               <p role="status" aria-live="polite" className="mt-1.5 text-meta text-label2">
                 ✓ {seriennummerBestaetigung}
@@ -239,31 +247,31 @@ export function AnlageNeuFormular({
               <Feld key={f.id} label={f.feld_name}>
                 {(p) => {
                   const vorwert = f.feld_typ === "text" ? zusatzPlatzhalter[f.feld_name] : undefined;
-                  const eingabe = (
-                    <input
-                      {...p}
-                      type={f.feld_typ === "zahl" ? "number" : f.feld_typ === "datum" ? "date" : "text"}
-                      inputMode={f.feld_typ === "zahl" ? "decimal" : undefined}
-                      step={f.feld_typ === "zahl" ? "any" : undefined}
-                      value={werte.zusatz[f.feld_name] ?? ""}
-                      placeholder={vorwert ? `wie vorige: ${vorwert}` : undefined}
-                      onChange={(e) => setze({ zusatz: { ...werte.zusatz, [f.feld_name]: e.target.value } })}
-                      className={FELD_KLASSE}
-                    />
-                  );
-                  if (!vorwert || (werte.zusatz[f.feld_name] ?? "") !== "") return eingabe;
                   return (
-                    <div className="flex gap-2">
-                      {eingabe}
-                      <button
-                        type="button"
-                        onClick={() => setze({ zusatz: { ...werte.zusatz, [f.feld_name]: vorwert } })}
-                        aria-label={`${f.feld_name}: Vorwert „${vorwert}“ übernehmen`}
-                        className="btn-touch btn-ap min-h-11 shrink-0 px-3 text-sekundaer"
-                      >
-                        Übernehmen
-                      </button>
-                    </div>
+                    <>
+                      <input
+                        {...p}
+                        type={f.feld_typ === "zahl" ? "number" : f.feld_typ === "datum" ? "date" : "text"}
+                        inputMode={f.feld_typ === "zahl" ? "decimal" : undefined}
+                        step={f.feld_typ === "zahl" ? "any" : undefined}
+                        value={werte.zusatz[f.feld_name] ?? ""}
+                        onChange={(e) => setze({ zusatz: { ...werte.zusatz, [f.feld_name]: e.target.value } })}
+                        className={FELD_KLASSE}
+                      />
+                      {vorwert && (werte.zusatz[f.feld_name] ?? "") === "" && (
+                        <p className="mt-1 flex flex-wrap items-center gap-x-2 text-meta text-label2">
+                          <span className="min-w-0 break-words">Vorige: {vorwert}</span>
+                          <button
+                            type="button"
+                            onClick={() => setze({ zusatz: { ...werte.zusatz, [f.feld_name]: vorwert } })}
+                            aria-label={`${f.feld_name}: Vorwert „${vorwert}“ übernehmen`}
+                            className="btn-touch inline-flex min-h-11 items-center font-medium text-tint-text"
+                          >
+                            Übernehmen
+                          </button>
+                        </p>
+                      )}
+                    </>
                   );
                 }}
               </Feld>

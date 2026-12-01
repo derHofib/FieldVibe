@@ -250,6 +250,13 @@ function PanelInhalt({
     speichern(office && behalten);
   }
 
+  const seriennummerHinweis = useMemo(() => {
+    const sn = werte.seriennummer.trim().toLowerCase();
+    if (!sn) return null;
+    const treffer = zugeordnet.find((a) => a.id !== bearbeiten?.id && a.seriennummer?.trim().toLowerCase() === sn);
+    return treffer ? `Diese Seriennummer hat schon ${treffer.bezeichnung}` : null;
+  }, [werte.seriennummer, zugeordnet, bearbeiten]);
+
   const bereitsZugeordnet = useMemo(() => new Set(zugeordnet.map((a) => a.id)), [zugeordnet]);
   const vorhandene = (kundenAnlagen ?? []).filter((a) => a.aktiv && !bereitsZugeordnet.has(a.id));
   const anzahlGewaehlt = gewaehlt.size;
@@ -310,6 +317,7 @@ function PanelInhalt({
             zusatzPlatzhalter={zusatzPlatzhalter}
             seriennummerRef={seriennummerRef}
             seriennummerBestaetigung={zuletztAngelegt}
+            seriennummerHinweis={seriennummerHinweis}
             onSeriennummerTippen={() => setZuletztAngelegt(null)}
             onScanSeriennummer={() => setScanner("seriennummer")}
             onScanQr={() => setScanner("qr-neu")}

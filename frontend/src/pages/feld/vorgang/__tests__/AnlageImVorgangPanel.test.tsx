@@ -134,7 +134,8 @@ describe("AnlageImVorgangPanel: Neu anlegen", () => {
     expect(eingabe("Anlagentyp").value).toBe("Ladestation");
     // Text-Zusatzfelder werden nicht übernommen, der Vorwert steht als Platzhalter da
     expect(eingabe("Ladeleistung").value).toBe("");
-    expect(eingabe("Ladeleistung").placeholder).toBe("wie vorige: 11");
+    expect(eingabe("Ladeleistung").placeholder).toBe("");
+    expect(screen.getByText("Vorige: 11")).toBeTruthy();
     expect(onClose).not.toHaveBeenCalled();
     // Inline-Bestätigung statt Toast, Fokus auf die Seriennummer
     expect(screen.getByRole("status").textContent).toBe("✓ Wallbox Stellplatz 3 angelegt");
@@ -155,6 +156,19 @@ describe("AnlageImVorgangPanel: Neu anlegen", () => {
     fireEvent.click(screen.getByRole("button", { name: /Ladeleistung: Vorwert/ }));
     expect(eingabe("Ladeleistung").value).toBe("11");
     expect(screen.queryByRole("button", { name: /Vorwert/ })).toBeNull();
+  });
+
+  it("warnt weich unter der Seriennummer, wenn sie schon bei einer Anlage des Vorgangs vorkommt", () => {
+    rendern({ zugeordnet: [zugeordnet({ bezeichnung: "Wallbox Stellplatz 4", seriennummer: "AbC-1" })] });
+    fireEvent.change(eingabe("Seriennummer"), { target: { value: " abc-1 " } });
+    expect(screen.getByText("Diese Seriennummer hat schon Wallbox Stellplatz 4")).toBeTruthy();
+    fireEvent.change(eingabe("Seriennummer"), { target: { value: "abc-2" } });
+    expect(screen.queryByText(/Diese Seriennummer hat schon/)).toBeNull();
+    // Warnung blockiert das Speichern nicht
+    fireEvent.change(eingabe("Seriennummer"), { target: { value: "abc-1" } });
+    fireEvent.change(eingabe("Bezeichnung *"), { target: { value: "Wallbox 9" } });
+    fireEvent.click(screen.getByRole("button", { name: "Speichern" }));
+    return waitFor(() => expect(m.anlageNeu).toHaveBeenCalled());
   });
 
   it("Feld: 'Speichern' schließt das Sheet", async () => {

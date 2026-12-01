@@ -45,6 +45,18 @@ describe("buendleAnlageEvents", () => {
     expect(buendleAnlageEvents([event(3, 2), dazwischen, event(1, 0)])).toHaveLength(3);
   });
 
+  it("kettet nicht ohne Obergrenze: das Fenster läuft ab dem ersten Event der Gruppe", () => {
+    // Minuten 0, 1,5, 3, 4,5: jeder Abstand < 2 min, aber ab Gruppenbeginn nur 0 und 1,5 im Fenster
+    const mitSekunden = (id: number, sek: number) => {
+      const e = event(id, 0);
+      return { ...e, created_at: new Date(Date.UTC(2026, 11, 1, 10, 0, sek)).toISOString() };
+    };
+    const r = buendleAnlageEvents([mitSekunden(4, 270), mitSekunden(3, 180), mitSekunden(2, 90), mitSekunden(1, 0)]);
+    expect(r.map((e) => e.id)).toEqual([4, 2]);
+    expect(anlageAngelegtPayload(r[1]).bezeichnungen).toEqual(["Wallbox 1", "Wallbox 2"]);
+    expect(anlageAngelegtPayload(r[0]).bezeichnungen).toEqual(["Wallbox 3", "Wallbox 4"]);
+  });
+
   it("lässt ein einzelnes Event unverändert und liefert anzahl 1", () => {
     const e = event(1, 0);
     const r = buendleAnlageEvents([e]);
