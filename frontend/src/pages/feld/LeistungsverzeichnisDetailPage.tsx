@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, CalendarDays, ChevronDown, ChevronRight, ClipboardList, Copy, Plus, Trash2, Users, X } from "lucide-react";
+import { Karte } from "../../components/apple/Karte";
 import { EckdatenKachel } from "../../components/apple/EckdatenKachel";
 import { useId, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -703,7 +704,8 @@ export function LeistungsverzeichnisDetailPage({ layout = "kompakt" }: { layout?
       <div className="flex items-center gap-2">
         <button
           onClick={() => navigate("/leistungsverzeichnis")}
-          className="btn-touch btn-ap-toolbar"
+          aria-label="Zurück zur Übersicht"
+          className="btn-ap-toolbar max-md:min-h-[44px] max-md:min-w-[44px]"
         >
           <ArrowLeft size={16} strokeWidth={1.5} />
         </button>
@@ -718,7 +720,7 @@ export function LeistungsverzeichnisDetailPage({ layout = "kompakt" }: { layout?
             <button
               onClick={() => duplizieren.mutate()}
               disabled={duplizieren.isPending}
-              className="btn-touch flex items-center gap-1.5 btn-ap px-3 py-2 text-sekundaer font-semibold disabled:opacity-50"
+              className="btn-ap flex items-center gap-1.5 px-3 py-1.5 text-sekundaer font-semibold max-md:min-h-[44px] disabled:opacity-50"
             >
               <Copy size={13} strokeWidth={1.5} /> Duplizieren
             </button>
@@ -756,42 +758,41 @@ export function LeistungsverzeichnisDetailPage({ layout = "kompakt" }: { layout?
           restliche Breite. */}
       <div className={dicht ? "grid items-start gap-4 lg:grid-cols-[320px_minmax(0,1fr)]" : "space-y-4"}>
       {kannVerwalten ? (
-        <div className="card-ap p-3">
-          <KundenZuweisung kundenIds={lv.kunden_ids} onChange={(ids) => kundenSpeichern.mutate(ids)} />
-        </div>
+        <Karte titel="Kunden-Zuweisung">
+          <KundenZuweisung ohneTitel kundenIds={lv.kunden_ids} onChange={(ids) => kundenSpeichern.mutate(ids)} />
+        </Karte>
       ) : (
         lv.kunden_ids.length > 0 && (
           <p className="text-sekundaer text-label2">{lv.kunden_ids.length} Kunde(n) zugewiesen</p>
         )
       )}
 
-      <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-fliess font-semibold text-label2">Positionen</h2>
-        {kannVerwalten && (
-          <button
-            onClick={() => setNeuePosition(true)}
-            className="btn-touch flex items-center gap-1.5 btn-ap-primary px-3 py-2 text-sekundaer font-semibold"
-          >
-            <Plus size={14} strokeWidth={1.5} />
-            Neue Position
-          </button>
+      <Karte
+        titel="Positionen"
+        aktion={
+          kannVerwalten && (
+            <button
+              onClick={() => setNeuePosition(true)}
+              className="btn-ap-primary flex items-center gap-1.5 px-3 py-1.5 text-sekundaer font-semibold max-md:min-h-[44px]"
+            >
+              <Plus size={14} strokeWidth={2.5} />
+              Neue Position
+            </button>
+          )
+        }
+      >
+        {positionenLaden ? (
+          <DetailSkeleton />
+        ) : !positionen || positionen.length === 0 ? (
+          <EmptyState icon={ClipboardList} text="Noch keine Positionen in diesem Leistungsverzeichnis." />
+        ) : (
+          <div className="space-y-2">
+            {positionen.map((p) => (
+              <LvHauptpunktZeile key={p.id} leistungsverzeichnisId={id!} position={p} layout={layout} />
+            ))}
+          </div>
         )}
-      </div>
-
-      {positionenLaden ? (
-        <DetailSkeleton />
-      ) : !positionen || positionen.length === 0 ? (
-        <EmptyState icon={ClipboardList} text="Noch keine Positionen in diesem Leistungsverzeichnis." />
-      ) : (
-        <div className="space-y-2">
-          {positionen.map((p) => (
-            <LvHauptpunktZeile key={p.id} leistungsverzeichnisId={id!} position={p} layout={layout} />
-          ))}
-        </div>
-      )}
-
-      </div>
+      </Karte>
       </div>
 
       {neuePosition && (

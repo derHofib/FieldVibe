@@ -13,6 +13,7 @@ import { ZeichenLeistungsort } from "../../components/rechnung/ZeichenLeistungso
 import { GueltigkeitSheet } from "../../components/angebot/GueltigkeitSheet";
 import { SegmentedControl } from "../../components/apple/SegmentedControl";
 import { StatusPille } from "../../components/apple/StatusPille";
+import { Karte } from "../../components/apple/Karte";
 import { EckdatenKachel } from "../../components/apple/EckdatenKachel";
 import { VerknuepfungsLink } from "../../components/apple/VerknuepfungsLink";
 import { EmailSection } from "../../components/EmailSection";
@@ -54,7 +55,7 @@ function PositionInhalt({ p }: { p: AngebotPosition }) {
     <>
       <div className="text-label">
         {p.positionstyp === "arbeitszeit" && (
-          <span className="mr-1.5 border rounded-[var(--radius-ap-pill)] border-st-arbeit px-1.5 py-0.5 text-meta text-st-arbeit ">
+          <span className="mr-1.5 rounded-full bg-fill px-2 py-0.5 text-meta font-medium text-label2">
             {POSITIONSTYP_LABEL.arbeitszeit}
           </span>
         )}
@@ -63,9 +64,9 @@ function PositionInhalt({ p }: { p: AngebotPosition }) {
         {p.beschreibung}
       </div>
       <div className="text-sekundaer text-label2">
-        {p.menge} {p.einheit} × {p.einzelpreis} EUR
+        {p.menge} {p.einheit} × {formatEuro(p.einzelpreis)}
         {p.einzelpreis_lohn !== null && p.einzelpreis_material !== null && (
-          <> (Lohn {p.einzelpreis_lohn} · Material {p.einzelpreis_material})</>
+          <> (Lohn {formatEuro(p.einzelpreis_lohn)} · Material {formatEuro(p.einzelpreis_material)})</>
         )}
       </div>
     </>
@@ -282,7 +283,7 @@ export function AngebotDetailPage({ id: idProp }: { id?: string } = {}) {
             {(istEntwurf || angebot.status === "versendet") && (
               <>
                 {" · "}
-                <button type="button" onClick={() => setGueltigkeitOffen(true)} className="font-medium text-tint">
+                <button type="button" onClick={() => setGueltigkeitOffen(true)} className="font-medium text-label hover:underline">
                   Ändern
                 </button>
               </>
@@ -290,14 +291,14 @@ export function AngebotDetailPage({ id: idProp }: { id?: string } = {}) {
           </p>
         )}
         {!angebot.gueltig_bis && (istEntwurf || angebot.status === "versendet") && (
-          <button type="button" onClick={() => setGueltigkeitOffen(true)} className="mt-1 text-sekundaer font-medium text-tint">
+          <button type="button" onClick={() => setGueltigkeitOffen(true)} className="mt-1 text-sekundaer font-medium text-label hover:underline">
             Gültigkeit festlegen
           </button>
         )}
         <button
           onClick={() => pdfMutation.mutate()}
           disabled={pdfMutation.isPending}
-          className="btn-touch mt-3 flex items-center justify-center gap-1 rounded-md bg-fill px-3 py-1.5 text-sekundaer font-medium text-label disabled:opacity-50 "
+          className="btn-ap mt-3 flex items-center justify-center gap-1 px-3 py-1.5 text-sekundaer font-semibold max-md:min-h-[44px] disabled:opacity-50"
         >
           <FileText size={14} strokeWidth={2} /> PDF anzeigen
         </button>
@@ -338,33 +339,34 @@ export function AngebotDetailPage({ id: idProp }: { id?: string } = {}) {
           <button
             type="button"
             onClick={() => setGueltigkeitOffen(true)}
-            className="btn-touch mt-1 rounded-md bg-fill px-3 py-1.5 text-sekundaer font-medium text-label"
+            className="btn-ap mt-1 px-3 py-1.5 text-sekundaer font-semibold max-md:min-h-[44px]"
           >
             Gültigkeit verlängern
           </button>
         </Hinweiskasten>
       )}
 
-      <div className="card-ap p-4">
-        <div className="mb-2 flex items-center justify-between">
-          <h2 className="text-fliess font-semibold text-label2">Positionen</h2>
-          {istEntwurf && (
-            <div className="flex gap-3">
+      <Karte
+        titel="Positionen"
+        aktion={
+          istEntwurf && (
+            <>
               <button
                 onClick={() => setTitelText((t) => (t === null ? "" : null))}
-                className="btn-touch text-sekundaer font-medium text-tint "
+                className="btn-ap px-3 py-1.5 text-sekundaer font-semibold max-md:min-h-[44px]"
               >
                 {titelText === null ? "+ Titel" : "Abbrechen"}
               </button>
               <button
                 onClick={() => setShowForm((v) => !v)}
-                className="btn-touch text-sekundaer font-medium text-tint "
+                className="btn-ap px-3 py-1.5 text-sekundaer font-semibold max-md:min-h-[44px]"
               >
                 {showForm ? "Abbrechen" : "+ Position"}
               </button>
-            </div>
-          )}
-        </div>
+            </>
+          )
+        }
+      >
 
         {istEntwurf && titelText !== null && (
           <div className="mb-3 flex gap-2">
@@ -378,7 +380,7 @@ export function AngebotDetailPage({ id: idProp }: { id?: string } = {}) {
             <button
               disabled={!titelText.trim() || addTitelMutation.isPending}
               onClick={() => addTitelMutation.mutate(1)}
-              className="btn-touch rounded-md btn-ap-primary px-3 py-1.5 text-sekundaer font-medium disabled:opacity-50"
+              className="btn-ap-primary px-3 py-1.5 text-sekundaer font-semibold max-md:min-h-[44px] disabled:opacity-50"
             >
               Hinzufügen
             </button>
@@ -390,7 +392,7 @@ export function AngebotDetailPage({ id: idProp }: { id?: string } = {}) {
             <button
               type="button"
               onClick={() => setLvOffen(true)}
-              className="btn-touch w-full rounded-md bg-fill px-3 py-2 text-sekundaer font-medium text-tint"
+              className="btn-ap w-full px-3 py-2 text-sekundaer font-semibold max-md:min-h-[44px]"
             >
               Aus Leistungsverzeichnis übernehmen…
             </button>
@@ -449,7 +451,7 @@ export function AngebotDetailPage({ id: idProp }: { id?: string } = {}) {
             <button
               disabled={!form.beschreibung || addPositionMutation.isPending}
               onClick={() => addPositionMutation.mutate()}
-              className="btn-touch w-full rounded-md btn-ap-primary px-3 py-1.5 text-sekundaer font-medium disabled:opacity-50"
+              className="btn-ap-primary w-full px-3 py-1.5 text-sekundaer font-semibold max-md:min-h-[44px] disabled:opacity-50"
             >
               Hinzufügen
             </button>
@@ -459,12 +461,12 @@ export function AngebotDetailPage({ id: idProp }: { id?: string } = {}) {
         {angebot.positionen.length === 0 ? (
           <p className="text-sekundaer text-label2">Noch keine Positionen.</p>
         ) : (
-          <div className="space-y-1.5">
+          <div className="divide-y-[0.5px] divide-sep">
             {angebot.positionen.map((p, index) => (
               <div
                 key={p.id}
-                className={`flex items-center justify-between gap-2 rounded-md bg-fill p-2 text-sekundaer ${
-                  p.zeilentyp === "titel" ? "mt-2 font-semibold" : p.ordnungszahl?.includes(".") ? "ml-3" : ""
+                className={`flex items-center justify-between gap-2 py-2.5 text-sekundaer ${
+                  p.zeilentyp === "titel" ? "bg-fill2/60 px-2 font-semibold dark:bg-fill" : p.ordnungszahl?.includes(".") ? "pl-4" : ""
                 }`}
               >
                 {istEntwurf ? (
@@ -482,7 +484,7 @@ export function AngebotDetailPage({ id: idProp }: { id?: string } = {}) {
                   </div>
                 )}
                 <div className="shrink-0 font-medium text-label">
-                  {p.zeilentyp === "titel" ? (p.zwischensumme ? `Σ ${p.zwischensumme} EUR` : "") : `${p.gesamt} EUR`}
+                  {p.zeilentyp === "titel" ? (p.zwischensumme ? `Σ ${formatEuro(p.zwischensumme)}` : "") : formatEuro(p.gesamt)}
                 </div>
                 {istEntwurf && angebot.positionen.length > 1 && (
                   <div className="flex shrink-0 flex-col">
@@ -537,14 +539,14 @@ export function AngebotDetailPage({ id: idProp }: { id?: string } = {}) {
           <div className="text-right">
             {Number(angebot.summe_lohn) > 0 && Number(angebot.summe_material) > 0 && (
               <div className="text-meta text-label3">
-                davon Lohn {angebot.summe_lohn} EUR · Material {angebot.summe_material} EUR
+                davon Lohn {formatEuro(angebot.summe_lohn ?? 0)} · Material {formatEuro(angebot.summe_material ?? 0)}
               </div>
             )}
-            <div className="text-label2">Netto: {angebot.gesamt_netto} EUR</div>
-            <div className="font-semibold text-label">Brutto: {angebot.gesamt_brutto} EUR</div>
+            <div className="text-label2">Netto: {formatEuro(angebot.gesamt_netto)}</div>
+            <div className="font-semibold text-label">Brutto: {formatEuro(angebot.gesamt_brutto)}</div>
           </div>
         </div>
-      </div>
+      </Karte>
 
       <AngebotNachweis angebot={angebot} />
 

@@ -147,39 +147,39 @@ function Stammdaten({ partnerId }: { partnerId: string }) {
         value={form.gewerk}
         onChange={(e) => setForm({ ...form, gewerk: e.target.value })}
         placeholder="Gewerk / was die Firma macht"
-        className="w-full border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-2 py-1.5 text-zeile text-label"
+        className="field-ap"
       />
       <input
         value={form.telefon}
         onChange={(e) => setForm({ ...form, telefon: e.target.value })}
         placeholder="Telefon"
-        className="w-full border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-2 py-1.5 text-zeile text-label"
+        className="field-ap"
       />
       <input
         type="email"
         value={form.email}
         onChange={(e) => setForm({ ...form, email: e.target.value })}
         placeholder="E-Mail"
-        className="w-full border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-2 py-1.5 text-zeile text-label"
+        className="field-ap"
       />
       <input
         value={form.strasse}
         onChange={(e) => setForm({ ...form, strasse: e.target.value })}
         placeholder="Straße + Hausnr."
-        className="w-full border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-2 py-1.5 text-zeile text-label"
+        className="field-ap"
       />
       <div className="grid grid-cols-2 gap-2">
         <input
           value={form.plz}
           onChange={(e) => setForm({ ...form, plz: e.target.value })}
           placeholder="PLZ"
-          className="w-full border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-2 py-1.5 text-zeile text-label"
+          className="field-ap"
         />
         <input
           value={form.ort}
           onChange={(e) => setForm({ ...form, ort: e.target.value })}
           placeholder="Ort"
-          className="w-full border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-2 py-1.5 text-zeile text-label"
+          className="field-ap"
         />
       </div>
       <textarea
@@ -187,19 +187,19 @@ function Stammdaten({ partnerId }: { partnerId: string }) {
         onChange={(e) => setForm({ ...form, notiz: e.target.value })}
         placeholder="Notiz"
         rows={2}
-        className="w-full border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-2 py-1.5 text-zeile text-label"
+        className="field-ap"
       />
       <div className="flex gap-2">
         <button
           onClick={() => speichernMutation.mutate()}
           disabled={speichernMutation.isPending}
-          className="btn-touch flex-1 rounded-md btn-ap-primary py-2 text-sekundaer font-medium disabled:opacity-50"
+          className="btn-ap-primary max-md:min-h-[44px] flex-1 px-3 text-sekundaer font-semibold disabled:opacity-50"
         >
           Speichern
         </button>
         <button
           onClick={() => setBearbeiten(false)}
-          className="btn-touch flex-1 rounded-md border border-sep py-2 text-sekundaer font-medium text-label "
+          className="btn-ap max-md:min-h-[44px] flex-1 px-3 text-sekundaer font-semibold"
         >
           Abbrechen
         </button>
@@ -243,7 +243,7 @@ function NeuerNachweis({ partnerId }: { partnerId: string }) {
 
   if (!zeigen) {
     return (
-      <button onClick={() => setZeigen(true)} className="btn-touch btn-ap px-3 py-1.5 text-sekundaer font-semibold">
+      <button onClick={() => setZeigen(true)} className="btn-ap max-md:min-h-[44px] px-3 py-1.5 text-sekundaer font-semibold">
         + Nachweis hinterlegen
       </button>
     );
@@ -267,28 +267,28 @@ function NeuerNachweis({ partnerId }: { partnerId: string }) {
           type="date"
           value={gueltigBis}
           onChange={(e) => setGueltigBis(e.target.value)}
-          className="btn-touch w-full border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-3 py-2 text-zeile text-label"
+          className="field-ap"
         />
       </div>
       <input
         value={notiz}
         onChange={(e) => setNotiz(e.target.value)}
         placeholder="Notiz (optional)"
-        className="btn-touch w-full border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-3 py-2 text-zeile text-label"
+        className="field-ap"
       />
       {error && <p className="text-fliess text-st-fehlt ">{error}</p>}
       <div className="flex gap-2">
         <button
           type="submit"
           disabled={createMutation.isPending}
-          className="btn-touch flex-1 rounded-md btn-ap-primary py-2 text-sekundaer font-medium disabled:opacity-50"
+          className="btn-ap-primary max-md:min-h-[44px] flex-1 px-3 text-sekundaer font-semibold disabled:opacity-50"
         >
           Speichern
         </button>
         <button
           type="button"
           onClick={() => setZeigen(false)}
-          className="btn-touch flex-1 rounded-md border border-sep py-2 text-sekundaer font-medium text-label "
+          className="btn-ap max-md:min-h-[44px] flex-1 px-3 text-sekundaer font-semibold"
         >
           Abbrechen
         </button>
@@ -528,7 +528,7 @@ function PortalZugang({ partnerId, partnerEmail }: { partnerId: string; partnerE
           <button
             onClick={() => erneut.mutate(einladungKopf.id)}
             disabled={arbeitet}
-            className="btn-touch btn-ap px-3 py-1.5 text-sekundaer font-semibold"
+            className="btn-ap max-md:min-h-[44px] px-3 py-1.5 text-sekundaer font-semibold"
           >
             Einladung erneut senden
           </button>
@@ -540,7 +540,7 @@ function PortalZugang({ partnerId, partnerEmail }: { partnerId: string; partnerE
               setKopiert(true);
               setTimeout(() => setKopiert(false), 1500);
             }}
-            className="btn-touch btn-ap px-3 py-1.5 text-sekundaer font-semibold"
+            className="btn-ap max-md:min-h-[44px] px-3 py-1.5 text-sekundaer font-semibold"
           >
             {kopiert ? "Kopiert ✓" : "Link kopieren"}
           </button>
@@ -567,7 +567,7 @@ function PortalZugang({ partnerId, partnerEmail }: { partnerId: string; partnerE
               }
             }}
             disabled={arbeitet}
-            className="btn-touch btn-ap px-3 py-1.5 text-sekundaer font-semibold"
+            className="btn-ap max-md:min-h-[44px] px-3 py-1.5 text-sekundaer font-semibold"
           >
             {status.art === "gesperrt" ? "Zugang entsperren" : "Zugang sperren"}
           </button>
@@ -603,13 +603,13 @@ function PortalZugang({ partnerId, partnerEmail }: { partnerId: string; partnerE
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="btn-touch w-full border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-3 py-2 text-zeile text-label"
+            className="field-ap"
           />
           <div className="flex gap-2">
             <button
               type="submit"
               disabled={einladen.isPending || !email.trim()}
-              className="btn-touch flex-1 rounded-md btn-ap-primary py-2 text-sekundaer font-medium disabled:opacity-50"
+              className="btn-ap-primary max-md:min-h-[44px] flex-1 px-3 text-sekundaer font-semibold disabled:opacity-50"
             >
               Einladung senden
             </button>

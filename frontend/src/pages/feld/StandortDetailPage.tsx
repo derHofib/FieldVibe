@@ -65,7 +65,7 @@ function AdresseBearbeiten({
               setForm({ strasse: adresse.strasse ?? "", plz: adresse.plz ?? "", ort: adresse.ort ?? "" });
               setBearbeiten(true);
             }}
-            className="btn-touch text-sekundaer font-medium text-tint "
+            className="btn-touch text-sekundaer font-medium text-label hover:underline"
           >
             Bearbeiten
           </button>
@@ -80,33 +80,33 @@ function AdresseBearbeiten({
         value={form.strasse}
         onChange={(e) => setForm({ ...form, strasse: e.target.value })}
         placeholder="Straße + Hausnr."
-        className="w-full border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-2 py-1.5 text-zeile text-label"
+        className="field-ap"
       />
       <div className="grid grid-cols-2 gap-2">
         <input
           value={form.plz}
           onChange={(e) => setForm({ ...form, plz: e.target.value })}
           placeholder="PLZ"
-          className="w-full border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-2 py-1.5 text-zeile text-label"
+          className="field-ap"
         />
         <input
           value={form.ort}
           onChange={(e) => setForm({ ...form, ort: e.target.value })}
           placeholder="Ort"
-          className="w-full border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-2 py-1.5 text-zeile text-label"
+          className="field-ap"
         />
       </div>
       <div className="flex gap-2">
         <button
           onClick={() => speichernMutation.mutate()}
           disabled={speichernMutation.isPending}
-          className="btn-touch flex-1 rounded-md btn-ap-primary py-1.5 text-sekundaer font-medium disabled:opacity-50"
+          className="btn-ap-primary max-md:min-h-[44px] flex-1 px-3 text-sekundaer font-semibold disabled:opacity-50"
         >
           Speichern
         </button>
         <button
           onClick={() => setBearbeiten(false)}
-          className="btn-touch flex-1 rounded-md border border-sep py-1.5 text-sekundaer font-medium text-label "
+          className="btn-ap max-md:min-h-[44px] flex-1 px-3 text-sekundaer font-semibold"
         >
           Abbrechen
         </button>
@@ -186,12 +186,12 @@ function AnlagenVerwaltung({
   if (modus === "keine") {
     return (
       <div className="flex gap-3">
-        <button onClick={() => setModus("neu")} className="btn-touch btn-ap px-3 py-1.5 text-sekundaer font-semibold">
+        <button onClick={() => setModus("neu")} className="btn-ap max-md:min-h-[44px] px-3 py-1.5 text-sekundaer font-semibold">
           + Neue Anlage
         </button>
         <button
           onClick={() => setModus("zuordnen")}
-          className="btn-touch btn-ap px-3 py-1.5 text-sekundaer font-semibold"
+          className="btn-ap max-md:min-h-[44px] px-3 py-1.5 text-sekundaer font-semibold"
         >
           Bestehende Anlage zuordnen
         </button>
@@ -207,27 +207,27 @@ function AnlagenVerwaltung({
           value={bezeichnung}
           onChange={(e) => setBezeichnung(e.target.value)}
           placeholder="Bezeichnung"
-          className="btn-touch w-full border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-3 py-2 text-label"
+          className="field-ap"
         />
         <input
           value={anlagentyp}
           onChange={(e) => setAnlagentyp(e.target.value)}
           placeholder="Typ (optional)"
-          className="btn-touch w-full border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-3 py-2 text-label"
+          className="field-ap"
         />
         {error && <p className="text-fliess text-st-fehlt ">{error}</p>}
         <div className="flex gap-2">
           <button
             type="submit"
             disabled={neuMutation.isPending}
-            className="btn-touch flex-1 rounded-md btn-ap-primary py-2 text-sekundaer font-medium disabled:opacity-50"
+            className="btn-ap-primary max-md:min-h-[44px] flex-1 px-3 text-sekundaer font-semibold disabled:opacity-50"
           >
             Anlegen
           </button>
           <button
             type="button"
             onClick={reset}
-            className="btn-touch flex-1 rounded-md border border-sep py-2 text-sekundaer font-medium text-label "
+            className="btn-ap max-md:min-h-[44px] flex-1 px-3 text-sekundaer font-semibold"
           >
             Abbrechen
           </button>
@@ -260,14 +260,14 @@ function AnlagenVerwaltung({
         <button
           disabled={!zuordnenId || zuordnenMutation.isPending}
           onClick={() => zuordnenMutation.mutate()}
-          className="btn-touch flex-1 rounded-md btn-ap-primary py-2 text-sekundaer font-medium disabled:opacity-50"
+          className="btn-ap-primary max-md:min-h-[44px] flex-1 px-3 text-sekundaer font-semibold disabled:opacity-50"
         >
           Zuordnen
         </button>
         <button
           type="button"
           onClick={reset}
-          className="btn-touch flex-1 rounded-md border border-sep py-2 text-sekundaer font-medium text-label "
+          className="btn-ap max-md:min-h-[44px] flex-1 px-3 text-sekundaer font-semibold"
         >
           Abbrechen
         </button>
@@ -343,7 +343,7 @@ export function StandortDetailPage() {
             <button
               onClick={() => toggleAktivMutation.mutate()}
               disabled={toggleAktivMutation.isPending}
-              className="btn-touch shrink-0 rounded-md bg-fill px-3 py-1.5 text-sekundaer font-semibold text-label disabled:opacity-50 "
+              className="btn-ap max-md:min-h-[44px] shrink-0 px-3 py-1.5 text-sekundaer font-semibold disabled:opacity-50"
             >
               {profil.aktiv ? "Deaktivieren" : "Aktivieren"}
             </button>

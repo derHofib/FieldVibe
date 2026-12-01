@@ -23,14 +23,25 @@ import { SkeletonList } from "../../components/Skeleton";
  * deshalb hier: gewaehlte Kunden als entfernbare Chips, darunter dieselbe
  * SearchableSelect zum Hinzufuegen eines weiteren. Leer = gilt fuer alle
  * Kunden. Auch von LeistungsverzeichnisDetailPage.tsx verwendet. */
-export function KundenZuweisung({ kundenIds, onChange }: { kundenIds: string[]; onChange: (ids: string[]) => void }) {
+export function KundenZuweisung({
+  kundenIds,
+  onChange,
+  ohneTitel = false,
+}: {
+  kundenIds: string[];
+  onChange: (ids: string[]) => void;
+  /** Wenn der Titel schon in einer umgebenden Karte steht. */
+  ohneTitel?: boolean;
+}) {
   const { data: kunden } = useQuery({ queryKey: ["kunden-alle"], queryFn: () => kundenApi.list() });
 
   return (
     <div>
-      <label className="mb-1.5 block text-meta font-bold text-label2">
-        Kunden-Zuweisung
-      </label>
+      {!ohneTitel && (
+        <label className="mb-1.5 block text-meta font-bold text-label2">
+          Kunden-Zuweisung
+        </label>
+      )}
       <p className="mb-1.5 text-sekundaer text-label2">Leer = gilt für alle Kunden</p>
       {kundenIds.length > 0 && (
         <div className="mb-1.5 flex flex-wrap gap-1.5">
@@ -265,7 +276,7 @@ function StandardKalkulation({ layout }: { layout: "kompakt" | "dicht" }) {
   if (!einstellungen) return null;
 
   return (
-    <div className="rounded-lg border border-sep bg-card">
+    <div className="card-ap">
       <button
         onClick={() => {
           setGemeinkosten(einstellungen.standard_lohn_gemeinkosten_prozent);
@@ -368,7 +379,10 @@ export function LeistungsverzeichnisPage({ layout = "kompakt" }: { layout?: "kom
   });
 
   const neuKnopf = kannVerwalten && (
-    <button onClick={() => setNeuesLv(true)} className={`${NEU_BUTTON_KLASSE} flex items-center gap-1.5`}>
+    <button
+      onClick={() => setNeuesLv(true)}
+      className={`${layout === "dicht" ? "btn-ap-primary px-3 py-1.5 text-sekundaer font-semibold" : NEU_BUTTON_KLASSE} flex items-center gap-1.5`}
+    >
       <Plus size={14} strokeWidth={2.5} />
       Neues Leistungsverzeichnis
     </button>

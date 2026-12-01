@@ -91,7 +91,7 @@ function AdresseBearbeiten({
               setForm({ strasse: adresse.strasse ?? "", plz: adresse.plz ?? "", ort: adresse.ort ?? "" });
               setBearbeiten(true);
             }}
-            className="btn-touch text-sekundaer font-medium text-tint "
+            className="btn-touch text-sekundaer font-medium text-label hover:underline"
           >
             Bearbeiten
           </button>
@@ -106,33 +106,33 @@ function AdresseBearbeiten({
         value={form.strasse}
         onChange={(e) => setForm({ ...form, strasse: e.target.value })}
         placeholder="Straße + Hausnr."
-        className="w-full border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-2 py-1.5 text-zeile text-label"
+        className="field-ap"
       />
       <div className="grid grid-cols-2 gap-2">
         <input
           value={form.plz}
           onChange={(e) => setForm({ ...form, plz: e.target.value })}
           placeholder="PLZ"
-          className="w-full border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-2 py-1.5 text-zeile text-label"
+          className="field-ap"
         />
         <input
           value={form.ort}
           onChange={(e) => setForm({ ...form, ort: e.target.value })}
           placeholder="Ort"
-          className="w-full border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-2 py-1.5 text-zeile text-label"
+          className="field-ap"
         />
       </div>
       <div className="flex gap-2">
         <button
           onClick={() => speichernMutation.mutate()}
           disabled={speichernMutation.isPending}
-          className="btn-touch flex-1 rounded-md btn-ap-primary py-1.5 text-sekundaer font-medium disabled:opacity-50"
+          className="btn-ap-primary max-md:min-h-[44px] flex-1 px-3 text-sekundaer font-semibold disabled:opacity-50"
         >
           Speichern
         </button>
         <button
           onClick={() => setBearbeiten(false)}
-          className="btn-touch flex-1 rounded-md border border-sep py-1.5 text-sekundaer font-medium text-label "
+          className="btn-ap max-md:min-h-[44px] flex-1 px-3 text-sekundaer font-semibold"
         >
           Abbrechen
         </button>
@@ -198,7 +198,7 @@ function DetailsBearbeiten({ profil, kannVerwalten }: { profil: AnlageProfil; ka
         <div className="mb-1 flex items-center justify-between">
           <h3 className="text-sekundaer font-semibold text-label2">Details</h3>
           {kannVerwalten && (
-            <button onClick={() => setBearbeiten(true)} className="btn-touch text-sekundaer font-medium text-tint ">
+            <button onClick={() => setBearbeiten(true)} className="btn-touch text-sekundaer font-medium text-label hover:underline">
               Bearbeiten
             </button>
           )}
@@ -276,7 +276,7 @@ function DetailsBearbeiten({ profil, kannVerwalten }: { profil: AnlageProfil; ka
                 type={FELD_TYP_INPUT[f.feld_typ]}
                 value={zusatzwerte[f.feld_name] ?? ""}
                 onChange={(e) => setZusatzwerte({ ...zusatzwerte, [f.feld_name]: e.target.value })}
-                className="w-full border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-2 py-1.5 text-zeile text-label"
+                className="field-ap"
               />
             </div>
           ))}
@@ -286,13 +286,13 @@ function DetailsBearbeiten({ profil, kannVerwalten }: { profil: AnlageProfil; ka
         <button
           onClick={() => speichernMutation.mutate()}
           disabled={speichernMutation.isPending}
-          className="btn-touch flex-1 rounded-md btn-ap-primary py-1.5 text-sekundaer font-medium disabled:opacity-50"
+          className="btn-ap-primary max-md:min-h-[44px] flex-1 px-3 text-sekundaer font-semibold disabled:opacity-50"
         >
           Speichern
         </button>
         <button
           onClick={() => setBearbeiten(false)}
-          className="btn-touch flex-1 rounded-md border border-sep py-1.5 text-sekundaer font-medium text-label "
+          className="btn-ap max-md:min-h-[44px] flex-1 px-3 text-sekundaer font-semibold"
         >
           Abbrechen
         </button>
@@ -649,7 +649,7 @@ export function AnlageProfilePage() {
                     <button
                       onClick={() => markiereGeprueftMutation.mutate(z.id)}
                       disabled={markiereGeprueftMutation.isPending}
-                      className="btn-touch btn-ap px-3 py-1 text-sekundaer font-semibold disabled:opacity-50"
+                      className="btn-ap max-md:min-h-[44px] px-3 py-1 text-sekundaer font-semibold disabled:opacity-50"
                     >
                       Prüfung erfolgt (heute)
                     </button>
@@ -734,14 +734,14 @@ export function AnlageProfilePage() {
                   <button
                     onClick={() => inventurDurchgefuehrtMutation.mutate()}
                     disabled={inventurDurchgefuehrtMutation.isPending || !inventurzyklus.aktiv}
-                    className="btn-touch btn-ap flex-1 px-3 py-1.5 text-sekundaer font-semibold disabled:opacity-50"
+                    className="btn-ap max-md:min-h-[44px] flex-1 px-3 py-1.5 text-sekundaer font-semibold disabled:opacity-50"
                   >
                     Inventur durchgeführt (heute)
                   </button>
                   <button
                     onClick={() => inventurAktivMutation.mutate()}
                     disabled={inventurAktivMutation.isPending}
-                    className="btn-touch btn-ap flex-1 px-3 py-1.5 text-sekundaer font-semibold disabled:opacity-50"
+                    className="btn-ap max-md:min-h-[44px] flex-1 px-3 py-1.5 text-sekundaer font-semibold disabled:opacity-50"
                   >
                     {inventurzyklus.aktiv ? "Deaktivieren" : "Reaktivieren"}
                   </button>
