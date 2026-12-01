@@ -3,6 +3,8 @@
 Die Oberflaeche behandelt beide gleich; die Trennung bleibt technisch bestehen (Filter, Pruefzyklen, Altdaten).
 Einzige Quelle fuer "welche Anlagen hat dieser Vorgang", damit Vorgang-Route, Arbeitsschein und Auftrag dieselbe
 Reihenfolge und dieselben Soft-Delete-Regeln verwenden."""
+import re
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -12,14 +14,22 @@ from app.models.vorgang_anlage import VorgangAnlage
 from app.schemas.anlage import AnlageRead, VorgangAnlageRead
 
 
+def natuerlicher_schluessel(anlage: Anlage) -> tuple:
+    """Zahlen-Segmente numerisch vergleichen, damit "Stellplatz 10" nach "Stellplatz 9" kommt."""
+    teile = re.split(r"(\d+)", (anlage.bezeichnung or "").casefold())
+    return (
+        tuple((0, int(t), "") if t.isdigit() else (1, 0, t) for t in teile if t != ""),
+        str(anlage.id),
+    )
+
+
 async def weitere_anlagen(session: AsyncSession, vorgang_id) -> list[Anlage]:
     result = await session.execute(
         select(Anlage)
         .join(VorgangAnlage, VorgangAnlage.anlage_id == Anlage.id)
         .where(VorgangAnlage.vorgang_id == vorgang_id, Anlage.geloescht_am.is_(None))
-        .order_by(Anlage.bezeichnung, Anlage.id)
     )
-    return list(result.scalars().all())
+    return sorted(result.scalars().all(), key=natuerlicher_schluessel)
 
 
 async def anlagen_des_vorgangs(session: AsyncSession, vorgang: Vorgang) -> list[Anlage]:

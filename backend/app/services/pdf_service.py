@@ -1260,6 +1260,8 @@ def _formular_vorschau_banner(pdf: FPDF) -> None:
         0, 7, "VORSCHAU -- Formular noch nicht abgeschlossen", new_x=XPos.LMARGIN, new_y=YPos.NEXT, fill=True
     )
     pdf.set_text_color(0, 0, 0)
+    # Die Fuellfarbe bleibt im FPDF-Zustand haengen und faerbte sonst spaetere Tabellenzeilen ein.
+    pdf.set_fill_color(255, 255, 255)
     pdf.set_font("Helvetica", "", 10)
     pdf.ln(2)
 
@@ -1427,7 +1429,7 @@ def generate_form_submission_pdf(
             pdf.cell(
                 0,
                 6,
-                f"Ausgefuellt am {_fmt_datum(submission.abgeschlossen_am or submission.created_at)}",
+                f"Ausgefüllt am {_fmt_datum(submission.abgeschlossen_am or submission.created_at)}",
                 new_x=XPos.LMARGIN,
                 new_y=YPos.NEXT,
             )
@@ -1502,6 +1504,9 @@ def generate_form_submission_pdf(
     return bytes(pdf.output())
 
 
+_ANLAGEN_MAX_SPALTEN = 7
+
+
 def _render_form_anlagen(pdf: FPDF, anlagen: list[dict], kopf: str | None, stand: str | None) -> None:
     """Abschnitt "Anlagen" am Ende des Arbeitsscheins: eine Tabellenzeile je Anlage, darunter (falls vorhanden)
     eine umbrechende Zeile mit den Typ-Feldern. Eine Tabelle statt fester Zellhoehen, weil Bezeichnungen und
@@ -1517,26 +1522,38 @@ def _render_form_anlagen(pdf: FPDF, anlagen: list[dict], kopf: str | None, stand
         pdf.set_text_color(0, 0, 0)
     pdf.ln(2)
     pdf.set_font("Helvetica", "", 9)
+    pdf.set_fill_color(255, 255, 255)
+    # Typ-Felder werden zu eigenen Spalten, solange die Tabelle nicht zu eng wird; sonst eine Zeile unter der Anlage.
+    typ_labels = list(dict.fromkeys(t["label"] for a in anlagen for t in (a.get("typfelder") or [])))
+    als_spalten = bool(typ_labels) and 4 + len(typ_labels) <= _ANLAGEN_MAX_SPALTEN
+    gewichte = [4.0, 2.5, 4.0, 3.0] + ([2.5] * len(typ_labels) if als_spalten else [])
+    gesamt = 180.0
+    breiten = tuple(gesamt * g / sum(gewichte) for g in gewichte)
+    spalten = len(breiten)
     with pdf.table(
-        col_widths=(50, 35, 55, 40),
+        col_widths=breiten,
         line_height=5,
         text_align="LEFT",
         first_row_as_headings=True,
         headings_style=FontFace(emphasis="BOLD", fill_color=(235, 235, 235)),
     ) as tabelle:
         kopfzeile = tabelle.row()
-        for titel in ("Bezeichnung", "Typ", "Hersteller / Modell", "Seriennr."):
-            kopfzeile.cell(titel)
+        for titel in ("Bezeichnung", "Typ", "Hersteller / Modell", "Seriennr.", *(typ_labels if als_spalten else [])):
+            kopfzeile.cell(_pdf_safe_text(titel))
         for anlage in anlagen:
             zeile = tabelle.row()
-            hersteller_modell = " ".join(t for t in (anlage.get("hersteller"), anlage.get("modell")) if t)
+            hersteller_modell = " · ".join(t for t in (anlage.get("hersteller"), anlage.get("modell")) if t)
             for text in (anlage.get("bezeichnung"), anlage.get("anlagentyp"), hersteller_modell, anlage.get("seriennummer")):
                 zeile.cell(_pdf_safe_text(text or "-"))
             typfelder = anlage.get("typfelder") or []
-            if typfelder:
+            if als_spalten:
+                werte = {t["label"]: t.get("wert") for t in typfelder}
+                for label in typ_labels:
+                    zeile.cell(_pdf_safe_text(werte.get(label) or "-"))
+            elif typfelder:
                 detail = tabelle.row()
                 text = "; ".join(f"{t['label']}: {t.get('wert') or '-'}" for t in typfelder)
-                detail.cell(_pdf_safe_text(text), colspan=4)
+                detail.cell(_pdf_safe_text(text), colspan=spalten)
     if stand:
         pdf.ln(3)
         pdf.set_font("Helvetica", "", 8)

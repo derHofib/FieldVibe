@@ -89,6 +89,23 @@ async def test_zuordnen_ohne_haupt_anlage_macht_erste_zur_haupt_anlage(
 
 
 @pytest.mark.asyncio
+async def test_liste_natuerlich_sortiert_haupt_zuerst(
+    client, make_mandant, make_user, make_kunde, make_vorgang, make_anlage
+):
+    mandant = await make_mandant()
+    token = await _admin_token(client, make_user, mandant)
+    kunde = await make_kunde(mandant=mandant)
+    haupt = await make_anlage(mandant=mandant, kunde=kunde, bezeichnung="Zentrale")
+    ids = []
+    for name in ("Stellplatz 10", "Stellplatz 9", "stellplatz 2", "Stellplatz 1"):
+        ids.append(str((await make_anlage(mandant=mandant, kunde=kunde, bezeichnung=name)).id))
+    vorgang = await make_vorgang(mandant=mandant, kunde=kunde, anlage_id=haupt.id)
+    await client.post(f"/api/vorgaenge/{vorgang.id}/anlagen", headers=auth_headers(token), json={"anlage_ids": ids})
+    liste = (await client.get(f"/api/vorgaenge/{vorgang.id}/anlagen", headers=auth_headers(token))).json()
+    assert [a["bezeichnung"] for a in liste] == ["Zentrale", "Stellplatz 1", "stellplatz 2", "Stellplatz 9", "Stellplatz 10"]
+
+
+@pytest.mark.asyncio
 async def test_haupt_anlage_entfernen_laesst_alphabetisch_erste_weitere_nachruecken(
     client, make_mandant, make_user, make_kunde, make_vorgang, make_anlage
 ):

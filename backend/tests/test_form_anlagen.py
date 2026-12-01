@@ -33,11 +33,11 @@ async def _start(client, token, vorgang, schema) -> dict:
     return resp.json()
 
 
-async def _felddefinitionen(mandant, anlagentyp, namen) -> None:
+async def _felddefinitionen(mandant, anlagentyp, namen, feld_typ="text") -> None:
     async with system_session(grund="test") as session:
         for position, name in enumerate(namen):
             session.add(
-                AnlagenFeldDefinition(mandant_id=mandant.id, anlagentyp=anlagentyp, feld_name=name, feld_typ="text", reihenfolge=position)
+                AnlagenFeldDefinition(mandant_id=mandant.id, anlagentyp=anlagentyp, feld_name=name, feld_typ=feld_typ, reihenfolge=position)
             )
 
 
@@ -346,7 +346,7 @@ async def test_pdf_enthaelt_anlagen_abschnitt_live_und_mit_stand_nach_abschluss(
     assert "Musterkunde" in text
     assert "Wallbox Stellplatz 1" in text
     assert "SN-4711" in text
-    assert "Ladeleistung: 11 kW" in text
+    assert "Ladeleistung" in text and "11 kW" in text
     assert "Nicht im Schein" not in text
     assert "Stand der Anlagendaten" not in text  # offen: live, kein Stand
 
@@ -396,3 +396,55 @@ async def test_pdf_mit_vielen_anlagen_und_langen_typfeldern_bricht_um(client, um
     text, seiten = await _pdf_text(client, token, submission["id"])
     assert seiten > 2
     assert "SN-0024" in text
+
+
+@pytest.mark.asyncio
+async def test_datum_typfeld_wird_als_deutsches_datum_ausgegeben_gespeichert_bleibt_iso(client, umgebung):
+    mandant, token, _, vorgang = umgebung
+    await _felddefinitionen(mandant, "Ladestation", ["Eichfrist"], feld_typ="datum")
+    anlage = await _anlegen(
+        client, token, vorgang, bezeichnung="Wallbox 1", anlagentyp="Ladestation", stammdaten={"Eichfrist": "2027-03-05"}
+    )
+    schema = await _schema(client, token)
+    await _druckansicht(client, token, schema)
+    submission = await _start(client, token, vorgang, schema)
+    antwort = (await client.get(f"/api/form-submissions/{submission['id']}/anlagen", headers=auth_headers(token))).json()
+    assert antwort["anlagen"][0]["typfelder"] == [{"label": "Eichfrist", "wert": "05.03.2027"}]
+    async with system_session(grund="test") as session:
+        assert (await session.get(Anlage, uuid.UUID(anlage["id"]))).stammdaten["Eichfrist"] == "2027-03-05"
+    text, _ = await _pdf_text(client, token, submission["id"])
+    assert "05.03.2027" in text
+    assert "2027-03-05" not in text
+    assert "Ausgef\u00fcllt am" in text
+
+
+@pytest.mark.asyncio
+async def test_pdf_typfelder_als_spalten_bis_sieben_spalten_sonst_zeile(client, umgebung):
+    mandant, token, _, vorgang = umgebung
+    await _felddefinitionen(mandant, "Ladestation", ["Leistung", "Zaehler", "Kabel"])
+    await _felddefinitionen(mandant, "Pumpe", ["F1", "F2", "F3", "F4"])
+    await _anlegen(client, token, vorgang, bezeichnung="Wallbox 1", anlagentyp="Ladestation", stammdaten={"Leistung": "11 kW", "Zaehler": "Z-9", "Kabel": "5 m"})
+    schema = await _schema(client, token)
+    await _druckansicht(client, token, schema)
+    submission = await _start(client, token, vorgang, schema)
+    text, _ = await _pdf_text(client, token, submission["id"])
+    # Spaltenkoepfe statt "Label: Wert"-Zeile
+    assert "Leistung" in text and "Leistung: 11 kW" not in text
+
+    await _anlegen(client, token, vorgang, bezeichnung="Pumpe 1", anlagentyp="Pumpe", stammdaten={"F1": "a"})
+    submission2 = await _start(client, token, vorgang, schema)
+    text, _ = await _pdf_text(client, token, submission2["id"])
+    # 3 + 4 verschiedene Labels -> 11 Spalten waeren zu eng: Zeilenform
+    assert "Leistung: 11 kW" in text
+
+
+@pytest.mark.asyncio
+async def test_anlagen_im_schein_natuerlich_sortiert(client, umgebung):
+    _, token, _, vorgang = umgebung
+    # Die erste angelegte Anlage wird Haupt-Anlage und steht vorn, der Rest natuerlich sortiert.
+    for name in ("Zentrale", "Stellplatz 10", "Stellplatz 9", "Stellplatz 2"):
+        await _anlegen(client, token, vorgang, bezeichnung=name)
+    schema = await _schema(client, token)
+    submission = await _start(client, token, vorgang, schema)
+    antwort = (await client.get(f"/api/form-submissions/{submission['id']}/anlagen", headers=auth_headers(token))).json()
+    assert [a["bezeichnung"] for a in antwort["anlagen"]] == ["Zentrale", "Stellplatz 2", "Stellplatz 9", "Stellplatz 10"]

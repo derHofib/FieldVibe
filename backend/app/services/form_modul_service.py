@@ -505,11 +505,16 @@ def ausgeschlossene_ids(values: dict[str, Any]) -> set[str]:
     return {str(i) for i in roh} if isinstance(roh, list) else set()
 
 
-def _typfeld_wert(wert: Any) -> str | None:
+def _typfeld_wert(wert: Any, feld_typ: str | None = None) -> str | None:
     if wert is None or wert == "":
         return None
     if isinstance(wert, bool):
         return "Ja" if wert else "Nein"
+    if feld_typ == "datum":
+        try:
+            return date.fromisoformat(str(wert)[:10]).strftime("%d.%m.%Y")
+        except ValueError:
+            return str(wert)
     return str(wert)
 
 
@@ -548,7 +553,7 @@ async def anlagen_eintraege(
                 "standort_bezeichnung": standort.bezeichnung if standort else None,
                 "standort_adresse": _adresse_einzeilig(standort.adresse) if standort else None,
                 "typfelder": [
-                    {"label": d.feld_name, "wert": _typfeld_wert((anlage.stammdaten or {}).get(d.feld_name))}
+                    {"label": d.feld_name, "wert": _typfeld_wert((anlage.stammdaten or {}).get(d.feld_name), d.feld_typ)}
                     for d in definitionen.get(anlage.anlagentyp or "", [])
                 ],
                 "ausgeschlossen": str(anlage.id) in ausgeschlossen,
