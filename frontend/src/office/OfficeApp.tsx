@@ -26,6 +26,7 @@ import { LeistungsverzeichnisPage } from "../pages/feld/LeistungsverzeichnisPage
 import { MeineAufgabeSeite } from "./aufgaben/MeineAufgabeSeite";
 import { MeineAufgabenOffice } from "./aufgaben/MeineAufgabenOffice";
 import { PapierkorbPage } from "../pages/feld/PapierkorbPage";
+import { PlanSymbolePage } from "../pages/feld/PlanSymbolePage";
 import { KiVerbindenPage } from "../pages/KiVerbindenPage";
 import { ProfilePage } from "../pages/feld/ProfilePage";
 import { OfficePruefmittelPage } from "./pruefmittel/OfficePruefmittelPage";
@@ -232,6 +233,17 @@ export function OfficeApp() {
           <Route path="/integrationen" element={<IntegrationenPage />} />
           <Route path="/anlagen-felder" element={<AnlagenFelderPage />} />
 
+          {/* Typ-7-Seiten (Formular in Karten), Typ-2-Tabellen und Dauerauftraege: eigene Breite statt der schmalen Lesespalte */}
+          <Route path="/dauerauftraege" element={<DauerauftraegePage />} />
+          <Route path="/dauerauftraege/neu" element={<DauerauftragNeuPage />} />
+          <Route path="/dauerauftraege/:id" element={<DauerauftragDetailPage />} />
+          <Route path="/accounts" element={<UsersPage />} />
+          <Route path="/einstellungen" element={<SettingsPage />} />
+          <Route path="/einstellungen/seitenleiste" element={<OfficeNavSettingsPage />} />
+          <Route path="/einstellungen/kategorien" element={<OfficeNavKategorienPage />} />
+          <Route path="/papierkorb" element={<PapierkorbPage />} />
+          <Route path="/plan-symbole" element={<PlanSymbolePage />} />
+
           {/* Aus der Feld-App uebernommen, in begrenzter Lesespalte */}
           <Route element={<SchmaleSpalte />}>
           <Route path="/feed" element={<Navigate to="/vorgaenge" replace />} />
@@ -244,23 +256,15 @@ export function OfficeApp() {
           <Route path="/anlagen/:id" element={<AnlageProfilePage />} />
           <Route path="/standorte/:id" element={<StandortDetailPage />} />
           <Route path="/form-submissions/:id" element={<FormSubmissionAusfuellenPage />} />
-          <Route path="/dauerauftraege" element={<DauerauftraegePage />} />
-          <Route path="/dauerauftraege/neu" element={<DauerauftragNeuPage />} />
-          <Route path="/dauerauftraege/:id" element={<DauerauftragDetailPage />} />
           <Route path="/angebote/:id" element={<AngebotDetailPage />} />
           <Route path="/rechnungen/:id" element={<RechnungDetailPage />} />
           <Route path="/bestellungen/:id" element={<BestellungDetailPage />} />
           <Route path="/benachrichtigungen" element={<NotificationsPage />} />
           <Route path="/highlights" element={<HighlightsPage />} />
-          <Route path="/accounts" element={<UsersPage />} />
-          <Route path="/einstellungen" element={<SettingsPage />} />
-          <Route path="/einstellungen/seitenleiste" element={<OfficeNavSettingsPage />} />
           <Route path="/einstellungen/arbeitszeit" element={<OfficeArbeitszeitEinstellungenPage />} />
           <Route path="/abwesenheiten" element={<OfficeAbwesenheitenPage />} />
-          <Route path="/einstellungen/kategorien" element={<OfficeNavKategorienPage />} />
           <Route path="/techniker-zuweisungen" element={<Navigate to="/kunden" replace />} />
           <Route path="/team-zeiten" element={<TeamZeitenPage />} />
-          <Route path="/papierkorb" element={<PapierkorbPage />} />
           </Route>
 
           <Route path="/" element={<Navigate to={startseite} replace />} />

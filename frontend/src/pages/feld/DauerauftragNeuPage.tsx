@@ -6,7 +6,10 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { anlagenApi, dauerauftraegeApi, kundenApi } from "../../api/endpoints";
 import { ApiError } from "../../api/client";
 import type { DauerauftragModus, Leistungstyp, VorgangAbrechnungsart } from "../../types";
+import { Karte } from "../../components/apple/Karte";
 import { Select } from "../../components/apple/Select";
+import { istOfficeHost } from "../../office/hostname";
+import { SeitenKopf } from "../../office/OfficeUi";
 
 const LEISTUNGSTYPEN: { value: Leistungstyp; label: string }[] = [
   { value: "wartung", label: "Wartung" },
@@ -92,21 +95,8 @@ export function DauerauftragNeuPage() {
     createMutation.mutate();
   }
 
-  return (
-    <div className="space-y-4">
-      <button onClick={() => navigate(-1)} className="text-sekundaer text-label2">
-        ← Zurück
-      </button>
-      <h1 className="text-titel-mobil font-bold text-label">Neuer Dauer-Auftrag</h1>
-      <p className="text-sekundaer text-label2">
-        Erzeugt automatisch einen neuen Vorgang, sobald das eingestellte Intervall ab dem Abschluss
-        des jeweils letzten erzeugten Vorgangs erreicht ist.
-      </p>
-
-      <form
-        onSubmit={handleSubmit}
-        className="space-y-3 card-ap p-4"
-      >
+  const kundeAbschnitt = (
+    <>
         <div>
           <label htmlFor={`${uid}-0`} className="mb-1 block text-fliess font-medium text-label">Kunde</label>
           <Select id={`${uid}-0`}
@@ -138,7 +128,7 @@ export function DauerauftragNeuPage() {
             {!anlagenListe || anlagenListe.length === 0 ? (
               <p className="text-sekundaer text-label2">Keine Anlagen für diesen Kunden vorhanden.</p>
             ) : (
-              <div className="max-h-48 space-y-1 overflow-y-auto rounded-md border border-sep p-2 ">
+              <div className="max-h-48 space-y-1 overflow-y-auto rounded-[var(--radius-ap-input)] border border-sepstrong p-2">
                 {anlagenListe.map((a) => (
                   <label
                     key={a.id}
@@ -161,6 +151,10 @@ export function DauerauftragNeuPage() {
           </div>
         )}
 
+    </>
+  );
+  const zyklusAbschnitt = (
+    <>
         <div>
           <label htmlFor={`${uid}-1`} className="mb-1 block text-fliess font-medium text-label">Titel</label>
           <input id={`${uid}-1`}
@@ -168,7 +162,7 @@ export function DauerauftragNeuPage() {
             value={titel}
             onChange={(e) => setTitel(e.target.value)}
             placeholder="z.B. Monatliche Wartung Lüftungsanlage"
-            className="btn-touch w-full border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-3 py-2 text-label"
+            className="field-ap"
           />
         </div>
 
@@ -178,7 +172,7 @@ export function DauerauftragNeuPage() {
             value={beschreibung}
             onChange={(e) => setBeschreibung(e.target.value)}
             rows={3}
-            className="w-full resize-none border rounded-[var(--radius-ap-input)] border-sep bg-transparent p-2 text-label"
+            className="field-ap resize-none"
           />
         </div>
 
@@ -222,7 +216,7 @@ export function DauerauftragNeuPage() {
               required
               value={intervallTage}
               onChange={(e) => setIntervallTage(e.target.value)}
-              className="btn-touch w-full border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-3 py-2 text-label"
+              className="field-ap"
             />
           </div>
           <div>
@@ -234,7 +228,7 @@ export function DauerauftragNeuPage() {
               required
               value={naechsteFaelligkeit}
               onChange={(e) => setNaechsteFaelligkeit(e.target.value)}
-              className="btn-touch w-full border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-3 py-2 text-label"
+              className="field-ap"
             />
           </div>
         </div>
@@ -259,6 +253,10 @@ export function DauerauftragNeuPage() {
           </p>
         </div>
 
+    </>
+  );
+  const toleranzAbschnitt = (
+    <>
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label htmlFor={`${uid}-8`} className="mb-1 block text-fliess font-medium text-label">
@@ -270,7 +268,7 @@ export function DauerauftragNeuPage() {
               value={toleranzFrueh}
               onChange={(e) => setToleranzFrueh(e.target.value)}
               placeholder="kein Limit"
-              className="btn-touch w-full border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-3 py-2 text-label"
+              className="field-ap"
             />
           </div>
           <div>
@@ -283,7 +281,7 @@ export function DauerauftragNeuPage() {
               value={toleranzSpaet}
               onChange={(e) => setToleranzSpaet(e.target.value)}
               placeholder="kein Limit"
-              className="btn-touch w-full border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-3 py-2 text-label"
+              className="field-ap"
             />
           </div>
         </div>
@@ -292,7 +290,61 @@ export function DauerauftragNeuPage() {
           Vorgangs-Chat – der Abschluss selbst wird nie blockiert.
         </p>
 
-        {error && <p className="text-fliess text-st-fehlt ">{error}</p>}
+    </>
+  );
+  const fehlerAnzeige = error && <p className="text-fliess text-st-fehlt">{error}</p>;
+
+  if (istOfficeHost()) {
+    return (
+      <form onSubmit={handleSubmit}>
+        <SeitenKopf
+          titel="Neuer Dauer-Auftrag"
+          untertitel="Erzeugt automatisch einen neuen Vorgang, sobald das eingestellte Intervall ab dem Abschluss des jeweils letzten erzeugten Vorgangs erreicht ist."
+        >
+          <button type="button" onClick={() => navigate(-1)} className="btn-ap px-3 text-sekundaer">
+            Abbrechen
+          </button>
+        </SeitenKopf>
+        <div className="max-w-[860px] space-y-4 pb-5">
+          <Karte titel="Kunde und Anlagen">
+            <div className="space-y-3.5">{kundeAbschnitt}</div>
+          </Karte>
+          <Karte titel="Auftrag und Rhythmus">
+            <div className="space-y-3.5">{zyklusAbschnitt}</div>
+          </Karte>
+          <Karte titel="Toleranz">
+            <div className="space-y-3.5">{toleranzAbschnitt}</div>
+          </Karte>
+        </div>
+        <div className="sticky bottom-0 -mx-5 -mb-5 flex items-center justify-end gap-3 border-t border-sep bg-panel px-5 py-3">
+          {fehlerAnzeige}
+          <button type="submit" disabled={createMutation.isPending} className="btn-ap-primary px-3 text-sekundaer disabled:opacity-50">
+            Dauer-Auftrag anlegen
+          </button>
+        </div>
+      </form>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <button onClick={() => navigate(-1)} className="text-sekundaer text-label2">
+        ← Zurück
+      </button>
+      <h1 className="text-titel-mobil font-bold text-label">Neuer Dauer-Auftrag</h1>
+      <p className="text-sekundaer text-label2">
+        Erzeugt automatisch einen neuen Vorgang, sobald das eingestellte Intervall ab dem Abschluss
+        des jeweils letzten erzeugten Vorgangs erreicht ist.
+      </p>
+
+      <form
+        onSubmit={handleSubmit}
+        className="space-y-3 card-ap p-4"
+      >
+        {kundeAbschnitt}
+        {zyklusAbschnitt}
+        {toleranzAbschnitt}
+        {fehlerAnzeige}
 
         <button
           type="submit"
