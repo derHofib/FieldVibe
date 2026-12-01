@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Briefcase, Link2, Phone, ShieldAlert, Trash2, Users } from "lucide-react";
 import { EckdatenKachel } from "../../components/apple/EckdatenKachel";
+import { Karte } from "../../components/apple/Karte";
 import { Monogramm } from "../../components/apple/Monogramm";
-import { type FormEvent, useId, useState } from "react";
+import { type FormEvent, type ReactNode, useId, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import { partnerApi, vorgaengeApi } from "../../api/endpoints";
@@ -90,52 +91,52 @@ function Stammdaten({ partnerId }: { partnerId: string }) {
     const adressZeile = [partner.adresse?.strasse, [partner.adresse?.plz, partner.adresse?.ort].filter(Boolean).join(" ")]
       .filter(Boolean)
       .join(", ");
+    const zeilen: [string, ReactNode][] = [
+      ["Gewerk", partner.gewerk || <span className="text-label2">nicht hinterlegt</span>],
+      ["Telefon", partner.telefon || <span className="text-label2">nicht hinterlegt</span>],
+      ["E-Mail", partner.email || <span className="text-label2">nicht hinterlegt</span>],
+      ["Adresse", adressZeile || <span className="text-label2">Keine Adresse hinterlegt.</span>],
+    ];
     return (
-      <div className="card-ap p-4">
-        <div className="mb-2 flex items-center justify-between">
-          <h2 className="text-fliess font-semibold text-label2">Stammdaten</h2>
-          <button
-            onClick={() => {
-              setForm({
-                gewerk: partner.gewerk ?? "",
-                telefon: partner.telefon ?? "",
-                email: partner.email ?? "",
-                ...leereAdresse(partner.adresse),
-                notiz: partner.notiz ?? "",
-              });
-              setBearbeiten(true);
-            }}
-            className="btn-touch text-sekundaer font-medium text-tint "
-          >
-            Bearbeiten
-          </button>
-        </div>
-        <dl className="space-y-1 text-fliess">
-          <div className="flex justify-between gap-2">
-            <dt className="text-label2">Gewerk</dt>
-            <dd className="text-right text-label">
-              {partner.gewerk || <span className="text-label2">nicht hinterlegt</span>}
-            </dd>
-          </div>
-          <div className="flex justify-between gap-2">
-            <dt className="text-label2">Telefon</dt>
-            <dd className="text-right text-label">{partner.telefon || "—"}</dd>
-          </div>
-          <div className="flex justify-between gap-2">
-            <dt className="text-label2">E-Mail</dt>
-            <dd className="text-right text-label">{partner.email || "—"}</dd>
-          </div>
+      <Karte
+        titel="Stammdaten"
+        aktion={
+          <>
+            <button
+              onClick={() => aktivMutation.mutate()}
+              disabled={aktivMutation.isPending}
+              className="btn-ap-ghost text-sekundaer font-semibold"
+            >
+              {partner.aktiv ? "Deaktivieren" : "Aktivieren"}
+            </button>
+            <button
+              onClick={() => {
+                setForm({
+                  gewerk: partner.gewerk ?? "",
+                  telefon: partner.telefon ?? "",
+                  email: partner.email ?? "",
+                  ...leereAdresse(partner.adresse),
+                  notiz: partner.notiz ?? "",
+                });
+                setBearbeiten(true);
+              }}
+              className="btn-touch text-sekundaer font-medium text-label hover:underline"
+            >
+              Bearbeiten
+            </button>
+          </>
+        }
+      >
+        <dl className="divide-y-[0.5px] divide-sep text-fliess">
+          {zeilen.map(([label, wert]) => (
+            <div key={label} className="grid grid-cols-[110px_minmax(0,1fr)] gap-3 py-2 first:pt-0 last:pb-0">
+              <dt className="text-label3">{label}</dt>
+              <dd className="text-label">{wert}</dd>
+            </div>
+          ))}
         </dl>
-        {adressZeile && <p className="mt-2 text-fliess text-label">{adressZeile}</p>}
-        {partner.notiz && <p className="mt-2 text-sekundaer text-label2">{partner.notiz}</p>}
-        <button
-          onClick={() => aktivMutation.mutate()}
-          disabled={aktivMutation.isPending}
-          className="btn-touch mt-3 btn-ap px-3 py-1.5 text-sekundaer font-semibold"
-        >
-          {partner.aktiv ? "Deaktivieren" : "Aktivieren"}
-        </button>
-      </div>
+        {partner.notiz && <p className="mt-3 border-t-[0.5px] border-sep pt-3 text-sekundaer text-label2">{partner.notiz}</p>}
+      </Karte>
     );
   }
 
@@ -242,7 +243,7 @@ function NeuerNachweis({ partnerId }: { partnerId: string }) {
 
   if (!zeigen) {
     return (
-      <button onClick={() => setZeigen(true)} className="btn-touch text-sekundaer text-tint underline ">
+      <button onClick={() => setZeigen(true)} className="btn-touch btn-ap px-3 py-1.5 text-sekundaer font-semibold">
         + Nachweis hinterlegen
       </button>
     );
@@ -324,15 +325,16 @@ function NachweiseVerwaltung({ partnerId, kannVerwalten }: { partnerId: string; 
   const abgelaufeneAnzahl = (nachweise ?? []).filter((n) => n.abgelaufen).length;
 
   return (
-    <div className="card-ap p-4">
-      <div className="mb-2 flex items-center gap-2">
-        <h2 className="text-fliess font-semibold text-label2">Nachweise</h2>
-        {abgelaufeneAnzahl > 0 && (
+    <Karte
+      titel="Nachweise"
+      aktion={
+        abgelaufeneAnzahl > 0 && (
           <span className="flex items-center gap-1 rounded-full bg-st-fehlt-bg px-2 py-0.5 text-meta font-semibold text-st-fehlt ">
             <ShieldAlert size={12} strokeWidth={2} /> {abgelaufeneAnzahl} abgelaufen
           </span>
-        )}
-      </div>
+        )
+      }
+    >
       {(nachweise ?? []).length === 0 ? (
         <p className="text-sekundaer text-label2">Keine Nachweise hinterlegt.</p>
       ) : (
@@ -340,7 +342,7 @@ function NachweiseVerwaltung({ partnerId, kannVerwalten }: { partnerId: string; 
           {nachweise!.map((n) => (
             <div
               key={n.id}
-              className="flex items-center justify-between gap-2 rounded-md bg-fill px-3 py-2 text-fliess"
+              className="flex items-center justify-between gap-2 rounded-[var(--radius-ap-md)] border border-sep px-3 py-2 text-fliess"
             >
               <div className="min-w-0">
                 <div className="font-medium text-label">{NACHWEIS_TYP_LABEL[n.typ]}</div>
@@ -357,13 +359,13 @@ function NachweiseVerwaltung({ partnerId, kannVerwalten }: { partnerId: string; 
                 {n.dokument_s3_key && (
                   <button
                     onClick={() => herunterladen(n.id)}
-                    className="btn-touch text-sekundaer text-tint"
+                    className="btn-ap-ghost text-sekundaer font-semibold"
                   >
                     Herunterladen
                   </button>
                 )}
                 {kannVerwalten && (
-                  <label className="btn-touch cursor-pointer text-meta text-label2 hover:text-label dark:hover:text-label3">
+                  <label className="btn-ap-ghost cursor-pointer text-sekundaer font-semibold">
                     {n.dokument_s3_key ? "Ersetzen" : "Hochladen"}
                     <input
                       type="file"
@@ -398,7 +400,7 @@ function NachweiseVerwaltung({ partnerId, kannVerwalten }: { partnerId: string; 
         </div>
       )}
       {kannVerwalten && <NeuerNachweis partnerId={partnerId} />}
-    </div>
+    </Karte>
   );
 }
 
@@ -483,8 +485,7 @@ function PortalZugang({ partnerId, partnerEmail }: { partnerId: string; partnerE
   const einladungKopf = status.art === "offen" || status.art === "abgelaufen" ? status.einladung : null;
 
   return (
-    <div className="card-ap p-4">
-      <h2 className="mb-2 text-fliess font-semibold text-label2">Portal-Zugang</h2>
+    <Karte titel="Portal-Zugang">
 
       {status.art === "keiner" && <p className="text-fliess text-label">Kein Zugang eingerichtet.</p>}
       {(status.art === "aktiv" || status.art === "gesperrt") && (
@@ -630,7 +631,7 @@ function PortalZugang({ partnerId, partnerEmail }: { partnerId: string; partnerE
           <span className="font-medium break-all text-label">{portalLink}</span>
         </span>
       </p>
-    </div>
+    </Karte>
   );
 }
 
@@ -644,14 +645,13 @@ function ZugewieseneVorgaenge({ partnerId }: { partnerId: string }) {
   if (!vorgaenge || vorgaenge.length === 0) return null;
 
   return (
-    <div className="card-ap p-4">
-      <h2 className="mb-2 text-fliess font-semibold text-label2">Zugewiesene Vorgänge</h2>
+    <Karte titel="Zugewiesene Vorgänge">
       <div className="space-y-2">
         {vorgaenge.map((v) => (
           <button
             key={v.id}
             onClick={() => navigate(`/vorgaenge/${v.id}`)}
-            className="card-interactive btn-touch flex w-full items-center justify-between rounded-lg bg-fill p-3 text-left"
+            className="card-interactive btn-touch card-ap flex w-full items-center justify-between p-3 text-left"
           >
             <div>
               <div className="text-meta text-label2">{v.vorgangsnummer}</div>
@@ -667,7 +667,7 @@ function ZugewieseneVorgaenge({ partnerId }: { partnerId: string }) {
           </button>
         ))}
       </div>
-    </div>
+    </Karte>
   );
 }
 

@@ -4,6 +4,7 @@ import { VerknuepfungsLink } from "../../components/apple/VerknuepfungsLink";
 import { heuteIso } from "../../utils/format";
 import { useZuletztGeoeffnetMerken } from "../../components/suche/zuletztGeoeffnet";
 import { VorgangStatusPille } from "../../components/VorgangStatusPille";
+import { Karte } from "../../components/apple/Karte";
 import { Inbox, Repeat, Timer, Trash2 } from "lucide-react";
 import { AktionsMenue } from "../../components/AktionsMenue";
 import { useId, useState } from "react";
@@ -18,7 +19,7 @@ import {
 } from "../../api/endpoints";
 import { ApiError } from "../../api/client";
 import { AnlegenPanel } from "../../components/AnlegenPanel";
-import { Feld, FELD_KLASSE, NEU_BUTTON_KLASSE } from "../../components/FormularFeld";
+import { Feld, FELD_KLASSE } from "../../components/FormularFeld";
 import { EmptyState } from "../../components/EmptyState";
 import { useAuth } from "../../context/AuthContext";
 import { formatStundenAlsHHMM } from "../../utils/duration";
@@ -307,8 +308,7 @@ function MaterialInLager({ lagerId }: { lagerId: string }) {
   });
 
   return (
-    <div>
-      <h2 className="mb-2 text-fliess font-semibold text-label2">Material an diesem Lagerort</h2>
+    <Karte titel="Material an diesem Lagerort">
       {!material || material.length === 0 ? (
         <p className="text-sekundaer text-label2">Kein Material an diesem Lagerort.</p>
       ) : (
@@ -334,7 +334,7 @@ function MaterialInLager({ lagerId }: { lagerId: string }) {
           })}
         </div>
       )}
-    </div>
+    </Karte>
   );
 }
 
@@ -512,8 +512,7 @@ export function AnlageProfilePage() {
         <EckdatenKachel icon={Repeat} label="Anlagentyp" wert={profil.anlagentyp ?? "–"} zweiteZeile={profil.anlagentyp ? "Betriebsmittel" : "nicht angegeben"} />
       </div>
 
-      <div className="card-ap p-4">
-        <h2 className="mb-2 text-fliess font-semibold text-label2">Auswertung</h2>
+      <Karte titel="Auswertung">
         <div className="flex flex-wrap gap-2">
           {Object.entries(profil.vorgaenge_nach_status).map(([status, anzahl]) => (
             <VorgangStatusPille key={status} status={status} anzahl={anzahl} />
@@ -525,12 +524,11 @@ export function AnlageProfilePage() {
             {formatStundenAlsHHMM(Number(profil.zeiterfassung_stunden_gesamt))} Std.
           </span>
         </p>
-      </div>
+      </Karte>
 
       {profil.objekttyp !== "kundenanlage" && materialAktiv && <MaterialInLager lagerId={id!} />}
 
-      <div>
-        <h2 className="mb-2 text-fliess font-semibold text-label2">Vorgänge</h2>
+      <Karte titel="Vorgänge">
         {profil.vorgaenge.length === 0 ? (
           <EmptyState icon={Inbox} text="Keine Vorgänge." className="py-4" />
         ) : (
@@ -560,18 +558,19 @@ export function AnlageProfilePage() {
             ))}
           </div>
         )}
-      </div>
+      </Karte>
 
       {pruefzyklenAktiv && (
-      <div>
-        <div className="mb-2 flex items-center justify-between">
-          <h2 className="text-fliess font-semibold text-label2">Prüfzyklen</h2>
-          {kannVerwalten && (
-            <button onClick={() => setShowForm(true)} className={NEU_BUTTON_KLASSE}>
+      <Karte
+        titel="Prüfzyklen"
+        aktion={
+          kannVerwalten && (
+            <button onClick={() => setShowForm(true)} className="btn-ap px-3 py-1.5 text-sekundaer font-semibold">
               + Neuer Prüfzyklus
             </button>
-          )}
-        </div>
+          )
+        }
+      >
 
         <AnlegenPanel offen={showForm} titel="Neuer Prüfzyklus" onClose={() => setShowForm(false)}>
           <form
@@ -650,7 +649,7 @@ export function AnlageProfilePage() {
                     <button
                       onClick={() => markiereGeprueftMutation.mutate(z.id)}
                       disabled={markiereGeprueftMutation.isPending}
-                      className="btn-touch rounded-md bg-fill px-3 py-1 text-sekundaer font-medium text-label disabled:opacity-50 "
+                      className="btn-touch btn-ap px-3 py-1 text-sekundaer font-semibold disabled:opacity-50"
                     >
                       Prüfung erfolgt (heute)
                     </button>
@@ -681,12 +680,11 @@ export function AnlageProfilePage() {
             ))}
           </div>
         )}
-      </div>
+      </Karte>
       )}
 
       {profil.objekttyp !== "kundenanlage" && fahrzeugeAktiv && (
-        <div>
-          <h2 className="mb-2 text-fliess font-semibold text-label2">Inventur</h2>
+        <Karte titel="Inventur">
           {!inventurzyklus ? (
             kannVerwalten ? (
               <div className="space-y-2 card-ap p-3">
@@ -736,14 +734,14 @@ export function AnlageProfilePage() {
                   <button
                     onClick={() => inventurDurchgefuehrtMutation.mutate()}
                     disabled={inventurDurchgefuehrtMutation.isPending || !inventurzyklus.aktiv}
-                    className="btn-touch flex-1 rounded-md bg-fill px-3 py-1.5 text-sekundaer font-medium text-label disabled:opacity-50 "
+                    className="btn-touch btn-ap flex-1 px-3 py-1.5 text-sekundaer font-semibold disabled:opacity-50"
                   >
                     Inventur durchgeführt (heute)
                   </button>
                   <button
                     onClick={() => inventurAktivMutation.mutate()}
                     disabled={inventurAktivMutation.isPending}
-                    className="btn-touch flex-1 rounded-md border border-sep px-3 py-1.5 text-sekundaer font-medium text-label disabled:opacity-50 "
+                    className="btn-touch btn-ap flex-1 px-3 py-1.5 text-sekundaer font-semibold disabled:opacity-50"
                   >
                     {inventurzyklus.aktiv ? "Deaktivieren" : "Reaktivieren"}
                   </button>
@@ -772,7 +770,7 @@ export function AnlageProfilePage() {
               )}
             </div>
           )}
-        </div>
+        </Karte>
       )}
     </div>
   );

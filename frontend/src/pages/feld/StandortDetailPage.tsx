@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { EckdatenKachel } from "../../components/apple/EckdatenKachel";
+import { Karte } from "../../components/apple/Karte";
 import { VerknuepfungsLink } from "../../components/apple/VerknuepfungsLink";
 import { VorgangStatusPille } from "../../components/VorgangStatusPille";
 import { Boxes, Inbox, Repeat, Trash2 } from "lucide-react";
@@ -185,12 +186,12 @@ function AnlagenVerwaltung({
   if (modus === "keine") {
     return (
       <div className="flex gap-3">
-        <button onClick={() => setModus("neu")} className="btn-touch text-sekundaer font-medium text-tint ">
+        <button onClick={() => setModus("neu")} className="btn-touch btn-ap px-3 py-1.5 text-sekundaer font-semibold">
           + Neue Anlage
         </button>
         <button
           onClick={() => setModus("zuordnen")}
-          className="btn-touch text-sekundaer font-medium text-tint "
+          className="btn-touch btn-ap px-3 py-1.5 text-sekundaer font-semibold"
         >
           Bestehende Anlage zuordnen
         </button>
@@ -369,8 +370,7 @@ export function StandortDetailPage() {
         <EckdatenKachel icon={Repeat} label="Status" wert={profil.aktiv ? "Aktiv" : "Inaktiv"} zweiteZeile={profil.aktiv ? "wird bedient" : "keine neuen Vorgänge"} />
       </div>
 
-      <div className="card-ap p-4">
-        <h2 className="mb-2 text-fliess font-semibold text-label2">Auswertung</h2>
+      <Karte titel="Auswertung">
         {Object.keys(profil.vorgaenge_nach_status).length === 0 ? (
           <p className="text-sekundaer text-label2">Noch keine Vorgänge an diesem Standort.</p>
         ) : (
@@ -380,12 +380,11 @@ export function StandortDetailPage() {
             ))}
           </div>
         )}
-      </div>
+      </Karte>
 
-      <div>
-        <h2 className="mb-2 text-fliess font-semibold text-label2">Assets an diesem Standort</h2>
+      <Karte titel="Anlagen an diesem Standort">
         {profil.anlagen.length === 0 ? (
-          <EmptyState icon={Boxes} text="Keine Assets an diesem Standort." className="py-4" />
+          <EmptyState icon={Boxes} text="Keine Anlagen an diesem Standort." className="py-4" />
         ) : (
           <div className="mb-2 space-y-2">
             {profil.anlagen.map((a) => (
@@ -415,10 +414,9 @@ export function StandortDetailPage() {
           vorhandeneAnlageIds={new Set(profil.anlagen.map((a) => a.id))}
           kannVerwalten={kannVerwalten}
         />
-      </div>
+      </Karte>
 
-      <div>
-        <h2 className="mb-2 text-fliess font-semibold text-label2">Vorgänge an diesem Standort</h2>
+      <Karte titel="Vorgänge an diesem Standort">
         {profil.vorgaenge.length === 0 ? (
           <EmptyState icon={Inbox} text="Keine Vorgänge." className="py-4" />
         ) : (
@@ -448,7 +446,7 @@ export function StandortDetailPage() {
             ))}
           </div>
         )}
-      </div>
+      </Karte>
     </div>
   );
 }
