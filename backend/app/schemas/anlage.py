@@ -2,7 +2,7 @@ from datetime import date, datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 AnlagenObjekttyp = Literal["kundenanlage", "fahrzeug", "lager", "baustelle"]
 
@@ -73,5 +73,66 @@ class AnlageRead(BaseModel):
     geo_lng: float | None
     aktiv: bool
     erstellt_von_kundenportal_zugang_id: UUID | None
+    erstellt_in_vorgang_id: UUID | None = None
     created_at: datetime
     updated_at: datetime
+
+
+class VorgangAnlageRead(AnlageRead):
+    # ist_haupt == (vorgang.anlage_id == id); erstellt_in_vorgang: direkt in diesem Vorgang angelegt.
+    ist_haupt: bool
+    erstellt_in_vorgang: bool
+
+
+class VorgangAnlageNeu(BaseModel):
+    """Anlage direkt im Vorgang anlegen. Kunde, Adresse und (meist) Standort kommen serverseitig aus dem Vorgang."""
+
+    id: UUID | None = None
+    bezeichnung: str = Field(min_length=1)
+    anlagentyp: str | None = None
+    hersteller: str | None = None
+    modell: str | None = None
+    seriennummer: str | None = None
+    anschaffungsdatum: date | None = None
+    notiz: str | None = None
+    stammdaten: dict = Field(default_factory=dict)
+    qr_code: str | None = None
+    standort_id: UUID | None = None
+    standort_am_vorgang_setzen: bool = False
+
+    @field_validator("bezeichnung")
+    @classmethod
+    def _bezeichnung_nicht_leer(cls, wert: str) -> str:
+        wert = wert.strip()
+        if not wert:
+            raise ValueError("Bezeichnung darf nicht leer sein")
+        return wert
+
+
+class VorgangAnlageAenderung(BaseModel):
+    bezeichnung: str | None = Field(default=None, min_length=1)
+    anlagentyp: str | None = None
+    hersteller: str | None = None
+    modell: str | None = None
+    seriennummer: str | None = None
+    anschaffungsdatum: date | None = None
+    notiz: str | None = None
+    stammdaten: dict | None = None
+    qr_code: str | None = None
+
+    @field_validator("bezeichnung")
+    @classmethod
+    def _bezeichnung_nicht_leer(cls, wert: str | None) -> str | None:
+        if wert is not None and not wert.strip():
+            raise ValueError("Bezeichnung darf nicht leer sein")
+        return wert.strip() if wert is not None else None
+
+
+class AuftragAnlageVorgang(BaseModel):
+    id: UUID
+    vorgangsnummer: str
+    titel: str
+
+
+class AuftragAnlageRead(AnlageRead):
+    vorgaenge: list[AuftragAnlageVorgang]

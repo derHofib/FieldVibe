@@ -5,15 +5,23 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import AuthContext, erstellt_via_aus, get_current_user, get_db, require_recht, require_roles
+from app.models.anlage import Anlage
 from app.models.auftrag import Auftrag
 from app.models.kunde import Kunde
 from app.models.projekt import Projekt
 from app.models.standort import Standort
 from app.models.vorgang import Vorgang
+from app.schemas.anlage import AnlageRead, AuftragAnlageRead, AuftragAnlageVorgang
 from app.schemas.auftrag import AuftragCreate, AuftragRead, AuftragStandortKurz, AuftragUpdate
-from app.services import leistungsort_service, papierkorb_service, vor_ort_kontakt_service, vorgang_verknuepfung_service
+from app.services import (
+    leistungsort_service,
+    papierkorb_service,
+    vor_ort_kontakt_service,
+    vorgang_anlagen_service,
+    vorgang_verknuepfung_service,
+)
 from app.services.vorgang_completion_service import VORGANG_STATUS_GESCHLOSSEN
-from app.services.zuweisung_service import erlaubte_kunde_ids, require_kunde_zugewiesen
+from app.services.zuweisung_service import erlaubte_kunde_ids, require_kunde_zugewiesen, vorgang_scope_filter
 
 # Nutzt bewusst den bestehenden Rechte-Bereich "projekte" (siehe
 # app/models/auftrag.py) -- kein eigener Bereich noetig.
@@ -216,6 +224,34 @@ async def get_auftrag(
     auftrag = await _require_auftrag(session, auth, auftrag_id)
     [gelesen] = await _anreichern(session, [auftrag])
     return gelesen
+
+
+@router.get("/{auftrag_id}/anlagen", response_model=list[AuftragAnlageRead])
+async def list_auftrag_anlagen(
+    auftrag_id: UUID,
+    auth: AuthContext = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db),
+) -> list[AuftragAnlageRead]:
+    """Alle Anlagen der Vorgaenge dieses Auftrags (Haupt und weitere), je Anlage mit den Vorgaengen, in denen
+    sie haengt. Nur Vorgaenge, die der Nutzer sehen darf."""
+    await _require_auftrag(session, auth, auftrag_id)
+    bedingungen = [Vorgang.auftrag_id == auftrag_id, Vorgang.geloescht_am.is_(None)]
+    klausel = await vorgang_scope_filter(session, auth)
+    if klausel is not None:
+        bedingungen.append(klausel)
+    vorgaenge = (await session.execute(select(Vorgang).where(*bedingungen).order_by(Vorgang.vorgangsnummer))).scalars().all()
+    je_anlage: dict[UUID, list[AuftragAnlageVorgang]] = {}
+    anlagen: dict[UUID, Anlage] = {}
+    for vorgang in vorgaenge:
+        for anlage in await vorgang_anlagen_service.anlagen_des_vorgangs(session, vorgang):
+            anlagen[anlage.id] = anlage
+            je_anlage.setdefault(anlage.id, []).append(
+                AuftragAnlageVorgang(id=vorgang.id, vorgangsnummer=vorgang.vorgangsnummer, titel=vorgang.titel)
+            )
+    return [
+        AuftragAnlageRead(**AnlageRead.model_validate(a).model_dump(), vorgaenge=je_anlage[a.id])
+        for a in sorted(anlagen.values(), key=lambda a: (a.bezeichnung, a.id))
+    ]
 
 
 @router.patch(

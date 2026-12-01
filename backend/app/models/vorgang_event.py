@@ -28,6 +28,7 @@ EVENT_TYPEN = (
     "eigenstaendig_gesetzt",
     "eigenstaendig_aufgehoben",
     "telefonat",
+    "anlage_angelegt",
 )
 
 

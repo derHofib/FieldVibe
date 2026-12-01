@@ -1,5 +1,5 @@
 from datetime import date, datetime, timedelta, timezone
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import select
@@ -30,7 +30,7 @@ from app.models.vorgang import Vorgang
 from app.models.vorgang_abhaengigkeit import VorgangAbhaengigkeit
 from app.models.vorgang_anlage import VorgangAnlage
 from app.models.vorgang_event import VorgangEvent
-from app.schemas.anlage import AnlageRead
+from app.schemas.anlage import VorgangAnlageAenderung, VorgangAnlageNeu, VorgangAnlageRead
 from app.schemas.email import EmailLogRead, EmailSenden
 from app.schemas.partner import VorgangPartnerZuweisung, VorgangPartnerZuweisungResponse
 from app.schemas.vorgang import (
@@ -46,12 +46,13 @@ from app.schemas.vorgang_abhaengigkeit import (
     VorgangAbhaengigkeitenListe,
     VorgangAbhaengigkeitRead,
 )
-from app.services import papierkorb_service, vor_ort_kontakt_service
+from app.services import berechtigung_service, papierkorb_service, vor_ort_kontakt_service, vorgang_anlagen_service
 from app.services.audit_service import ki_schreibzugriff_protokollieren, log_action
 from app.services.audit_service import export_protokollieren
 from app.services.csv_service import csv_response
 from app.services.email_service import send_email_and_log
 from app.services.event_bus import event_bus
+from app.services.geocoding_service import geocode_falls_modul_aktiv
 from app.services.form_modul_service import offene_pflichtschemas
 from app.services.numbering_service import next_vorgangsnummer
 from app.services.partner_service import partner_hat_gueltige_freistellungsbescheinigung
@@ -64,6 +65,7 @@ from app.services.vorgang_completion_service import (
 )
 from app.services import vorgang_verknuepfung_service as verknuepfung
 from app.services.zuweisung_service import (
+    erlaubte_kunde_ids,
     hauptbetreuer_uebernehmen,
     require_kunde_zugewiesen,
     require_vorgang_zugriff,
@@ -519,28 +521,22 @@ async def vorgang_eigenstaendig_setzen(
     return await verknuepfung.als_read_einzeln(session, auth, vorgang)
 
 
-@router.get("/{vorgang_id}/anlagen", response_model=list[AnlageRead])
+@router.get("/{vorgang_id}/anlagen", response_model=list[VorgangAnlageRead])
 async def list_vorgang_anlagen(
     vorgang_id: UUID,
     auth: AuthContext = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
-) -> list[Anlage]:
+) -> list[VorgangAnlageRead]:
     vorgang = await session.get(Vorgang, vorgang_id)
     if vorgang is None or vorgang.geloescht_am is not None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Vorgang nicht gefunden")
     await _require_vorgang_zugriff(session, auth, vorgang)
-    result = await session.execute(
-        select(Anlage)
-        .join(VorgangAnlage, VorgangAnlage.anlage_id == Anlage.id)
-        .where(VorgangAnlage.vorgang_id == vorgang_id, Anlage.geloescht_am.is_(None))
-        .order_by(Anlage.bezeichnung)
-    )
-    return list(result.scalars().all())
+    return vorgang_anlagen_service.als_read(await vorgang_anlagen_service.anlagen_des_vorgangs(session, vorgang), vorgang)
 
 
 @router.post(
     "/{vorgang_id}/anlagen",
-    response_model=list[AnlageRead],
+    response_model=list[VorgangAnlageRead],
     status_code=status.HTTP_201_CREATED,
     dependencies=[
         Depends(require_roles("mandant_admin", "custom")),
@@ -552,7 +548,7 @@ async def add_vorgang_anlagen(
     body: VorgangAnlagenHinzufuegen,
     auth: AuthContext = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
-) -> list[Anlage]:
+) -> list[VorgangAnlageRead]:
     vorgang = await session.get(Vorgang, vorgang_id)
     if vorgang is None or vorgang.geloescht_am is not None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Vorgang nicht gefunden")
@@ -563,20 +559,20 @@ async def add_vorgang_anlagen(
     )
     bereits_zugeordnet = set(bestehende.scalars().all()) | {vorgang.anlage_id}
 
-    for anlage_id in set(body.anlage_ids) - bereits_zugeordnet:
+    # Reihenfolge des Requests bleibt erhalten: die erste Anlage wird Haupt-Anlage, wenn es noch keine gibt.
+    for anlage_id in dict.fromkeys(body.anlage_ids):
+        if anlage_id in bereits_zugeordnet:
+            continue
         await _validate_anlage_fuer_kunde(session, anlage_id, vorgang.kunde_id)
-        session.add(
-            VorgangAnlage(mandant_id=auth.mandant_id, vorgang_id=vorgang_id, anlage_id=anlage_id)
-        )
+        bereits_zugeordnet.add(anlage_id)
+        if vorgang.anlage_id is None:
+            vorgang.anlage_id = anlage_id
+        else:
+            session.add(
+                VorgangAnlage(mandant_id=auth.mandant_id, vorgang_id=vorgang_id, anlage_id=anlage_id)
+            )
     await session.flush()
-
-    result = await session.execute(
-        select(Anlage)
-        .join(VorgangAnlage, VorgangAnlage.anlage_id == Anlage.id)
-        .where(VorgangAnlage.vorgang_id == vorgang_id, Anlage.geloescht_am.is_(None))
-        .order_by(Anlage.bezeichnung)
-    )
-    return list(result.scalars().all())
+    return vorgang_anlagen_service.als_read(await vorgang_anlagen_service.anlagen_des_vorgangs(session, vorgang), vorgang)
 
 
 @router.delete(
@@ -598,10 +594,211 @@ async def remove_vorgang_anlage(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Vorgang nicht gefunden")
     await _require_vorgang_zugriff(session, auth, vorgang, "bearbeiten")
     zuordnung = await session.get(VorgangAnlage, {"vorgang_id": vorgang_id, "anlage_id": anlage_id})
-    if zuordnung is None:
+    ist_haupt = vorgang.anlage_id == anlage_id
+    if zuordnung is None and not ist_haupt:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Zuordnung nicht gefunden")
-    await session.delete(zuordnung)
+    if zuordnung is not None:
+        await session.delete(zuordnung)
+    if ist_haupt:
+        # Die alphabetisch erste weitere Anlage rueckt nach, damit der Vorgang nicht ohne Haupt-Anlage dasteht,
+        # obwohl noch Anlagen daran haengen (Filter und Pruefzyklen laufen ueber anlage_id).
+        nachruecker = next(
+            (a for a in await vorgang_anlagen_service.weitere_anlagen(session, vorgang_id) if a.id != anlage_id), None
+        )
+        vorgang.anlage_id = nachruecker.id if nachruecker is not None else None
+        if nachruecker is not None:
+            nachrueck_zuordnung = await session.get(
+                VorgangAnlage, {"vorgang_id": vorgang_id, "anlage_id": nachruecker.id}
+            )
+            if nachrueck_zuordnung is not None:
+                await session.delete(nachrueck_zuordnung)
     await session.flush()
+
+
+async def _require_standort_fuer_vorgang(session: AsyncSession, standort_id: UUID, kunde_id: UUID) -> Standort:
+    standort = await session.get(Standort, standort_id)
+    if standort is None or standort.geloescht_am is not None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Standort nicht gefunden oder gehört nicht zum eigenen Mandanten",
+        )
+    if standort.kunde_id != kunde_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="Standort gehört nicht zum Kunden des Vorgangs"
+        )
+    if not standort.aktiv:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Standort ist inaktiv und steht für neue Anlagen nicht zur Auswahl",
+        )
+    return standort
+
+
+@router.post(
+    "/{vorgang_id}/anlagen/neu",
+    response_model=VorgangAnlageRead,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[
+        Depends(require_roles("mandant_admin", "custom")),
+        Depends(require_recht("vorgaenge", "bearbeiten")),
+    ],
+)
+async def create_vorgang_anlage(
+    vorgang_id: UUID,
+    body: VorgangAnlageNeu,
+    response: Response,
+    auth: AuthContext = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db),
+) -> VorgangAnlageRead:
+    """Legt eine Anlage direkt im Vorgang an. Bewusst nur vorgaenge.bearbeiten statt kunden.erstellen: Kunde und
+    Standort sind durch den Vorgang vorgegeben, der Techniker vor Ort soll dokumentieren koennen."""
+    vorgang = await session.get(Vorgang, vorgang_id)
+    if vorgang is None or vorgang.geloescht_am is not None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Vorgang nicht gefunden")
+    await _require_vorgang_zugriff(session, auth, vorgang, "bearbeiten")
+
+    if body.id is not None:
+        # Vor der Sperre geprueft: der Sync-Retry einer Offline-Anlage soll auch nach dem Abschluss des Vorgangs
+        # dieselbe Anlage zurueckbekommen statt eines Fehlers.
+        vorhanden = await session.get(Anlage, body.id)
+        if vorhanden is not None:
+            if vorhanden.erstellt_in_vorgang_id != vorgang.id:
+                raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Anlagen-ID bereits vergeben")
+            response.status_code = status.HTTP_200_OK
+            return vorgang_anlagen_service.als_read([vorhanden], vorgang)[0]
+
+    if vorgang.status in VORGANG_STATUS_GESCHLOSSEN:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Vorgang ist abgeschlossen")
+
+    kunde = await session.get(Kunde, vorgang.kunde_id)
+    if kunde is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Vorgang nicht gefunden")
+
+    standort: Standort | None = None
+    if vorgang.standort_id is not None:
+        if body.standort_id is not None and body.standort_id != vorgang.standort_id:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Der Vorgang hat bereits einen Standort; die Anlage gehört dorthin",
+            )
+        standort = await session.get(Standort, vorgang.standort_id)
+    elif body.standort_id is not None:
+        standort = await _require_standort_fuer_vorgang(session, body.standort_id, vorgang.kunde_id)
+    if body.standort_am_vorgang_setzen and body.standort_id is None:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="standort_am_vorgang_setzen braucht eine standort_id",
+        )
+
+    adresse = (standort.adresse if standort is not None else None) or vorgang.adresse or kunde.adresse or {}
+    koordinaten = await geocode_falls_modul_aktiv(session, auth.mandant_id, adresse)
+    anlage = Anlage(
+        id=body.id or uuid4(),
+        mandant_id=auth.mandant_id,
+        kunde_id=vorgang.kunde_id,
+        standort_id=standort.id if standort is not None else None,
+        objekttyp="kundenanlage",
+        bezeichnung=body.bezeichnung,
+        adresse=adresse,
+        anlagentyp=body.anlagentyp,
+        qr_code=body.qr_code,
+        hersteller=body.hersteller,
+        modell=body.modell,
+        seriennummer=body.seriennummer,
+        anschaffungsdatum=body.anschaffungsdatum,
+        notiz=body.notiz,
+        stammdaten=body.stammdaten,
+        geo_lat=koordinaten[0] if koordinaten else None,
+        geo_lng=koordinaten[1] if koordinaten else None,
+        erstellt_in_vorgang_id=vorgang.id,
+    )
+    session.add(anlage)
+    try:
+        await session.flush()
+    except IntegrityError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="QR-Code bereits vergeben") from exc
+
+    standort_gesetzt = False
+    if body.standort_am_vorgang_setzen and vorgang.standort_id is None and standort is not None:
+        vorgang.standort_id = standort.id
+        standort_gesetzt = True
+    if vorgang.anlage_id is None:
+        vorgang.anlage_id = anlage.id
+    else:
+        session.add(VorgangAnlage(mandant_id=auth.mandant_id, vorgang_id=vorgang.id, anlage_id=anlage.id))
+
+    payload = {"anlage_id": str(anlage.id), "bezeichnung": anlage.bezeichnung, "anlagentyp": anlage.anlagentyp}
+    if standort_gesetzt:
+        payload["standort_am_vorgang_gesetzt"] = True
+    session.add(
+        VorgangEvent(
+            mandant_id=auth.mandant_id,
+            vorgang_id=vorgang.id,
+            event_type="anlage_angelegt",
+            author_user_id=auth.user_id,
+            body=f"Anlage „{anlage.bezeichnung}“ angelegt",
+            payload=mit_ki_kennzeichnung(auth, payload),
+            ref_entity_type="anlage",
+            ref_entity_id=anlage.id,
+        )
+    )
+    await session.flush()
+    await session.refresh(anlage)
+    await ki_schreibzugriff_protokollieren(
+        session, auth, aktion="ki_anlage_angelegt", entity_type="anlage", entity_id=anlage.id,
+        payload={"vorgang_id": str(vorgang.id), "bezeichnung": anlage.bezeichnung},
+    )
+    await event_bus.publish(
+        auth.mandant_id, "feed_update", {"vorgang_id": str(vorgang.id), "reason": "geaendert"}
+    )
+    return vorgang_anlagen_service.als_read([anlage], vorgang)[0]
+
+
+@router.patch(
+    "/{vorgang_id}/anlagen/{anlage_id}",
+    response_model=VorgangAnlageRead,
+    dependencies=[Depends(require_roles("mandant_admin", "custom"))],
+)
+async def update_vorgang_anlage(
+    vorgang_id: UUID,
+    anlage_id: UUID,
+    body: VorgangAnlageAenderung,
+    auth: AuthContext = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db),
+) -> VorgangAnlageRead:
+    """Mit vorgaenge.bearbeiten nur fuer Anlagen, die in genau diesem (noch offenen) Vorgang angelegt wurden; alles
+    andere bleibt Stammdatenpflege am Kunden (kunden.bearbeiten)."""
+    vorgang = await session.get(Vorgang, vorgang_id)
+    if vorgang is None or vorgang.geloescht_am is not None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Vorgang nicht gefunden")
+    await _require_vorgang_zugriff(session, auth, vorgang, "bearbeiten")
+    anlagen = await vorgang_anlagen_service.anlagen_des_vorgangs(session, vorgang)
+    anlage = next((a for a in anlagen if a.id == anlage_id), None)
+    if anlage is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Anlage nicht gefunden")
+
+    im_vorgang_erlaubt = (
+        anlage.erstellt_in_vorgang_id == vorgang.id
+        and vorgang.status not in VORGANG_STATUS_GESCHLOSSEN
+        and await berechtigung_service.hat_recht(session, auth, "vorgaenge", "bearbeiten")
+    )
+    if not im_vorgang_erlaubt:
+        if not await berechtigung_service.hat_recht(session, auth, "kunden", "bearbeiten"):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Keine Berechtigung für diese Aktion")
+        erlaubt = await erlaubte_kunde_ids(session, auth, "bearbeiten")
+        if erlaubt is not None and anlage.kunde_id not in erlaubt:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Anlage nicht gefunden")
+
+    changes = body.model_dump(exclude_unset=True)
+    for feld, wert in changes.items():
+        setattr(anlage, feld, wert)
+    try:
+        await session.flush()
+    except IntegrityError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="QR-Code bereits vergeben") from exc
+    if changes:
+        await session.refresh(anlage)
+    return vorgang_anlagen_service.als_read([anlage], vorgang)[0]
 
 
 @router.get("/{vorgang_id}/emails", response_model=list[EmailLogRead])

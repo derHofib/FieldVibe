@@ -72,3 +72,8 @@ class Anlage(SoftDeleteMixin, TimestampMixin, Base):
     erstellt_von_kundenportal_zugang_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("kundenportal_zugaenge.id"), nullable=True
     )
+    # Migration 0130: Vorgang, in dem die Anlage direkt angelegt wurde (nicht ueber den Kunden). SET NULL, damit
+    # ein endgueltig geloeschter Vorgang die Anlage nicht mitnimmt.
+    erstellt_in_vorgang_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("vorgaenge.id", ondelete="SET NULL"), nullable=True, index=True
+    )
