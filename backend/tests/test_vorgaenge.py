@@ -531,10 +531,11 @@ async def test_vorgang_kann_mit_weiteren_anlagen_angelegt_werden(
         f"/api/vorgaenge/{vorgang_id}/anlagen", headers=auth_headers(token)
     )
     assert anlagen_resp.status_code == 200
-    namen = {a["bezeichnung"] for a in anlagen_resp.json()}
-    # Die Haupt-Anlage taucht nur ueber anlage_id auf, nicht dubliziert in
-    # der Zusatzliste, obwohl sie auch in weitere_anlage_ids stand.
-    assert namen == {"Unterverteilung 1", "Unterverteilung 2"}
+    liste = anlagen_resp.json()
+    # Haupt-Anlage zuerst, nicht dubliziert, obwohl sie auch in weitere_anlage_ids stand; danach die weiteren
+    # nach Bezeichnung.
+    assert [a["bezeichnung"] for a in liste] == ["Hauptverteilung", "Unterverteilung 1", "Unterverteilung 2"]
+    assert [a["ist_haupt"] for a in liste] == [True, False, False]
 
 
 @pytest.mark.asyncio

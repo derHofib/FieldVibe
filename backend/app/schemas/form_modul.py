@@ -67,12 +67,17 @@ _KEY_PATTERN = r"^[a-z][a-z0-9_]*$"
 class FormSchemaCreate(BaseModel):
     name: str
     beschreibung: str | None = None
+    # Neue Vorlagen geben die Anlagen des Vorgangs standardmaessig mit; Bestand bleibt per server_default aus.
+    anlagen_anhaengen: bool = True
+    anlagen_typfelder: bool = True
 
 
 class FormSchemaUpdate(BaseModel):
     name: str | None = None
     beschreibung: str | None = None
     status: FormSchemaStatus | None = None
+    anlagen_anhaengen: bool | None = None
+    anlagen_typfelder: bool | None = None
 
 
 class FormSchemaLeistungstyp(BaseModel):
@@ -95,6 +100,8 @@ class FormSchemaRead(BaseModel):
     vorgaenger_id: UUID | None
     erstellt_von: UUID | None
     erstellt_via: FormErstelltVia = "app"
+    anlagen_anhaengen: bool = False
+    anlagen_typfelder: bool = True
     erstellt_von_name: str | None = None
     felder_anzahl: int = 0
     leistungstypen: list[FormSchemaLeistungstyp] = []
@@ -115,6 +122,7 @@ class FormGroupCreate(BaseModel):
     min_items: int | None = Field(default=None, ge=0)
     max_items: int | None = Field(default=None, ge=0)
     reihenfolge: int = 0
+    je_anlage: bool = False
 
 
 class FormGroupUpdate(BaseModel):
@@ -123,6 +131,7 @@ class FormGroupUpdate(BaseModel):
     min_items: int | None = Field(default=None, ge=0)
     max_items: int | None = Field(default=None, ge=0)
     reihenfolge: int | None = None
+    je_anlage: bool | None = None
 
 
 class FormGroupRead(BaseModel):
@@ -135,6 +144,7 @@ class FormGroupRead(BaseModel):
     min_items: int | None
     max_items: int | None
     reihenfolge: int
+    je_anlage: bool
 
 
 class FormFieldCreate(BaseModel):
@@ -394,3 +404,27 @@ class FormSchemaVerfuegbar(BaseModel):
     name: str
     beschreibung: str | None
     pflicht_vor_abschluss: bool
+
+
+class SubmissionAnlageTypfeld(BaseModel):
+    label: str
+    wert: str | None = None
+
+
+class SubmissionAnlage(BaseModel):
+    id: UUID
+    bezeichnung: str
+    anlagentyp: str | None = None
+    hersteller: str | None = None
+    modell: str | None = None
+    seriennummer: str | None = None
+    standort_bezeichnung: str | None = None
+    standort_adresse: str | None = None
+    typfelder: list[SubmissionAnlageTypfeld] = []
+    ausgeschlossen: bool = False
+
+
+class SubmissionAnlagenRead(BaseModel):
+    festgeschrieben: bool
+    stand: str | None
+    anlagen: list[SubmissionAnlage]

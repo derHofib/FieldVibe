@@ -4,7 +4,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarDays, CircleDot, ClipboardList, FileText, Search, Shapes, Sparkles, User as UserIcon, Archive, Plus, Tag } from "lucide-react";
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import { ApiError } from "../../api/client";
 import { formModulApi, formSubmissionsApi, usersApi } from "../../api/endpoints";
@@ -449,6 +449,17 @@ function VorlagenTabelle({
                   <span className="inline-flex items-center gap-1.5">
                     <StatusPille status={FORM_SCHEMA_STATUS_TOKEN[s.status]} label={FORM_SCHEMA_STATUS_LABEL[s.status]} />
                     <span className="text-sekundaer text-label2">v{s.version}</span>
+                    {s.status === "published" && s.anlagen_anhaengen === false && (
+                      <Link
+                        to={`/form-schemas/${s.id}?tab=einstellungen`}
+                        onClick={(ev) => ev.stopPropagation()}
+                        onDoubleClick={(ev) => ev.stopPropagation()}
+                        title="Anlagen des Vorgangs werden nicht an den Schein angehängt. In den Einstellungen einschalten."
+                        className="link-fein text-meta text-label2"
+                      >
+                        Anlagen nicht angehängt
+                      </Link>
+                    )}
                   </span>
                 </td>
                 <td className="px-3 py-2.5 text-right tabular-nums text-label">{s.felder_anzahl}</td>

@@ -5,8 +5,8 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict
 
 # Vom Client per POST setzbar; die Ereignisse der Verknuepfung (unten) und das
-# Telefonat-Event schreibt ausschliesslich der Server (Zuordnungswechsel,
-# "Eigenstaendig fuehren", POST /api/telefonate).
+# Telefonat-/Anlage-Event schreibt ausschliesslich der Server (Zuordnungswechsel,
+# "Eigenstaendig fuehren", POST /api/telefonate, POST /api/vorgaenge/{id}/anlagen/neu).
 EventTypeSetzbar = Literal[
     "kommentar",
     "status_change",
@@ -31,6 +31,7 @@ EventType = Literal[
     "eigenstaendig_gesetzt",
     "eigenstaendig_aufgehoben",
     "telefonat",
+    "anlage_angelegt",
 ]
 
 

@@ -11,7 +11,8 @@ import { useMemo } from "react";
 import { applyRules } from "../../utils/formLogicEngine";
 import { grenzwertHinweis } from "../../utils/formular";
 import { FotoPlanBild } from "./FotoPlanBild";
-import type { FormField, FormGroup, FormLogicRule, FormPresentationElement, FotoPlanWert } from "../../types";
+import type { FormField, FormGroup, FormLogicRule, FormPresentationElement, FotoPlanWert, SubmissionAnlagen } from "../../types";
+import { AnlagenTabelle } from "./AnlagenBloecke";
 
 interface SummaryRendererProps {
   fields: FormField[];
@@ -24,6 +25,8 @@ interface SummaryRendererProps {
   elements: FormPresentationElement[];
   values: Record<string, unknown>;
   viewId?: string | null;
+  /** Anlagen des Scheins (nur wenn die Vorlage Anlagen anhängt); null/leer = kein Abschnitt. */
+  anlagen?: SubmissionAnlagen | null;
 }
 
 interface DateiWert {
@@ -97,7 +100,7 @@ function formatWert(feld: FormField, wert: unknown): string {
   return String(wert);
 }
 
-export function SummaryRenderer({ fields, groups, rules, values, viewId = null }: SummaryRendererProps) {
+export function SummaryRenderer({ fields, groups, rules, values, viewId = null, anlagen = null }: SummaryRendererProps) {
   const { states } = useMemo(
     () =>
       applyRules({
@@ -227,6 +230,7 @@ export function SummaryRenderer({ fields, groups, rules, values, viewId = null }
           </div>
         );
       })}
+      {anlagen && <AnlagenTabelle daten={anlagen} />}
     </div>
   );
 }

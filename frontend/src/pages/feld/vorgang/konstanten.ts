@@ -130,6 +130,7 @@ export const NEU_MATERIAL = "__neu__";
 
 export const ANCHOR_ABSCHNITTE: { ziel: string; label: string }[] = [
   { ziel: "abschnitt-uebersicht", label: "Übersicht" },
+  { ziel: "abschnitt-anlagen", label: "Anlagen" },
   { ziel: "abschnitt-zeit", label: "Zeit" },
   { ziel: "abschnitt-termine", label: "Termine" },
   { ziel: "abschnitt-maengel", label: "Mängel" },

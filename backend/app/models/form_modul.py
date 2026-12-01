@@ -91,6 +91,10 @@ class FormSchema(Base, TimestampMixin):
     erstellt_von: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)
     # Migration 0120: nur serverseitig aus dem Token gesetzt ('ki' bei auth.via == "mcp"); NULL = Altbestand = 'app'.
     erstellt_via: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Migration 0130: Anlagen des Vorgangs im Arbeitsschein/PDF mitgeben; Bestand bleibt aus, neue Vorlagen
+    # setzen es ueber das Create-Schema auf true.
+    anlagen_anhaengen: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
+    anlagen_typfelder: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="true")
 
 
 class FormGroup(Base):
@@ -107,6 +111,8 @@ class FormGroup(Base):
     min_items: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
     max_items: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
     reihenfolge: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default="0")
+    # Migration 0130: beim Start der Ausfuellung eine Zeile je Anlage des Vorgangs.
+    je_anlage: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
 
 
 class FormField(Base):

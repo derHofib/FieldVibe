@@ -14,6 +14,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { ApiError } from "../../api/client";
 import { formModulApi, formSubmissionsApi } from "../../api/endpoints";
 import { CaptureRenderer } from "../../components/formModul/CaptureRenderer";
+import { AnlagenAuswahl, useSubmissionAnlagen } from "../../components/formModul/AnlagenBloecke";
 import { SummaryRenderer } from "../../components/formModul/SummaryRenderer";
 import { EmptyState } from "../../components/EmptyState";
 import { openPdfBlob } from "../../utils/pdf";
@@ -67,6 +68,9 @@ export function FormSubmissionAusfuellenPage() {
     enabled: !!submission && !!summaryViewId,
   });
 
+  const anlagenAktiv = schema?.anlagen_anhaengen === true;
+  const { data: anlagen } = useSubmissionAnlagen(id, anlagenAktiv);
+
   useEffect(() => {
     if (submission) setValues(submission.values);
   }, [submission]);
@@ -91,6 +95,7 @@ export function FormSubmissionAusfuellenPage() {
     onSuccess: (result) => {
       setFehler(null);
       queryClient.invalidateQueries({ queryKey: ["form-submission", id] });
+      queryClient.invalidateQueries({ queryKey: ["form-submission-anlagen", id] });
       queryClient.invalidateQueries({ queryKey: ["form-submissions", result.vorgang_id] });
     },
     onError: (err) => setFehler(err instanceof ApiError ? err.message : "Formular konnte nicht abgeschlossen werden"),
@@ -132,7 +137,7 @@ export function FormSubmissionAusfuellenPage() {
   const office = istOfficeHost();
 
   return (
-    <div className="space-y-3 pb-24">
+    <div className={`space-y-3 ${office ? "" : "pb-24"}`}>
       {office ? (
         <>
           <button onClick={() => navigate(-1)} className="text-sekundaer text-label2">
@@ -165,8 +170,11 @@ export function FormSubmissionAusfuellenPage() {
           elements={summaryResolved?.elements ?? []}
           values={submission.values}
           viewId={summaryViewId}
+          anlagen={anlagenAktiv ? anlagen : null}
         />
       ) : (
+        <>
+        {anlagenAktiv && anlagen && <AnlagenAuswahl daten={anlagen} values={values} onChange={setValues} readOnly={readOnly} />}
         <CaptureRenderer
           fields={schema.fields}
           groups={schema.groups}
@@ -178,7 +186,9 @@ export function FormSubmissionAusfuellenPage() {
           viewId={captureViewId ?? null}
           onUpload={(fieldKey, file, filename) => uploadMutation.mutate({ fieldKey, file, filename })}
           hochladenPending={uploadMutation.isPending}
+          anlagen={anlagen?.anlagen}
         />
+        </>
       )}
 
       {fehler ? (
@@ -196,7 +206,14 @@ export function FormSubmissionAusfuellenPage() {
       </button>
 
       {!readOnly && (
-        <div className="fixed inset-x-0 bottom-16 z-10 flex gap-2 px-4">
+        // Office: klebt unten im Inhaltsblatt (neben der Seitenleiste, nicht darüber); Feld-App: fest über der Bottom-Nav.
+        <div
+          className={
+            office
+              ? "sticky bottom-0 z-10 -mx-5 -mb-5 flex gap-2 border-t border-sep bg-panel px-5 py-3"
+              : "fixed inset-x-0 bottom-16 z-10 flex gap-2 px-4"
+          }
+        >
           <button
             onClick={() => saveMutation.mutate()}
             disabled={saveMutation.isPending}

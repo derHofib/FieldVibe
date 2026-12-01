@@ -36,6 +36,7 @@ import { Link } from "react-router-dom";
 
 import { ApiError } from "../../api/client";
 import { formModulApi, planSymboleApi } from "../../api/endpoints";
+import { Switch } from "../apple/Switch";
 import { SeitenPanel } from "../SeitenPanel";
 import type { FormFeldTyp, FormField, FormGroup, FormSchemaDetail, PlanSymbol } from "../../types";
 import { FELD_TYP_KATALOG, FELD_TYP_LABEL } from "../../utils/feldTypKatalog";
@@ -488,6 +489,7 @@ function InspectorGruppe({
   onRegelnOeffnen,
   onLabelSpeichern,
   onMinMaxSpeichern,
+  onJeAnlageSpeichern,
   onLoeschen,
 }: {
   gruppe: FormGroup;
@@ -495,6 +497,7 @@ function InspectorGruppe({
   onRegelnOeffnen: () => void;
   onLabelSpeichern: (label: string) => void;
   onMinMaxSpeichern: (minItems: number | null, maxItems: number | null) => void;
+  onJeAnlageSpeichern: (wert: boolean) => void;
   onLoeschen: () => void;
 }) {
   const uid = useId();
@@ -551,6 +554,17 @@ function InspectorGruppe({
               className={inputClass}
             />
           </div>
+        </div>
+      )}
+      {gruppe.repeatable && (
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-sekundaer font-medium text-label">Eine Zeile je Anlage</p>
+            <p className="text-meta text-label2">
+              Jede Anlage des Vorgangs bekommt eine Zeile. Felder mit Datenquelle anlage.* werden je Zeile aus der Anlage vorbelegt.
+            </p>
+          </div>
+          <Switch checked={gruppe.je_anlage ?? false} onChange={onJeAnlageSpeichern} ariaLabel="Eine Zeile je Anlage" />
         </div>
       )}
       <div>
@@ -1131,6 +1145,9 @@ export function FormBuilderCanvas({ schemaId, schema, regelnAnzahl, onRegelnOeff
                     { groupId: ausgewaehlteGruppe.id, body: { min_items: minItems, max_items: maxItems } },
                     { onSuccess: invalidate },
                   )
+                }
+                onJeAnlageSpeichern={(wert) =>
+                  updateGroupMutation.mutate({ groupId: ausgewaehlteGruppe.id, body: { je_anlage: wert } }, { onSuccess: invalidate })
                 }
                 onLoeschen={() => deleteGroupMutation.mutate(ausgewaehlteGruppe.id)}
               />

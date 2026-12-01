@@ -1,11 +1,9 @@
 import type { UseMutationResult } from "@tanstack/react-query";
-import { Building2, Check, GitBranch, MapPin, Navigation } from "lucide-react";
+import { Check, GitBranch, MapPin, Navigation } from "lucide-react";
 import { Suspense, lazy, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import type { NavigateFunction } from "react-router-dom";
 
-import { Select } from "../../../components/apple/Select";
 import { SymbolKachel } from "../../../components/apple/SymbolKachel";
-import { VerknuepfungsLink } from "../../../components/apple/VerknuepfungsLink";
 import { VorgangStatusPille } from "../../../components/VorgangStatusPille";
 import type { Adresse, Anlage, ProjektAufgabe, Standort, Vorgang } from "../../../types";
 import { ABRECHNUNGSART_LABEL, LEISTUNGSTYP_LABEL, adresseAlsZeile, leereAdresse } from "./konstanten";
@@ -38,15 +36,7 @@ export function UebersichtAbschnitt({
   adresseForm,
   adresseError,
   adresseMutation,
-  weitereAnlagen,
-  showAnlageHinzufuegen,
-  setShowAnlageHinzufuegen,
-  anlageEntfernenMutation,
-  neueAnlageId,
-  setNeueAnlageId,
-  anlagenFuerVorgangKunde,
-  bereitsZugeordneteAnlageIds,
-  anlageHinzufuegenMutation,
+  anlagenKarte,
   onFolgeVorgang,
   folgeAuftraege,
   verknuepfteAufgaben,
@@ -78,15 +68,8 @@ export function UebersichtAbschnitt({
   adresseForm: { strasse: string; plz: string; ort: string };
   adresseError: string | null;
   adresseMutation: UseMutationResult<Vorgang, Error, void, unknown>;
-  weitereAnlagen: Anlage[] | undefined;
-  showAnlageHinzufuegen: boolean;
-  setShowAnlageHinzufuegen: Dispatch<SetStateAction<boolean>>;
-  anlageEntfernenMutation: UseMutationResult<void, unknown, string, unknown>;
-  neueAnlageId: string;
-  setNeueAnlageId: Dispatch<SetStateAction<string>>;
-  anlagenFuerVorgangKunde: Anlage[] | undefined;
-  bereitsZugeordneteAnlageIds: Set<string>;
-  anlageHinzufuegenMutation: UseMutationResult<Anlage[], unknown, string, unknown>;
+  /** Karte "Anlagen" (AnlagenKarte), steht unter den Eckdaten. */
+  anlagenKarte: ReactNode;
   onFolgeVorgang: () => void;
   folgeAuftraege: Vorgang[] | undefined;
   verknuepfteAufgaben: ProjektAufgabe[] | undefined;
@@ -192,41 +175,6 @@ export function UebersichtAbschnitt({
               {einheitZeile}
             </div>
           </div>
-          {[
-            { key: "haupt", anlage: anlage, weitere: false },
-            ...(weitereAnlagen ?? []).map((a) => ({ key: a.id, anlage: a, weitere: true })),
-          ].map((zeile, idx, alle) => {
-            const letzte = idx === alle.length - 1;
-            const plusAnlage =
-              letzte && kannDisponieren && !showAnlageHinzufuegen ? (
-                <button onClick={() => setShowAnlageHinzufuegen(true)} className={`${ABSCHNITT_AKTION} ml-auto`}>
-                  + Anlage
-                </button>
-              ) : null;
-            return (
-              <div key={zeile.key} className="flex items-center gap-3 py-2.5 last:pb-0">
-                <SymbolKachel icon={Building2} />
-                {zeile.anlage ? (
-                  <VerknuepfungsLink to={`/anlagen/${zeile.anlage.id}`} className="min-w-0 truncate text-fliess">
-                    {zeile.anlage.bezeichnung}
-                  </VerknuepfungsLink>
-                ) : (
-                  <span className="text-fliess text-label2">Keine Anlage</span>
-                )}
-                {zeile.weitere && kannDisponieren && (
-                  <button
-                    onClick={() => anlageEntfernenMutation.mutate(zeile.anlage!.id)}
-                    disabled={anlageEntfernenMutation.isPending}
-                    className="relative text-label2 before:absolute before:-inset-2.5 hover:text-st-fehlt"
-                    aria-label={`${zeile.anlage!.bezeichnung} entfernen`}
-                  >
-                    ✕
-                  </button>
-                )}
-                {plusAnlage}
-              </div>
-            );
-          })}
         </div>
       )}
 
@@ -278,36 +226,6 @@ export function UebersichtAbschnitt({
         </div>
       )}
 
-      {showAnlageHinzufuegen && (
-        <div className="mt-2 flex gap-2">
-          <Select className="flex-1" value={neueAnlageId} onChange={(e) => setNeueAnlageId(e.target.value)} groesse="kompakt">
-            <option value="">Anlage wählen…</option>
-            {(anlagenFuerVorgangKunde ?? [])
-              .filter((a) => !bereitsZugeordneteAnlageIds.has(a.id))
-              .map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.bezeichnung}
-                </option>
-              ))}
-          </Select>
-          <button
-            onClick={() => anlageHinzufuegenMutation.mutate(neueAnlageId)}
-            disabled={!neueAnlageId || anlageHinzufuegenMutation.isPending}
-            className="btn-touch btn-ap-primary px-3 py-1.5 text-sekundaer"
-          >
-            OK
-          </button>
-          <button
-            onClick={() => {
-              setShowAnlageHinzufuegen(false);
-              setNeueAnlageId("");
-            }}
-            className="btn-touch btn-ap px-3 py-1.5 text-sekundaer"
-          >
-            Abbrechen
-          </button>
-        </div>
-      )}
     </Abschnitt>
   );
 
@@ -398,6 +316,7 @@ export function UebersichtAbschnitt({
       {...tabPanelProps("abschnitt-uebersicht")}
     >
       {eckdaten}
+      {anlagenKarte}
       <div className="grid items-start gap-4 @3xl:grid-cols-2">
         <div className="min-w-0 space-y-4">
           {beschreibung}

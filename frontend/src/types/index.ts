@@ -440,8 +440,41 @@ export interface Anlage {
   geo_lng: number | null;
   aktiv: boolean;
   erstellt_von_kundenportal_zugang_id: string | null;
+  /** Vorgang, in dem die Anlage angelegt wurde (null bei Anlage am Kunden). */
+  erstellt_in_vorgang_id?: string | null;
   created_at: string;
   updated_at: string;
+}
+
+/** Anlage eines Vorgangs (GET /api/vorgaenge/{id}/anlagen): Haupt-Anlage zuerst. */
+export interface VorgangAnlage extends Anlage {
+  ist_haupt: boolean;
+  erstellt_in_vorgang: boolean;
+}
+
+/** Body für POST /api/vorgaenge/{id}/anlagen/neu; `id` ist die Client-ID (idempotent, auch für die Outbox). */
+export interface VorgangAnlageNeu {
+  id?: string;
+  bezeichnung: string;
+  anlagentyp?: string | null;
+  hersteller?: string | null;
+  modell?: string | null;
+  seriennummer?: string | null;
+  anschaffungsdatum?: string | null;
+  notiz?: string | null;
+  stammdaten?: Record<string, unknown>;
+  qr_code?: string | null;
+  standort_id?: string | null;
+  standort_am_vorgang_setzen?: boolean;
+}
+
+/** Body für PATCH /api/vorgaenge/{id}/anlagen/{anlageId}: wie Neu, ohne id/Standort. */
+export type VorgangAnlageAenderung = Partial<
+  Omit<VorgangAnlageNeu, "id" | "standort_id" | "standort_am_vorgang_setzen">
+>;
+
+export interface AuftragAnlage extends Anlage {
+  vorgaenge: { id: string; vorgangsnummer: string; titel: string }[];
 }
 
 export type AnlagenFeldTyp = "text" | "zahl" | "datum";
@@ -655,7 +688,8 @@ export type VorgangEventType =
   | "eingangsrechnung_status"
   | "formular"
   | "leistung"
-  | "telefonat";
+  | "telefonat"
+  | "anlage_angelegt";
 
 export interface VorgangEvent {
   id: number;
@@ -2352,6 +2386,8 @@ export interface FormGroup {
   min_items: number | null;
   max_items: number | null;
   reihenfolge: number;
+  /** Eine Zeile je Anlage des Vorgangs (Felder mit Datenquelle anlage.* werden je Zeile vorbelegt). */
+  je_anlage?: boolean;
 }
 
 export interface FormField {
@@ -2425,6 +2461,10 @@ export interface FormSchema {
   felder_anzahl: number;
   leistungstypen: { leistungstyp: Leistungstyp; pflicht_vor_abschluss: boolean }[];
   ausgefuellt_anzahl: number;
+  /** Anlagen des Vorgangs als Tabelle an Schein/Zusammenfassung anhängen (Bestand: false). */
+  anlagen_anhaengen?: boolean;
+  /** Typ-Felder der Anlagen als eigene Spalten ausgeben. */
+  anlagen_typfelder?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -2512,6 +2552,26 @@ export interface FormSubmission {
   abgeschlossen_am: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface SubmissionAnlage {
+  id: string;
+  bezeichnung: string;
+  anlagentyp: string | null;
+  hersteller: string | null;
+  modell: string | null;
+  seriennummer: string | null;
+  standort_bezeichnung: string | null;
+  standort_adresse: string | null;
+  typfelder: { label: string; wert: string | null }[];
+  ausgeschlossen: boolean;
+}
+
+/** Anlagen eines Arbeitsscheins: offen live aus dem Vorgang, abgeschlossen aus dem Snapshot (festgeschrieben). */
+export interface SubmissionAnlagen {
+  festgeschrieben: boolean;
+  stand: string | null;
+  anlagen: SubmissionAnlage[];
 }
 
 export interface FormSubmissionUebersicht {

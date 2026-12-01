@@ -19,15 +19,17 @@ export function verlaufEintragPasst(eintrag: VerlaufEintrag, filter: VerlaufFilt
   if (filter === "telefonate") return typ === "telefonat";
   if (filter === "email") return false;
   if (typ === "telefonat") return false;
-  if (filter === "system") return eintrag.event.is_system || typ === "status_change";
+  // Anlage angelegt ist ein Systemereignis, auch wenn eine Person es ausgelöst hat.
+  const systemartig = eintrag.event.is_system || typ === "status_change" || typ === "anlage_angelegt";
+  if (filter === "system") return systemartig;
   // "kommentare": alles Nutzergenerierte -- Kommentar, Foto, Unterschrift, Dokument.
-  return !eintrag.event.is_system && typ !== "status_change";
+  return !systemartig;
 }
 
 export function outboxItemPasst(item: OutboxItem, filter: VerlaufFilter): boolean {
   if (filter === "alle") return true;
   if (filter === "email") return false; // Outbox kennt keine E-Mails.
   if (filter === "telefonate") return item.kind === "telefonat";
-  if (filter === "system") return item.kind === "status";
-  return item.kind !== "status" && item.kind !== "telefonat";
+  if (filter === "system") return item.kind === "status" || item.kind === "anlage_im_vorgang";
+  return item.kind !== "status" && item.kind !== "telefonat" && item.kind !== "anlage_im_vorgang";
 }

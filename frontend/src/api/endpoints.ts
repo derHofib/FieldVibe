@@ -63,6 +63,9 @@ import type {
   AnlagenFeldTyp,
   AnlagenObjekttyp,
   AnlageProfil,
+  VorgangAnlage,
+  VorgangAnlageAenderung,
+  VorgangAnlageNeu,
   Ansprechpartner,
   AuditLogEntry,
   Auftrag,
@@ -109,6 +112,8 @@ import type {
   FormSchemaStatus,
   FormSchemaVerfuegbar,
   FormSubmission,
+  SubmissionAnlagen,
+  AuftragAnlage,
   FormSubmissionUebersicht,
   FormSubmissionUebersichtParams,
   FormView,
@@ -949,14 +954,21 @@ export const vorgaengeApi = {
     adresse?: Adresse | null;
     client_uuid?: string;
   }) => apiFetch<Vorgang>("/api/vorgaenge", { method: "POST", body: JSON.stringify(body) }),
-  anlagen: (vorgangId: string) => apiFetch<Anlage[]>(`/api/vorgaenge/${vorgangId}/anlagen`),
+  anlagen: (vorgangId: string) => apiFetch<VorgangAnlage[]>(`/api/vorgaenge/${vorgangId}/anlagen`),
   anlagenHinzufuegen: (vorgangId: string, anlageIds: string[]) =>
-    apiFetch<Anlage[]>(`/api/vorgaenge/${vorgangId}/anlagen`, {
+    apiFetch<VorgangAnlage[]>(`/api/vorgaenge/${vorgangId}/anlagen`, {
       method: "POST",
       body: JSON.stringify({ anlage_ids: anlageIds }),
     }),
   anlageEntfernen: (vorgangId: string, anlageId: string) =>
     apiFetch<void>(`/api/vorgaenge/${vorgangId}/anlagen/${anlageId}`, { method: "DELETE" }),
+  anlageNeu: (vorgangId: string, body: VorgangAnlageNeu) =>
+    apiFetch<VorgangAnlage>(`/api/vorgaenge/${vorgangId}/anlagen/neu`, { method: "POST", body: JSON.stringify(body) }),
+  anlageAendern: (vorgangId: string, anlageId: string, body: VorgangAnlageAenderung) =>
+    apiFetch<VorgangAnlage>(`/api/vorgaenge/${vorgangId}/anlagen/${anlageId}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
   update: (
     id: string,
     body: Partial<
@@ -1154,7 +1166,7 @@ export const formModulApi = {
   getSchema: (id: string) => apiFetch<FormSchemaDetail>(`/api/form-schemas/${id}`),
   createSchema: (body: { name: string; beschreibung?: string }) =>
     apiFetch<FormSchema>("/api/form-schemas", { method: "POST", body: JSON.stringify(body) }),
-  updateSchema: (id: string, body: Partial<{ name: string; beschreibung: string; status: FormSchemaStatus }>) =>
+  updateSchema: (id: string, body: Partial<{ name: string; beschreibung: string; status: FormSchemaStatus; anlagen_anhaengen: boolean; anlagen_typfelder: boolean }>) =>
     apiFetch<FormSchemaDetail>(`/api/form-schemas/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
 
   // Druckvorschau als PDF; mit submission_id echte Werte, sonst Beispieldaten.
@@ -1305,6 +1317,7 @@ export const formSubmissionsApi = {
       body: JSON.stringify({ schema_id: schemaId }),
     }),
   get: (id: string) => apiFetch<FormSubmission>(`/api/form-submissions/${id}`),
+  anlagen: (id: string) => apiFetch<SubmissionAnlagen>(`/api/form-submissions/${id}/anlagen`),
   updateValues: (id: string, values: Record<string, unknown>) =>
     apiFetch<FormSubmission>(`/api/form-submissions/${id}`, {
       method: "PATCH",
@@ -2358,6 +2371,7 @@ export const auftraegeApi = {
     return apiFetch<Auftrag[]>(`/api/auftraege${qs ? `?${qs}` : ""}`);
   },
   get: (id: string) => apiFetch<Auftrag>(`/api/auftraege/${id}`),
+  anlagen: (id: string) => apiFetch<AuftragAnlage[]>(`/api/auftraege/${id}/anlagen`),
   create: (body: {
     titel: string;
     beschreibung?: string;

@@ -25,6 +25,7 @@ import { formatDatum } from "../../utils/format";
 import { auftragStatusZuToken, istVorgangErledigt, projektLink } from "../../utils/verknuepfung";
 import { VorOrtKontakteAbschnitt } from "../../pages/feld/vorOrt/VorOrtKontakteAbschnitt";
 import { AUFTRAG_STATUS_LABEL } from "./AuftraegeTabelle";
+import { AuftragAnlagenKarte } from "./AuftragAnlagenKarte";
 import { AuftragAuftraggeberAbschnitt, AuftragLeistungsortAbschnitt } from "./AuftragOrtAbschnitte";
 import { RechnungAnAbschnitt } from "./RechnungAnAbschnitt";
 
@@ -306,6 +307,8 @@ export function AuftragDetailPanel({ auftrag, onClose }: { auftrag: Auftrag; onC
             </ul>
           )}
         </Abschnitt>
+
+        <AuftragAnlagenKarte auftragId={auftrag.id} />
 
         <BezugAufgabenAbschnitt auftragId={auftrag.id} />
 

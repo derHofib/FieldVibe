@@ -112,3 +112,33 @@ describe("TelefonatBubble", () => {
     expect(screen.getByText("via Claude")).toBeTruthy();
   });
 });
+
+describe("Anlage angelegt", () => {
+  const anlagenEvent = (payload: Record<string, unknown>) =>
+    event({ event_type: "anlage_angelegt", body: null, payload });
+
+  it("nennt Person und Anzahl bei gebündelten Events", () => {
+    render(
+      <EventBubble
+        event={anlagenEvent({ anzahl: 3, bezeichnungen: ["Wallbox 1", "Wallbox 2", "Wallbox 3"], anlagentypen: ["Ladestation"] })}
+        onHighlight={vi.fn()}
+        autorName="Ali Yildiz"
+      />,
+    );
+    expect(screen.getByText("Ali Yildiz")).toBeTruthy();
+    expect(screen.getByText(/hat 3 Anlagen angelegt/)).toBeTruthy();
+    expect(screen.getByText("Wallbox 1, Wallbox 2, Wallbox 3 (Ladestation)")).toBeTruthy();
+  });
+
+  it("zeigt ein einzelnes Event mit Payload-Bezeichnung", () => {
+    render(
+      <EventBubble
+        event={anlagenEvent({ anlage_id: "a1", bezeichnung: "Wallbox 1", anlagentyp: "Ladestation" })}
+        onHighlight={vi.fn()}
+        autorName="Ali Yildiz"
+      />,
+    );
+    expect(screen.getByText(/hat eine Anlage angelegt/)).toBeTruthy();
+    expect(screen.getByText("Wallbox 1 (Ladestation)")).toBeTruthy();
+  });
+});

@@ -18,13 +18,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileText, Plus, Trash2 } from "lucide-react";
 import { useId, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 
 import { ApiError } from "../../api/client";
 import { formModulApi } from "../../api/endpoints";
 import { EmptyState } from "../../components/EmptyState";
 import { ClaudeMarke } from "../../components/formModul/ClaudeMarke";
 import { FormBuilderCanvas } from "../../components/formModul/FormBuilderCanvas";
+import { EinstellungenTab } from "../../components/formModul/EinstellungenTab";
 import { VisualisierungTab } from "../../components/formModul/VisualisierungTab";
 import { FieldValueInput, RuleConditionBuilder } from "../../components/formModul/RuleConditionBuilder";
 import { FormulaBuilder } from "../../components/formModul/FormulaBuilder";
@@ -315,11 +316,12 @@ function useDeleteRuleMutation(id: string, invalidate: () => void) {
   });
 }
 
-type EditorTab = "felder" | "visualisierung" | "zuordnungen" | "ausgefuellt";
+export type EditorTab = "felder" | "visualisierung" | "zuordnungen" | "einstellungen" | "ausgefuellt";
 const TAB_LABEL: Record<EditorTab, string> = {
   felder: "Felder",
   visualisierung: "Visualisierung",
   zuordnungen: "Zuordnungen",
+  einstellungen: "Einstellungen",
   ausgefuellt: "Ausgefüllt",
 };
 
@@ -330,7 +332,9 @@ export function FormSchemaEditorPage({ layout = "feld" }: { layout?: "feld" | "o
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [fehler, setFehler] = useState<string | null>(null);
-  const [tab, setTab] = useState<EditorTab>("felder");
+  // ?tab=einstellungen: Sprung aus der Vorlagenliste (Hinweis "Anlagen nicht angehängt").
+  const [suchParameter] = useSearchParams();
+  const [tab, setTab] = useState<EditorTab>(() => (suchParameter.get("tab") === "einstellungen" ? "einstellungen" : "felder"));
 
   const { data: schema, isLoading, error: ladeFehler, refetch: neuLaden } = useQuery({
     queryKey: ["form-schema", id],
@@ -391,7 +395,7 @@ export function FormSchemaEditorPage({ layout = "feld" }: { layout?: "feld" | "o
   if (isLoading) return <DetailSkeleton />;
   if (!schema) return <EmptyState icon={FileText} text="Schema nicht gefunden." />;
 
-  const tabs: EditorTab[] = layout === "office" ? ["felder", "visualisierung", "zuordnungen", "ausgefuellt"] : ["felder", "visualisierung", "zuordnungen"];
+  const tabs: EditorTab[] = layout === "office" ? ["felder", "visualisierung", "zuordnungen", "einstellungen", "ausgefuellt"] : ["felder", "visualisierung", "zuordnungen", "einstellungen"];
   const zaehler: Partial<Record<EditorTab, number>> = {
     felder: schema.fields.length,
     zuordnungen: schema.zuordnungen.length,
@@ -484,6 +488,8 @@ export function FormSchemaEditorPage({ layout = "feld" }: { layout?: "feld" | "o
       )}
 
       {tab === "visualisierung" && <VisualisierungTab schemaId={id!} schema={schema} onGeaendert={invalidate} setFehler={setFehler} />}
+
+      {tab === "einstellungen" && <EinstellungenTab schema={schema} onGeaendert={invalidate} setFehler={setFehler} />}
 
       {tab === "ausgefuellt" && layout === "office" && <AusgefuelltTab schemaId={id!} />}
 

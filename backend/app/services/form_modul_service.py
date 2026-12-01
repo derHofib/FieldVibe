@@ -4,7 +4,7 @@ einer Schema-Definition, die Anwendung von form_logic_engine auf eine
 form_submission sowie den Datenquellen-Autofill -- funktional das Pendant
 zu app/services/formular_service.py fuer das alte Modell.
 """
-from datetime import date
+from datetime import date, datetime, timezone
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.zeit import tagesbeginn_utc, tagesende_utc
 
 from app.models.anlage import Anlage
+from app.models.anlagen_feld_definition import AnlagenFeldDefinition
 from app.models.form_modul import (
     FormAuftragstypZuordnung,
     FormField,
@@ -147,6 +148,47 @@ def _adresse_einzeilig(adresse: dict | None) -> str | None:
     return ", ".join(teile) or None
 
 
+def anlage_fuer_datenquelle(vorgang: Vorgang, haupt: Anlage | None, anlagen: list[Anlage]) -> Anlage | None:
+    """Quelle fuer die Einzelfeld-Datenquellen anlage.*: die Haupt-Anlage, sonst die einzige zugeordnete Anlage
+    (Altbestand, bei dem alle Anlagen nur in vorgang_anlagen stehen). Bei mehreren ohne Haupt-Anlage bleibt es
+    leer statt zu raten."""
+    if haupt is not None:
+        return haupt
+    return anlagen[0] if len(anlagen) == 1 else None
+
+
+def je_anlage_zeilen(fields: list[FormField], groups: list[FormGroup], anlagen: list[Anlage]) -> dict[str, list[dict[str, Any]]]:
+    """Zeilen fuer Gruppen mit je_anlage: eine je Anlage, Felder mit Datenquelle anlage.* aus genau dieser Anlage,
+    dazu "_anlage_id" als Bezug (die Zeile bleibt auch nach einer Umbenennung der Anlage zuordenbar)."""
+    ergebnis: dict[str, list[dict[str, Any]]] = {}
+    for gruppe in groups:
+        if not gruppe.je_anlage or not anlagen:
+            continue
+        gruppen_felder = [f for f in fields if f.group_key == gruppe.key and f.datenquelle and f.datenquelle.startswith("anlage.")]
+        zeilen = []
+        for anlage in anlagen:
+            quellen = _anlage_quellen(anlage)
+            zeile: dict[str, Any] = {"_anlage_id": str(anlage.id)}
+            for feld in gruppen_felder:
+                wert = quellen.get(feld.datenquelle)
+                if wert is not None:
+                    zeile[feld.key] = wert
+            zeilen.append(zeile)
+        ergebnis[gruppe.key] = zeilen
+    return ergebnis
+
+
+def _anlage_quellen(anlage: Anlage) -> dict[str, Any]:
+    return {
+        "anlage.bezeichnung": anlage.bezeichnung,
+        "anlage.adresse": _adresse_einzeilig(anlage.adresse),
+        "anlage.hersteller": anlage.hersteller,
+        "anlage.modell": anlage.modell,
+        "anlage.seriennummer": anlage.seriennummer,
+        "anlage.anlagentyp": anlage.anlagentyp,
+    }
+
+
 def auto_fill_values(
     fields: list[FormField],
     vorgang: Vorgang,
@@ -157,8 +199,8 @@ def auto_fill_values(
 ) -> dict[str, Any]:
     """Aequivalent zu formular_service.auto_fill_werte, aber Ergebnis ist
     keyed by FormField.key statt Formularfeld-UUID. Felder in einer
-    Wiederholgruppe werden nie automatisch befuellt (es gibt beim Start noch
-    keine Zeilen)."""
+    Wiederholgruppe werden hier nie befuellt (es gibt beim Start noch keine
+    Zeilen); Gruppen mit je_anlage macht je_anlage_zeilen."""
     quellen: dict[str, Any] = {
         "vorgang.vorgangsnummer": vorgang.vorgangsnummer,
         "vorgang.titel": vorgang.titel,
@@ -184,12 +226,7 @@ def auto_fill_values(
             erster_ansprechpartner.get("name") if erster_ansprechpartner else None
         )
     if anlage is not None:
-        quellen["anlage.bezeichnung"] = anlage.bezeichnung
-        quellen["anlage.adresse"] = _adresse_einzeilig(anlage.adresse)
-        quellen["anlage.hersteller"] = anlage.hersteller
-        quellen["anlage.modell"] = anlage.modell
-        quellen["anlage.seriennummer"] = anlage.seriennummer
-        quellen["anlage.anlagentyp"] = anlage.anlagentyp
+        quellen.update(_anlage_quellen(anlage))
     if standort is not None:
         quellen["standort.bezeichnung"] = standort.bezeichnung
         quellen["standort.adresse"] = _adresse_einzeilig(standort.adresse)
@@ -451,3 +488,98 @@ def platzhalter_werte(fields: list[FormField], groups: list[FormGroup]) -> dict[
         if zeile:
             werte[gruppe.key] = [dict(zeile), dict(zeile)] if gruppe.repeatable else [zeile]
     return werte
+
+
+# --- Anlagen im Arbeitsschein ------------------------------------------------
+# Sonderschluessel in submission.values (beginnen mit "_", werden von Feld-Validierung und Logik-Engine ignoriert):
+#   _anlagen_ausgeschlossen  vom Frontend gesetzt: Anlagen-IDs, die in diesem Schein nicht erscheinen sollen
+#   _anlagen / _anlagen_stand  vom Server beim Abschliessen gesetzt (Snapshot, wird danach nie mehr live gelesen)
+SCHLUESSEL_AUSGESCHLOSSEN = "_anlagen_ausgeschlossen"
+SCHLUESSEL_SNAPSHOT = "_anlagen"
+SCHLUESSEL_STAND = "_anlagen_stand"
+NUR_SERVER_SCHLUESSEL = (SCHLUESSEL_SNAPSHOT, SCHLUESSEL_STAND)
+
+
+def ausgeschlossene_ids(values: dict[str, Any]) -> set[str]:
+    roh = values.get(SCHLUESSEL_AUSGESCHLOSSEN)
+    return {str(i) for i in roh} if isinstance(roh, list) else set()
+
+
+def _typfeld_wert(wert: Any, feld_typ: str | None = None) -> str | None:
+    if wert is None or wert == "":
+        return None
+    if isinstance(wert, bool):
+        return "Ja" if wert else "Nein"
+    if feld_typ == "datum":
+        try:
+            return date.fromisoformat(str(wert)[:10]).strftime("%d.%m.%Y")
+        except ValueError:
+            return str(wert)
+    return str(wert)
+
+
+async def anlagen_eintraege(
+    session: AsyncSession, anlagen: list[Anlage], *, typfelder: bool, ausgeschlossen: set[str]
+) -> list[dict[str, Any]]:
+    """SubmissionAnlage je Anlage (siehe API-Vertrag). Typ-Felder nur mit typfelder, Reihenfolge und Labels aus den
+    Felddefinitionen des Anlagentyps; Standort-Daten werden gesammelt geladen."""
+    standort_ids = {a.standort_id for a in anlagen if a.standort_id is not None}
+    standorte: dict[UUID, Standort] = {}
+    if standort_ids:
+        standorte = {
+            s.id: s for s in (await session.execute(select(Standort).where(Standort.id.in_(standort_ids)))).scalars().all()
+        }
+    definitionen: dict[str, list[AnlagenFeldDefinition]] = {}
+    typen = {a.anlagentyp for a in anlagen if a.anlagentyp}
+    if typfelder and typen:
+        result = await session.execute(
+            select(AnlagenFeldDefinition)
+            .where(AnlagenFeldDefinition.anlagentyp.in_(typen))
+            .order_by(AnlagenFeldDefinition.reihenfolge, AnlagenFeldDefinition.feld_name)
+        )
+        for definition in result.scalars().all():
+            definitionen.setdefault(definition.anlagentyp, []).append(definition)
+    eintraege = []
+    for anlage in anlagen:
+        standort = standorte.get(anlage.standort_id) if anlage.standort_id else None
+        eintraege.append(
+            {
+                "id": str(anlage.id),
+                "bezeichnung": anlage.bezeichnung,
+                "anlagentyp": anlage.anlagentyp,
+                "hersteller": anlage.hersteller,
+                "modell": anlage.modell,
+                "seriennummer": anlage.seriennummer,
+                "standort_bezeichnung": standort.bezeichnung if standort else None,
+                "standort_adresse": _adresse_einzeilig(standort.adresse) if standort else None,
+                "typfelder": [
+                    {"label": d.feld_name, "wert": _typfeld_wert((anlage.stammdaten or {}).get(d.feld_name), d.feld_typ)}
+                    for d in definitionen.get(anlage.anlagentyp or "", [])
+                ],
+                "ausgeschlossen": str(anlage.id) in ausgeschlossen,
+            }
+        )
+    return eintraege
+
+
+async def anlagen_live(session: AsyncSession, vorgang: Vorgang, schema: FormSchema | None, values: dict[str, Any]) -> list[dict[str, Any]]:
+    from app.services import vorgang_anlagen_service
+
+    anlagen = await vorgang_anlagen_service.anlagen_des_vorgangs(session, vorgang)
+    return await anlagen_eintraege(
+        session,
+        anlagen,
+        typfelder=schema.anlagen_typfelder if schema is not None else True,
+        ausgeschlossen=ausgeschlossene_ids(values),
+    )
+
+
+async def anlagen_festschreiben(session: AsyncSession, submission: FormSubmission, vorgang: Vorgang, schema: FormSchema | None) -> None:
+    """Kopiert die Anlagendaten beim Abschliessen in die Ausfuellung: ein unterschriebener Schein aendert sich
+    nicht mehr, wenn die Anlage spaeter bearbeitet wird."""
+    eintraege = await anlagen_live(session, vorgang, schema, submission.values)
+    submission.values = {
+        **submission.values,
+        SCHLUESSEL_SNAPSHOT: eintraege,
+        SCHLUESSEL_STAND: datetime.now(timezone.utc).isoformat(),
+    }

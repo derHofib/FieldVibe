@@ -4,7 +4,7 @@ from decimal import Decimal
 from io import BytesIO
 from uuid import UUID
 
-from fpdf import FPDF
+from fpdf import FPDF, FontFace
 from fpdf.enums import OutputIntentSubType, XPos, YPos
 from fpdf.output import PDFICCProfile
 from fpdf.util import builtin_srgb2014_bytes
@@ -1260,6 +1260,8 @@ def _formular_vorschau_banner(pdf: FPDF) -> None:
         0, 7, "VORSCHAU -- Formular noch nicht abgeschlossen", new_x=XPos.LMARGIN, new_y=YPos.NEXT, fill=True
     )
     pdf.set_text_color(0, 0, 0)
+    # Die Fuellfarbe bleibt im FPDF-Zustand haengen und faerbte sonst spaetere Tabellenzeilen ein.
+    pdf.set_fill_color(255, 255, 255)
     pdf.set_font("Helvetica", "", 10)
     pdf.ln(2)
 
@@ -1382,6 +1384,9 @@ def generate_form_submission_pdf(
     elements: list[FormPresentationElement],
     bilder: dict[str, bytes],
     ist_vorschau: bool = False,
+    anlagen: list[dict] | None = None,
+    anlagen_kopf: str | None = None,
+    anlagen_stand: str | None = None,
 ) -> bytes:
     """PDF fuer eine form_submission ueber eine print-View: Root-Felder frei
     positioniert nach x_mm/y_mm/breite_mm/hoehe_mm der form_view_field_
@@ -1424,7 +1429,7 @@ def generate_form_submission_pdf(
             pdf.cell(
                 0,
                 6,
-                f"Ausgefuellt am {_fmt_datum(submission.abgeschlossen_am or submission.created_at)}",
+                f"Ausgefüllt am {_fmt_datum(submission.abgeschlossen_am or submission.created_at)}",
                 new_x=XPos.LMARGIN,
                 new_y=YPos.NEXT,
             )
@@ -1492,7 +1497,103 @@ def generate_form_submission_pdf(
             if not group.repeatable:
                 break
 
+    sichtbare_anlagen = [a for a in (anlagen or []) if not a.get("ausgeschlossen")]
+    if sichtbare_anlagen:
+        _render_form_anlagen(pdf, sichtbare_anlagen, anlagen_kopf, anlagen_stand)
+
     return bytes(pdf.output())
+
+
+_ANLAGEN_MAX_SPALTEN = 7
+_ANLAGEN_MAX_SPALTEN_QUER = 11
+
+
+def _render_form_anlagen(pdf: FPDF, anlagen: list[dict], kopf: str | None, stand: str | None) -> None:
+    """Abschnitt "Anlagen" am Ende des Arbeitsscheins: eine Tabellenzeile je Anlage, darunter (falls vorhanden)
+    eine umbrechende Zeile mit den Typ-Feldern. Eine Tabelle statt fester Zellhoehen, weil Bezeichnungen und
+    Typ-Felder beliebig lang sein koennen."""
+    typ_labels = list(dict.fromkeys(t["label"] for a in anlagen for t in (a.get("typfelder") or [])))
+    gesamt_spalten = 4 + len(typ_labels)
+    # Ueber 7 Spalten wird es hochkant zu eng: der Abschnitt wechselt auf eine Querformat-Seite.
+    quer = bool(typ_labels) and _ANLAGEN_MAX_SPALTEN < gesamt_spalten <= _ANLAGEN_MAX_SPALTEN_QUER
+    als_spalten = bool(typ_labels) and gesamt_spalten <= _ANLAGEN_MAX_SPALTEN_QUER
+    pdf.add_page(orientation="L" if quer else "P")
+    pdf.set_xy(pdf.l_margin, _FORMULAR_RAND_OBEN_FOLGESEITE)
+    pdf.set_font("Helvetica", "B", 12)
+    pdf.cell(0, 8, "Anlagen", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+    if kopf:
+        pdf.set_font("Helvetica", "", 9)
+        pdf.set_text_color(110, 110, 110)
+        pdf.cell(0, 5, _pdf_safe_text(kopf), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+        pdf.set_text_color(0, 0, 0)
+    pdf.ln(2)
+    pdf.set_font("Helvetica", "", 9)
+    pdf.set_fill_color(255, 255, 255)
+    # Typ-Felder werden zu eigenen Spalten, solange die Tabelle nicht zu eng wird; sonst eine Zeile unter der Anlage.
+    gewichte = [4.0, 2.5, 4.0, 3.0] + ([2.5] * len(typ_labels) if als_spalten else [])
+    gesamt = pdf.w - pdf.l_margin - pdf.r_margin
+    spalten = len(gewichte)
+    kopf_titel = ["Bezeichnung", "Typ", "Hersteller / Modell", "Seriennr.", *(typ_labels if als_spalten else [])]
+    spalten_texte: list[list[str]] = [[_pdf_safe_text(t)] for t in kopf_titel]
+    for anlage in anlagen:
+        hm = " · ".join(t for t in (anlage.get("hersteller"), anlage.get("modell")) if t)
+        zellen = [anlage.get("bezeichnung"), anlage.get("anlagentyp"), hm, anlage.get("seriennummer")]
+        if als_spalten:
+            werte = {t["label"]: t.get("wert") for t in (anlage.get("typfelder") or [])}
+            zellen += [werte.get(label) for label in typ_labels]
+        for i, z in enumerate(zellen):
+            spalten_texte[i].append(_pdf_safe_text(z or "-"))
+    # Mindestbreite je Spalte = laengstes Wort (Zeilenumbruch nur zwischen Woertern) plus Polster; der Rest
+    # wird proportional zu den Gewichten verteilt.
+    pdf.set_font("Helvetica", "B", 9)
+    minima = [
+        max(pdf.get_string_width(w) for text in texte for w in text.split()) + 4 if any(t.split() for t in texte) else 10.0
+        for texte in spalten_texte
+    ]
+    pdf.set_font("Helvetica", "", 9)
+    minima = [
+        max(m, max((pdf.get_string_width(w) + 4 for text in texte[1:] for w in text.split()), default=0.0))
+        for m, texte in zip(minima, spalten_texte)
+    ]
+    if sum(minima) >= gesamt:
+        breiten = tuple(gesamt * m / sum(minima) for m in minima)
+    else:
+        rest = gesamt - sum(minima)
+        breiten = tuple(m + rest * g / sum(gewichte) for m, g in zip(minima, gewichte))
+    with pdf.table(
+        col_widths=breiten,
+        line_height=5,
+        text_align="LEFT",
+        first_row_as_headings=True,
+        headings_style=FontFace(emphasis="BOLD", fill_color=(235, 235, 235)),
+    ) as tabelle:
+        kopfzeile = tabelle.row()
+        for titel in ("Bezeichnung", "Typ", "Hersteller / Modell", "Seriennr.", *(typ_labels if als_spalten else [])):
+            kopfzeile.cell(_pdf_safe_text(titel))
+        for anlage in anlagen:
+            zeile = tabelle.row()
+            hersteller_modell = " · ".join(t for t in (anlage.get("hersteller"), anlage.get("modell")) if t)
+            for text in (anlage.get("bezeichnung"), anlage.get("anlagentyp"), hersteller_modell, anlage.get("seriennummer")):
+                zeile.cell(_pdf_safe_text(text or "-"))
+            typfelder = anlage.get("typfelder") or []
+            if als_spalten:
+                werte = {t["label"]: t.get("wert") for t in typfelder}
+                for label in typ_labels:
+                    zeile.cell(_pdf_safe_text(werte.get(label) or "-"))
+            elif typfelder:
+                detail = tabelle.row()
+                text = "; ".join(f"{t['label']}: {t.get('wert') or '-'}" for t in typfelder)
+                detail.cell(_pdf_safe_text(text), colspan=spalten)
+    if stand:
+        pdf.ln(3)
+        pdf.set_font("Helvetica", "", 8)
+        pdf.set_text_color(110, 110, 110)
+        try:
+            stand_text = in_lokal(datetime.fromisoformat(stand)).strftime("%d.%m.%Y %H:%M")
+        except ValueError:
+            stand_text = stand
+        pdf.cell(0, 5, _pdf_safe_text(f"Stand der Anlagendaten: {stand_text}"), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+        pdf.set_text_color(0, 0, 0)
 
 
 # --- Zeitplan (Gantt) ---------------------------------------------------------

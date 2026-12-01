@@ -229,8 +229,10 @@ def apply_rules(
     """
     detect_cycles(rules)
 
+    # Schluessel mit "_" (z. B. _anlagen_ausgeschlossen, _anlagen) sind Sonderwerte der Ausfuellung und keine
+    # Felder; ihre Listen enthalten Strings bzw. verschachtelte Strukturen, die hier nicht zeilenweise kopiert werden.
     working_values: dict[str, Any] = {
-        k: ([dict(row) for row in v] if isinstance(v, list) else v) for k, v in values.items()
+        k: ([dict(row) for row in v] if isinstance(v, list) else v) for k, v in values.items() if not k.startswith("_")
     }
     field_group_of = {f["key"]: f.get("group_key") for f in fields}
     group_keys = {g["key"] for g in groups}
