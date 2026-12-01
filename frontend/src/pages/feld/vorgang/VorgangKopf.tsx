@@ -1,4 +1,4 @@
-import { Camera, ExternalLink, FolderTree, GitBranch, Link2, MessageSquare, MoreHorizontal, Navigation, Pencil, Phone, Trash2, UserCheck, Clock } from "lucide-react";
+import { Camera, ExternalLink, FolderTree, GitBranch, Link2, MessageSquare, MoreHorizontal, Navigation, Pencil, Phone, Plug, Trash2, UserCheck, Clock } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { LaeuftPille } from "../../../components/apple/LaeuftPille";
@@ -85,8 +85,8 @@ export function VorgangKopf({
   laeuft?: boolean;
   /** Erster Zeiteintrag (ISO) für "gestartet …" in der Statuskarte. */
   gestartetAm?: string;
-  /** Feld-App: Ziele der vier Schnellaktionen; fehlende Ziele blenden die Kachel aus. */
-  schnell?: { telefon?: string | null; routeHref?: string | null; onFoto?: () => void; onNotiz?: () => void };
+  /** Feld-App: Ziele der Schnellaktionen; fehlende Ziele blenden die Kachel aus. */
+  schnell?: { telefon?: string | null; routeHref?: string | null; onFoto?: () => void; onNotiz?: () => void; onAnlage?: () => void };
   children?: ReactNode;
 }) {
   const dicht = layout === "dicht";
@@ -270,6 +270,12 @@ export function VorgangKopf({
             <button type="button" onClick={schnell.onFoto} className={SCHNELL}>
               <Camera size={20} strokeWidth={1.75} aria-hidden="true" />
               Foto
+            </button>
+          )}
+          {schnell.onAnlage && (
+            <button type="button" onClick={schnell.onAnlage} className={SCHNELL}>
+              <Plug size={20} strokeWidth={1.75} aria-hidden="true" />
+              Anlage
             </button>
           )}
           {schnell.onNotiz && (

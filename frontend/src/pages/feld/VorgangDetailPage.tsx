@@ -9,6 +9,7 @@ import {
   angeboteApi,
   rechnungenApi,
   anlagenApi,
+  anlagenFeldDefinitionenApi,
   fahrzeugZuweisungenApi,
   highlightsApi,
   kundenApi,
@@ -53,6 +54,7 @@ import type {
   MangelStatus,
   MaterialBedarfZweck,
   TerminWarnung,
+  VorgangAnlage,
   VorgangStatus,
   Zeiterfassung,
 } from "../../types";
@@ -70,6 +72,9 @@ import {
   adresseAlsZeile,
   leereAdresse,
 } from "./vorgang/konstanten";
+import { AnlageImVorgangPanel, type AnlageModus } from "./vorgang/AnlageImVorgangPanel";
+import { AnlagenKarte } from "./vorgang/AnlagenKarte";
+import { buendleAnlageEvents } from "./vorgang/anlagenVerlauf";
 import { ArbeitszeitInhalt } from "./vorgang/ArbeitszeitInhalt";
 import { useTelefonat } from "../../components/telefonat/TelefonatProvider";
 import { VerlaufInhalt } from "./vorgang/VerlaufInhalt";
@@ -329,35 +334,25 @@ export function VorgangDetailPage({
     queryFn: mandantEinstellungenApi.get,
     enabled: showWartetKundeDialog,
   });
-  const { data: weitereAnlagen } = useQuery({
+  const { data: vorgangAnlagen } = useQuery({
     queryKey: ["vorgang-anlagen", id],
     queryFn: () => vorgaengeApi.anlagen(id!),
     enabled: !!id,
   });
-  const [showAnlageHinzufuegen, setShowAnlageHinzufuegen] = useState(false);
-  const [neueAnlageId, setNeueAnlageId] = useState("");
-  const { data: anlagenFuerVorgangKunde } = useQuery({
-    queryKey: ["anlagen", vorgang?.kunde_id],
-    queryFn: () => anlagenApi.list(vorgang!.kunde_id, undefined, true),
-    enabled: showAnlageHinzufuegen && !!vorgang?.kunde_id,
+  const { data: anlagenDefinitionen } = useQuery({
+    queryKey: ["anlagen-feld-definitionen"],
+    queryFn: () => anlagenFeldDefinitionenApi.list(),
+    enabled: !!id && layout === "dicht",
   });
-  const bereitsZugeordneteAnlageIds = new Set([
-    ...(weitereAnlagen ?? []).map((a) => a.id),
-    ...(vorgang?.anlage_id ? [vorgang.anlage_id] : []),
-  ]);
-  const anlageHinzufuegenMutation = useMutation({
-    mutationFn: (anlageId: string) => vorgaengeApi.anlagenHinzufuegen(id!, [anlageId]),
+  // Ein Panel für Karte, Reiter und Schnellaktion; "bearbeiten" setzt den Bearbeiten-Modus.
+  const [anlagePanel, setAnlagePanel] = useState<{ modus: AnlageModus; bearbeiten: VorgangAnlage | null } | null>(null);
+  const anlageEntfernenMutation = useMutation({
+    meta: { erfolg: "Entfernt" },
+    mutationFn: (anlageId: string) => vorgaengeApi.anlageEntfernen(id!, anlageId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["vorgang-anlagen", id] });
-      setShowAnlageHinzufuegen(false);
-      setNeueAnlageId("");
+      queryClient.invalidateQueries({ queryKey: ["vorgang", id] });
     },
-    onError: meldeAktionsFehler,
-  });
-  const anlageEntfernenMutation = useMutation({
-    meta: { erfolg: "Gelöscht" },
-    mutationFn: (anlageId: string) => vorgaengeApi.anlageEntfernen(id!, anlageId),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["vorgang-anlagen", id] }),
     onError: meldeAktionsFehler,
   });
   const { data: alleKunden } = useQuery({
@@ -1013,9 +1008,9 @@ export function VorgangDetailPage({
   // bereits "ORDER BY id DESC" (siehe app/api/routes/vorgang_events.py),
   // hier also unveraendert uebernehmen statt umzudrehen.
   // Telefonate sind immer intern (kundensichtbar=false) -- der zweite Test ist ein Sicherheitsnetz.
-  const sichtbareEvents = kundenansicht
-    ? (events ?? []).filter((e) => e.kundensichtbar && e.event_type !== "telefonat")
-    : events ?? [];
+  const sichtbareEvents = buendleAnlageEvents(
+    kundenansicht ? (events ?? []).filter((e) => e.kundensichtbar && e.event_type !== "telefonat") : events ?? [],
+  );
   const eigeneOutboxItems = (outboxItems ?? []).filter((i) => i.vorgang_id === id);
 
   // E-Mails laufen im gemeinsamen Verlauf mit den Kommentaren statt in einer
@@ -1174,6 +1169,7 @@ export function VorgangDetailPage({
   // Zaehler an den Tabs: ohne Inhalt bewusst keiner. Offene Maengel rot, die
   // uebrigen als neutrale Kapsel.
   const tabZaehler: Record<string, { text: string; warnung?: boolean } | undefined> = {
+    "abschnitt-anlagen": (vorgangAnlagen?.length ?? 0) > 0 ? { text: String(vorgangAnlagen!.length) } : undefined,
     "abschnitt-zeit": gesamtSekunden > 0 ? { text: `${(Math.round(gesamtSekunden / 360) / 10).toLocaleString("de-DE")} h` } : undefined,
     "abschnitt-termine": (termine?.length ?? 0) > 0 ? { text: String(termine!.length) } : undefined,
     "abschnitt-maengel": offeneMaengelAnzahl > 0 ? { text: String(offeneMaengelAnzahl), warnung: true } : undefined,
@@ -1376,6 +1372,42 @@ export function VorgangDetailPage({
   // allein gekoppelt.
   const verlaufSpalteBreit = layout === "dicht" && breit;
 
+  const anlagenAusstehend = eigeneOutboxItems.filter((i) => i.kind === "anlage_im_vorgang");
+  const vorgangGeschlossen = VORGANG_STATUS_GESCHLOSSEN.includes(vorgang.status);
+  const kannKundenBearbeiten = hatRecht("kunden", "bearbeiten");
+  const anlagenKarte = (variante: "karte" | "reiter", ankerId?: string) => (
+    <AnlagenKarte
+      id={ankerId}
+      layout={layout === "dicht" ? "office" : "feld"}
+      variante={variante}
+      anlagen={vorgangAnlagen}
+      ausstehend={anlagenAusstehend}
+      vorgangStandortId={vorgang.standort_id}
+      kundeName={kunde?.name}
+      standortName={standort?.bezeichnung ?? null}
+      definitionen={anlagenDefinitionen}
+      kannBearbeiten={kannDisponieren}
+      anlegenErlaubt={kannDisponieren && !vorgangGeschlossen}
+      // Server: im Vorgang angelegte Anlagen nur solange offen, fremde Anlagen nur mit kunden.bearbeiten.
+      kannAnlageBearbeiten={(a) => (a.erstellt_in_vorgang && !vorgangGeschlossen) || kannKundenBearbeiten}
+      onAnlegen={() => setAnlagePanel({ modus: "neu", bearbeiten: null })}
+      onVorhandene={() => setAnlagePanel({ modus: "vorhanden", bearbeiten: null })}
+      onBearbeiten={(a) => setAnlagePanel({ modus: "neu", bearbeiten: a })}
+      onEntfernen={async (a) => {
+        if (
+          await bestaetigen({
+            titel: `„${a.bezeichnung}“ aus dem Vorgang entfernen?`,
+            text: "Die Anlage bleibt beim Kunden erhalten, nur die Zuordnung zu diesem Vorgang wird gelöst.",
+            bestaetigenLabel: "Entfernen",
+          })
+        ) {
+          anlageEntfernenMutation.mutate(a.id);
+        }
+      }}
+      entfernenPending={anlageEntfernenMutation.isPending}
+    />
+  );
+
   const dichtLinkeSpalteInhalt = (
     <>
       <UebersichtAbschnitt
@@ -1416,15 +1448,7 @@ export function VorgangDetailPage({
         adresseForm={adresseForm}
         adresseError={adresseError}
         adresseMutation={adresseMutation}
-        weitereAnlagen={weitereAnlagen}
-        showAnlageHinzufuegen={showAnlageHinzufuegen}
-        setShowAnlageHinzufuegen={setShowAnlageHinzufuegen}
-        anlageEntfernenMutation={anlageEntfernenMutation}
-        neueAnlageId={neueAnlageId}
-        setNeueAnlageId={setNeueAnlageId}
-        anlagenFuerVorgangKunde={anlagenFuerVorgangKunde}
-        bereitsZugeordneteAnlageIds={bereitsZugeordneteAnlageIds}
-        anlageHinzufuegenMutation={anlageHinzufuegenMutation}
+        anlagenKarte={anlagenKarte("karte", layout === "dicht" ? undefined : "abschnitt-anlagen")}
         onFolgeVorgang={oeffneFolgeVorgangDialog}
         folgeAuftraege={folgeAuftraege}
         verknuepfteAufgaben={verknuepfteAufgaben}
@@ -1459,6 +1483,16 @@ export function VorgangDetailPage({
           />
         }
       />
+
+      {layout === "dicht" && (
+        <div
+          id="abschnitt-anlagen"
+          className={`scroll-mt-4 ${istAktiverTab("abschnitt-anlagen") ? "" : "hidden"}`}
+          {...tabPanelProps("abschnitt-anlagen")}
+        >
+          {anlagenKarte("reiter")}
+        </div>
+      )}
 
       {layout === "dicht" && (
         <div
@@ -1662,6 +1696,8 @@ export function VorgangDetailPage({
           routeHref,
           onFoto: () => navigate(`/vorgaenge/${id}/verlauf`),
           onNotiz: () => navigate(`/vorgaenge/${id}/verlauf`),
+          onAnlage:
+            kannDisponieren && !vorgangGeschlossen ? () => setAnlagePanel({ modus: "neu", bearbeiten: null }) : undefined,
         }}
         primaerAktionKlebt={primaerAktionKlebt}
         kannDisponieren={kannDisponieren}
@@ -1795,6 +1831,17 @@ export function VorgangDetailPage({
           {verlaufAbschnittDiv}
         </>
       )}
+
+      <AnlageImVorgangPanel
+        offen={!!anlagePanel}
+        onClose={() => setAnlagePanel(null)}
+        vorgang={vorgang}
+        kundeName={kunde?.name ?? ""}
+        standort={standort}
+        zugeordnet={vorgangAnlagen ?? []}
+        startModus={anlagePanel?.modus}
+        bearbeiten={anlagePanel?.bearbeiten}
+      />
 
       {zeitSheetModus && (
         <ZeiteintragSheet
