@@ -37,6 +37,7 @@ ALLE_SCHREIB_TOOLS = {
     "aufgabe_speichern",
     "termin_speichern",
     "kunde_speichern",
+    "anlage_speichern",
     "verknuepfen",
     "rueckgaengig",
     "protokoll_entwurf",

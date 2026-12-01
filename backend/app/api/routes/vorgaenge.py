@@ -790,6 +790,13 @@ async def update_vorgang_anlage(
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Anlage nicht gefunden")
 
     changes = body.model_dump(exclude_unset=True)
+    # Pflichtspalten (NOT NULL) duerfen nicht per explizitem null geleert werden.
+    if "bezeichnung" in changes and changes["bezeichnung"] is None:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Bezeichnung darf nicht leer sein"
+        )
+    if "stammdaten" in changes and changes["stammdaten"] is None:
+        changes["stammdaten"] = {}
     for feld, wert in changes.items():
         setattr(anlage, feld, wert)
     try:

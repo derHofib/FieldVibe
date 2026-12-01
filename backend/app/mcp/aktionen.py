@@ -48,6 +48,8 @@ AKTIONEN: tuple[Route, ...] = (
     _r("POST", "/api/vorgaenge/{id}/events", "kommentar.anlegen", 1),
     _r("POST", "/api/maengel", "mangel.anlegen", 1),
     _r("POST", "/api/telefonate", "telefonat.anlegen", 1),
+    # Anlage direkt im Vorgang (kein /api/anlagen: Kunde und Standort kommen vom Vorgang, Recht vorgaenge.bearbeiten).
+    _r("POST", "/api/vorgaenge/{id}/anlagen/neu", "anlage.anlegen", 1),
     _r("POST", "/api/form-submissions", "protokoll.anlegen", 1),
     _r("POST", "/api/form-schemas", "vorlage.anlegen", 1),
     _r("POST", "/api/form-schemas/{id}/groups", "vorlage.aendern", 1),
@@ -64,6 +66,7 @@ AKTIONEN: tuple[Route, ...] = (
     _r("PATCH", "/api/standorte/{id}", "standort.aendern", 2),
     _r("PATCH", "/api/vor-ort-kontakte/{id}", "kontakt_vor_ort.aendern", 2),
     _r("PATCH", "/api/termine/{id}", "termin.aendern", 2),
+    _r("PATCH", "/api/vorgaenge/{id}/anlagen/{id}", "anlage.aendern", 2),
     _r("PATCH", "/api/form-submissions/{id}", "protokoll.aendern", 2),
     _r("PATCH", "/api/form-schemas/{id}/fields/{id}", "vorlage.aendern", 2),
     # --- Verknuepfen (Stufe 2) ---
@@ -91,6 +94,8 @@ RUECKWEG_ROUTEN: tuple[Route, ...] = (
     _r("DELETE", "/api/termine/{id}", "termin.rueckgaengig", 1),
     _r("DELETE", "/api/telefonate/{id}", "telefonat.rueckgaengig", 1),
     _r("DELETE", "/api/maengel/{id}", "mangel.rueckgaengig", 1),
+    # Nur nach dem Loesen der Zuordnung (Papierkorb kaskadiert sonst auf Vorgaenge, die die Anlage als Haupt-Anlage haben).
+    _r("DELETE", "/api/anlagen/{id}", "anlage.rueckgaengig", 1),
     _r("DELETE", "/api/form-submissions/{id}", "protokoll.rueckgaengig", 1),
     _r("DELETE", "/api/vorgaenge/{id}/anlagen/{id}", "vorgang.verknuepfen_rueckgaengig", 2),
     _r("DELETE", "/api/vorgaenge/{id}/abhaengigkeiten/{id}", "vorgang.verknuepfen_rueckgaengig", 2),

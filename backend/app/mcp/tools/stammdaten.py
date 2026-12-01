@@ -11,7 +11,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.mcp.ansichten import AENDERUNG_URI, ui_meta
-from app.mcp.anzeige import EINGEBETTET, Namen, app_link, eintrag, feld_label
+from app.mcp.anzeige import EINGEBETTET, Namen, app_link, eintrag, feld_label, format_wert
 from app.mcp.journal import Aktion, operation, pruefung
 from app.mcp.oauth_provider import KiAccessToken
 from app.mcp.rest_client import api_get, api_patch, api_post, api_verknuepfung_loesen
@@ -27,6 +27,7 @@ SCHREIB_TOOLS = frozenset(
         "aufgabe_speichern",
         "termin_speichern",
         "kunde_speichern",
+        "anlage_speichern",
         "verknuepfen",
     }
 )
@@ -140,8 +141,10 @@ async def _feld_verknuepfen(
 async def _anlage_verknuepfen(z, aktion, namen, id_, anlage_id, loesen) -> bool:
     vorgang = await api_get(z, f"/api/vorgaenge/{id_}")
     label = _kopf_label("vorgang", vorgang)
-    vorhandene = await api_get(z, f"/api/vorgaenge/{id_}/anlagen")
-    schon = any(str(a["id"]) == str(anlage_id) for a in vorhandene) or str(vorgang.get("anlage_id")) == str(anlage_id)
+    # Die Liste enthaelt seit "Anlagen im Vorgang" auch die Haupt-Anlage; hier zaehlen nur die weiteren.
+    alle = await api_get(z, f"/api/vorgaenge/{id_}/anlagen")
+    vorhandene = [a for a in alle if not a.get("ist_haupt")]
+    schon = any(str(a["id"]) == str(anlage_id) for a in alle)
     anlage_label = await namen.aufloesen("anlage", anlage_id) or str(anlage_id)
     if loesen:
         if not any(str(a["id"]) == str(anlage_id) for a in vorhandene):
@@ -278,6 +281,96 @@ async def verknuepfen_ausfuehren(
     if unveraendert:
         zusammenfassung += f" ({unveraendert} schon so)"
     return await aktion.fertig(zusammenfassung, link=app_link(mit_typ, mit_id), fehler=fehler)
+
+
+# --- anlage_speichern --------------------------------------------------------------------------------------------
+
+_ANLAGE_FELDER = ("bezeichnung", "anlagentyp", "hersteller", "modell", "seriennummer", "anschaffungsdatum", "notiz", "stammdaten", "qr_code")
+_ANLAGE_LEERBAR = ("anlagentyp", "hersteller", "modell", "seriennummer", "anschaffungsdatum", "notiz", "qr_code")
+
+
+async def _anlage_im_vorgang(z: KiAccessToken, vorgang_id: str, anlage_id: str) -> dict[str, Any]:
+    liste = await api_get(z, f"/api/vorgaenge/{vorgang_id}/anlagen")
+    treffer = next((a for a in liste if str(a["id"]) == str(anlage_id)), None)
+    if treffer is None:
+        raise ToolError("Nicht gefunden: Diese Anlage gehört nicht zu diesem Vorgang (oder existiert nicht).")
+    return treffer
+
+
+async def _anlage_anlegen(z: KiAccessToken, vorgang_id: str, werte: dict[str, Any], standort_id: str | None, standort_am_vorgang: bool) -> dict[str, Any]:
+    if not werte.get("bezeichnung"):
+        raise ToolError("Zum Anlegen fehlt: Bezeichnung.")
+    body = {**werte}
+    if standort_id:
+        body["standort_id"] = standort_id
+    if standort_am_vorgang:
+        body["standort_am_vorgang_setzen"] = True
+    namen = Namen(z)
+    aktion = Aktion(z, tool="anlage_speichern", aktionsart="anlage.anlegen", stufe=1)
+    with aktion:
+        angelegt = await api_post(z, f"/api/vorgaenge/{vorgang_id}/anlagen/neu", body)
+        label = angelegt["bezeichnung"]
+        vorgang_label = await namen.aufloesen("vorgang", vorgang_id) or str(vorgang_id)
+        aktion.neu_erzeugt("anlage", angelegt["id"], label)
+        aktion.ziel("vorgang", vorgang_id, vorgang_label)
+        # Rueckweg in umgekehrter Reihenfolge der Liste: erst die Zuordnung loesen (die Haupt-Anlage rueckt ggf. nach),
+        # dann die Anlage in den Papierkorb -- sonst kaskadiert dessen Loeschung auf den Vorgang.
+        aktion.rueckweg_hinzu(
+            operation(
+                "DELETE",
+                f"/api/anlagen/{angelegt['id']}",
+                None,
+                [
+                    pruefung(
+                        f"/api/vorgaenge/{vorgang_id}/anlagen",
+                        "updated_at",
+                        angelegt["updated_at"],
+                        label=label,
+                        feld_label="Zuletzt geändert",
+                        element=("id", str(angelegt["id"])),
+                    )
+                ],
+            )
+        )
+        aktion.rueckweg_hinzu(operation("DELETE", f"/api/vorgaenge/{vorgang_id}/anlagen/{angelegt['id']}"))
+    zusammenfassung = f"Anlage „{label}“ im Vorgang {vorgang_label} angelegt"
+    return await aktion.fertig(zusammenfassung, link=app_link("vorgang", vorgang_id))
+
+
+async def _anlage_aendern(z: KiAccessToken, vorgang_id: str, anlage_id: str, werte: dict[str, Any], leeren: list[str]) -> dict[str, Any]:
+    vorher = await _anlage_im_vorgang(z, vorgang_id, anlage_id)
+    body = {**werte, **{f: None for f in leeren}}
+    if "stammdaten" in body:
+        # Das Tool aendert nur die uebergebenen Zusatzfelder; die Route wuerde den ganzen Block ersetzen.
+        body["stammdaten"] = {**(vorher.get("stammdaten") or {}), **body["stammdaten"]}
+    namen = Namen(z)
+    label = vorher["bezeichnung"]
+    aktion = Aktion(z, tool="anlage_speichern", aktionsart="anlage.aendern", stufe=2)
+    with aktion:
+        nachher = await api_patch(z, f"/api/vorgaenge/{vorgang_id}/anlagen/{anlage_id}", body)
+        label = nachher["bezeichnung"] or label
+        aktion.ziel("anlage", anlage_id, label)
+        geaendert = await aktion.vergleichen(namen, "anlage", anlage_id, label, vorher, nachher, [f for f in _ANLAGE_FELDER if f in body])
+        if not geaendert:
+            return {
+                "aktion_id": None,
+                "zusammenfassung": f"Anlage „{label}“ bleibt unverändert: Die Werte entsprachen schon dem aktuellen Stand.",
+                "aenderungen": [],
+                "erzeugt": [],
+                "link": app_link("vorgang", vorgang_id),
+                "rueckgaengig_bis": None,
+            }
+        pfad = f"/api/vorgaenge/{vorgang_id}/anlagen"
+        pruefungen = [
+            pruefung(
+                pfad, f, nachher.get(f), label=label, feld_label=feld_label("anlage", f),
+                erwartet_anzeige=format_wert(nachher.get(f)), element=("id", str(anlage_id)),
+            )
+            for f in geaendert
+        ]
+        aktion.rueckweg_hinzu(operation("PATCH", f"{pfad}/{anlage_id}", {f: vorher.get(f) for f in geaendert}, pruefungen))
+        zusammenfassung = f"Anlage „{label}“ geändert: {', '.join(feld_label('anlage', f) for f in geaendert)}"
+    return await aktion.fertig(zusammenfassung, link=app_link("vorgang", vorgang_id))
 
 
 # --- Tools -------------------------------------------------------------------------------------------------------
@@ -534,6 +627,62 @@ def registrieren(mcp: MCPServer) -> None:
             leeren=felder_leeren,
             kunde_id=kunde_id if art == "kontakt_vor_ort" else None,
         )
+
+    @mcp.tool(
+        name="anlage_speichern",
+        title="Anlage im Vorgang anlegen oder ändern",
+        description=(
+            "Legt eine Anlage (Betriebsmittel beim Kunden, z. B. eine Wallbox) direkt in einem Vorgang an (ohne anlage_id) "
+            "oder ändert eine Anlage dieses Vorgangs (mit anlage_id). Kunde, Adresse und Standort kommen vom Vorgang; die "
+            "erste Anlage eines Vorgangs ohne Hauptanlage wird dessen Hauptanlage. Anlegen: vorgang_id und bezeichnung sind "
+            "Pflicht, optional anlagentyp, hersteller, modell, seriennummer, anschaffungsdatum, notiz, qr_code und "
+            "stammdaten (Zusatzfelder des Anlagentyps als {Feldname: Wert}). Hat der Vorgang keinen Standort, kann "
+            "standort_id (muss zum Kunden gehören) angegeben und mit standort_am_vorgang_setzen auch am Vorgang gesetzt "
+            "werden. Bei abgeschlossenen Vorgängen geht das Anlegen nicht. Ändern: nur übergebene Felder (stammdaten wird "
+            "feldweise ergänzt), Leeren mit felder_leeren; Bestandsanlagen des Kunden ändern nur Nutzer mit Recht Kunden › "
+            "bearbeiten. Eine vorhandene Anlage dem Vorgang zuordnen: verknuepfen." + _RUECKGAENGIG + " Beim Rückgängig eines "
+            "Anlegens wird die Zuordnung gelöst und die Anlage in den Papierkorb gelegt (dafür ist das Recht Kunden › löschen "
+            "nötig)." + _NUR_SCHREIBZUGRIFF
+        ),
+        annotations=AENDERND,
+        meta=meta,
+    )
+    async def anlage_speichern(
+        vorgang_id: Annotated[str, Field(description="Vorgang (ID), in dem die Anlage angelegt bzw. geändert wird.")],
+        anlage_id: Annotated[str | None, Field(description="Anlage-ID zum Ändern; ohne anlage_id wird angelegt.")] = None,
+        bezeichnung: Annotated[str | None, Field(min_length=1, max_length=200, description="Pflicht beim Anlegen.")] = None,
+        anlagentyp: Annotated[str | None, Field(max_length=100, description="Freier Text, z. B. Ladestation (bestimmt die Zusatzfelder).")] = None,
+        hersteller: Annotated[str | None, Field(max_length=200)] = None,
+        modell: Annotated[str | None, Field(max_length=200)] = None,
+        seriennummer: Annotated[str | None, Field(max_length=200)] = None,
+        anschaffungsdatum: Annotated[date | None, Field(description="Inbetriebnahme/Anschaffung (ISO-Datum).")] = None,
+        notiz: Annotated[str | None, Field(max_length=4000)] = None,
+        qr_code: Annotated[str | None, Field(max_length=200, description="Inhalt eines FieldVibe-QR-Aufklebers; muss eindeutig sein.")] = None,
+        stammdaten: Annotated[dict[str, str | int | float | bool | None] | None, Field(description="Zusatzfelder des Anlagentyps als {Feldname: Wert}.")] = None,
+        standort_id: Annotated[str | None, Field(description="Nur beim Anlegen und nur, wenn der Vorgang keinen Standort hat.")] = None,
+        standort_am_vorgang_setzen: Annotated[bool, Field(description="Nur beim Anlegen: den Standort auch am Vorgang setzen.")] = False,
+        felder_leeren: _Leeren = None,
+    ) -> dict[str, Any]:
+        z = zugriff(SCOPE_SCHREIBEN)
+        werte = _werte(
+            bezeichnung=bezeichnung, anlagentyp=anlagentyp, hersteller=hersteller, modell=modell, seriennummer=seriennummer,
+            anschaffungsdatum=anschaffungsdatum, notiz=notiz, qr_code=qr_code, stammdaten=stammdaten,
+        )
+        leeren = list(dict.fromkeys(felder_leeren or []))
+        if anlage_id is None:
+            if leeren:
+                raise ToolError("felder_leeren gibt es nur beim Ändern (mit anlage_id).")
+            return await _anlage_anlegen(z, vorgang_id, werte, standort_id, standort_am_vorgang_setzen)
+        if standort_id or standort_am_vorgang_setzen:
+            raise ToolError("Der Standort lässt sich nur beim Anlegen angeben; er kommt sonst vom Vorgang.")
+        falsch = [f for f in leeren if f not in _ANLAGE_LEERBAR]
+        if falsch:
+            raise ToolError(f"felder_leeren: {', '.join(falsch)} lässt sich nicht leeren. Möglich: {', '.join(_ANLAGE_LEERBAR)}.")
+        if [f for f in leeren if f in werte]:
+            raise ToolError("Widerspruch: Ein Feld soll gesetzt und gleichzeitig geleert werden.")
+        if not werte and not leeren:
+            raise ToolError("Es gibt nichts zu ändern: bitte mindestens ein Feld angeben (oder felder_leeren).")
+        return await _anlage_aendern(z, vorgang_id, anlage_id, werte, leeren)
 
     @mcp.tool(
         name="verknuepfen",

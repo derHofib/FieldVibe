@@ -80,7 +80,18 @@ FELD_LABELS: dict[str, dict[str, str]] = {
         "erreichbarkeit": "Erreichbarkeit",
         "hinweis": "Hinweis",
     },
-    "anlage": {"anlage_id": "Anlage"},
+    "anlage": {
+        "anlage_id": "Anlage",
+        "bezeichnung": "Bezeichnung",
+        "anlagentyp": "Anlagentyp",
+        "hersteller": "Hersteller",
+        "modell": "Modell",
+        "seriennummer": "Seriennummer",
+        "anschaffungsdatum": "Inbetriebnahme",
+        "notiz": "Notiz",
+        "stammdaten": "Zusatzfelder",
+        "qr_code": "QR-Code",
+    },
     "formular": {"werte": "Werte"},
 }
 
