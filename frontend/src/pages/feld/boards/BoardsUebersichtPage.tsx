@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Compass, LayoutGrid, StickyNote, Workflow } from "lucide-react";
+import { Compass, LayoutGrid, Plus, StickyNote, Workflow } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -11,6 +11,8 @@ import type { BoardTyp } from "../../../types";
 import { FehlerZustand } from "../../../components/FehlerZustand";
 import { useBestaetigung } from "../../../components/ConfirmDialog";
 import { Feld, FELD_KLASSE, NEU_BUTTON_KLASSE } from "../../../components/FormularFeld";
+import { FeldSeitenkopf } from "../../../components/feld/FeldSeitenkopf";
+import { RundKnopf } from "../../../components/feld/RundKnopf";
 import { SkeletonList } from "../../../components/Skeleton";
 import { SegmentedControl } from "../../../components/apple/SegmentedControl";
 import { SymbolKachel, type KachelFarbe } from "../../../components/apple/SymbolKachel";
@@ -82,14 +84,11 @@ export function BoardsUebersichtPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-baseline gap-2">
-        <h1 className="text-titel-mobil font-bold text-label">Boards</h1>
-        <span className="text-sekundaer font-medium text-label2">{boards?.length ?? 0}</span>
-      </div>
-
-      <button type="button" onClick={() => setZeigeNeu(true)} className={NEU_BUTTON_KLASSE}>
-        + Neues Board
-      </button>
+      <FeldSeitenkopf
+        titel="Boards"
+        ueber={boards ? `${boards.length} ${boards.length === 1 ? "Board" : "Boards"}` : undefined}
+        aktionen={<RundKnopf icon={Plus} label="Neues Board" onClick={() => setZeigeNeu(true)} primaer />}
+      />
 
       <AnlegenPanel offen={zeigeNeu} titel="Neues Board" onClose={() => {
           setZeigeNeu(false);

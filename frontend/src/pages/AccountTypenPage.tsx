@@ -20,6 +20,8 @@ import { FehlerZustand } from "../components/FehlerZustand";
 import { SkeletonList } from "../components/Skeleton";
 import { NEU_BUTTON_KLASSE } from "../components/FormularFeld";
 import { istOfficeHost } from "../office/hostname";
+import { FeldSeitenkopf } from "../components/feld/FeldSeitenkopf";
+import { RundKnopf } from "../components/feld/RundKnopf";
 import { SeitenKopf } from "../office/OfficeUi";
 
 // Hinweise zu Aktionen, die nicht selbsterklaerend sind (Spaltenkopf-Tooltip).
@@ -242,27 +244,24 @@ export function AccountTypenPage() {
           </button>
         </SeitenKopf>
       ) : (
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="max-w-3xl">
-          <Link to="/einstellungen" className="text-fliess font-medium text-tint-text hover:underline">
-            ← Zurück zu Einstellungen
-          </Link>
-          <h1 className="mt-2 text-titel-desktop font-bold text-label">Account-Typen & Rechte</h1>
-          <p className="mt-1 text-sekundaer text-label2">
-            Ein Account-Typ ist die Rechte-Vorlage für Positionen im Organigramm: Er legt je Bereich fest, was sehen, erstellen, bearbeiten, löschen,
-            exportieren oder freigeben darf. Einzelne Positionen und Nutzer können davon abweichen. Mandanten-Administratoren sind von dieser Matrix nicht betroffen
-            und haben immer vollen Zugriff.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" className={NEU_BUTTON_KLASSE} onClick={() => setZeigeNeu(true)}>
-            + Neuer Account-Typ
-          </button>
-          <button type="button" className="btn-touch btn-ap px-4 py-2 text-sekundaer font-medium" onClick={() => setZeigeVorlage(true)}>
-            <LayoutTemplate size={14} strokeWidth={2} aria-hidden="true" />
-            Aus Vorlage
-          </button>
-        </div>
+      <div className="space-y-3">
+        <Link to="/einstellungen" className="text-fliess font-medium text-label2">
+          ← Zurück zu Einstellungen
+        </Link>
+        <FeldSeitenkopf
+          titel="Account-Typen & Rechte"
+          aktionen={
+            <>
+              <RundKnopf icon={LayoutTemplate} label="Aus Vorlage" onClick={() => setZeigeVorlage(true)} />
+              <RundKnopf icon={Plus} label="Neuer Account-Typ" onClick={() => setZeigeNeu(true)} primaer />
+            </>
+          }
+        />
+        <p className="text-fliess text-label2">
+          Ein Account-Typ ist die Rechte-Vorlage für Positionen im Organigramm: Er legt je Bereich fest, was sehen, erstellen, bearbeiten, löschen,
+          exportieren oder freigeben darf. Einzelne Positionen und Nutzer können davon abweichen. Mandanten-Administratoren sind von dieser Matrix nicht betroffen
+          und haben immer vollen Zugriff.
+        </p>
       </div>
       )}
 
