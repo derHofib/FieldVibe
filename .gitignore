@@ -9,7 +9,7 @@ venv/
 .ruff_cache/
 
 # Node
-node_modules/
+node_modules
 dist/
 frontend/dist/
 frontend/dev-dist/
