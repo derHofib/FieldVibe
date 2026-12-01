@@ -381,7 +381,7 @@ export function OfficeDispoPage() {
           wert={ansicht}
           onChange={wechsleAnsicht}
         />
-        <Select className="w-auto" groesse="kompakt"
+        <Select className="w-44" groesse="kompakt"
           value={projektId}
           onChange={(e) => setProjektId(e.target.value)}
           aria-label="Nach Projekt filtern"

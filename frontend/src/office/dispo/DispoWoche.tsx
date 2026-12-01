@@ -107,8 +107,8 @@ export function DispoWoche({
       <div
         className="grid"
         style={{
-          gridTemplateColumns: `176px repeat(${tage.length}, minmax(148px, 1fr))`,
-          minWidth: 176 + tage.length * 148,
+          gridTemplateColumns: `160px repeat(${tage.length}, minmax(124px, 1fr))`,
+          minWidth: 160 + tage.length * 124,
         }}
       >
         <div className="sticky left-0 z-10 border-b border-sep bg-card" />
