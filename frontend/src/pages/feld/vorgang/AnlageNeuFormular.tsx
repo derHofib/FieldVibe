@@ -214,7 +214,7 @@ export function AnlageNeuFormular({
               </button>
             </div>
             {seriennummerHinweis && (
-              <p role="status" className="mt-1.5 text-meta text-st-fehlt">
+              <p role="status" className="mt-1.5 text-meta text-st-arbeit">
                 {seriennummerHinweis}
               </p>
             )}
