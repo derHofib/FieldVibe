@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, CalendarDays, ChevronDown, ChevronRight, ClipboardList, Copy, Plus, Trash2, Users, X } from "lucide-react";
+import { CalendarDays, ChevronDown, ChevronRight, ClipboardList, Copy, Plus, Trash2, Users, X } from "lucide-react";
+import { DetailKopf } from "../../office/DetailKopf";
+import { Karte } from "../../components/apple/Karte";
 import { EckdatenKachel } from "../../components/apple/EckdatenKachel";
 import { useId, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -604,7 +606,7 @@ function LvHauptpunktZeile({
     <>
       <button
         onClick={() => setOffen(true)}
-        className="card-interactive flex w-full items-center gap-2 card-ap p-3 text-left"
+        className="flex w-full items-center gap-2 py-2.5 text-left hover:bg-fill"
       >
         <div className="min-w-0 flex-1">
           <p className="truncate text-fliess font-semibold text-label">
@@ -698,9 +700,45 @@ export function LeistungsverzeichnisDetailPage({ layout = "kompakt" }: { layout?
 
   const dicht = layout === "dicht";
 
+  const aktionen = kannVerwalten && (
+          <>
+            <button
+              onClick={() => duplizieren.mutate()}
+              disabled={duplizieren.isPending}
+              className="btn-ap flex items-center gap-1.5 px-3 py-1.5 text-sekundaer font-semibold max-md:min-h-[44px] disabled:opacity-50"
+            >
+              <Copy size={13} strokeWidth={1.5} /> Duplizieren
+            </button>
+            <AktionsMenue
+              label="Weitere Aktionen"
+              touch
+              eintraege={[
+                {
+                  label: "Leistungsverzeichnis löschen",
+                  icon: Trash2,
+                  destruktiv: true,
+                  disabled: loeschen.isPending,
+                  onClick: async () => {
+                    if (await bestaetigen({ titel: `"${lv.name}" samt aller Positionen löschen?`, bestaetigenLabel: "Löschen" })) loeschen.mutate();
+                  },
+                },
+              ]}
+            />
+          </>
+  );
+
+
   return (
     <div className="space-y-4 @container">
-      {!dicht && (
+      {dicht ? (
+        <DetailKopf
+          zurueckLabel="Leistungsverzeichnisse"
+          zurueckZiel="/leistungsverzeichnis"
+          titel={lv.name}
+          meta={lv.beschreibung ? <span>{lv.beschreibung}</span> : undefined}
+          aktionen={aktionen}
+        />
+      ) : (
         <>
           <button onClick={() => navigate("/leistungsverzeichnis")} className="text-sekundaer text-label2">
             ← Zurück
@@ -722,61 +760,19 @@ export function LeistungsverzeichnisDetailPage({ layout = "kompakt" }: { layout?
                     onClick: () => duplizieren.mutate(),
                   },
                   {
-                  label: "Leistungsverzeichnis löschen",
-                  icon: Trash2,
-                  destruktiv: true,
-                  disabled: loeschen.isPending,
-                  onClick: async () => {
-                    if (await bestaetigen({ titel: `"${lv.name}" samt aller Positionen löschen?`, bestaetigenLabel: "Löschen" })) loeschen.mutate();
+                    label: "Leistungsverzeichnis löschen",
+                    icon: Trash2,
+                    destruktiv: true,
+                    disabled: loeschen.isPending,
+                    onClick: async () => {
+                      if (await bestaetigen({ titel: `"${lv.name}" samt aller Positionen löschen?`, bestaetigenLabel: "Löschen" })) loeschen.mutate();
+                    },
                   },
-                },
                 ]}
               />
             )}
           </div>
         </>
-      )}
-      {dicht && (
-      <div className="flex items-center gap-2">
-        <button
-          onClick={() => navigate("/leistungsverzeichnis")}
-          className="btn-touch btn-ap-toolbar"
-        >
-          <ArrowLeft size={16} strokeWidth={1.5} />
-        </button>
-        <div className="min-w-0 flex-1">
-          <h1 className={dicht ? "ap-heading truncate text-titel-desktop font-semibold text-label" : "truncate text-titel-mobil font-bold text-label"}>
-            {lv.name}
-          </h1>
-          {lv.beschreibung && <p className="truncate text-sekundaer text-label2">{lv.beschreibung}</p>}
-        </div>
-        {kannVerwalten && (
-          <>
-            <button
-              onClick={() => duplizieren.mutate()}
-              disabled={duplizieren.isPending}
-              className="btn-touch flex items-center gap-1.5 btn-ap px-3 py-2 text-sekundaer font-semibold disabled:opacity-50"
-            >
-              <Copy size={13} strokeWidth={1.5} /> Duplizieren
-            </button>
-            <AktionsMenue
-              label="Weitere Aktionen"
-              touch
-              eintraege={[
-                {
-                  label: "Leistungsverzeichnis löschen",
-                  icon: Trash2,
-                  destruktiv: true,
-                  disabled: loeschen.isPending,
-                  onClick: async () => {
-                    if (await bestaetigen({ titel: `"${lv.name}" samt aller Positionen löschen?`, bestaetigenLabel: "Löschen" })) loeschen.mutate();
-                  },
-                },
-              ]}
-            />
-          </>
-        )}
-      </div>
       )}
 
       <div className="grid grid-cols-2 gap-2.5 @2xl:grid-cols-3">
@@ -794,42 +790,41 @@ export function LeistungsverzeichnisDetailPage({ layout = "kompakt" }: { layout?
           restliche Breite. */}
       <div className={dicht ? "grid items-start gap-4 lg:grid-cols-[320px_minmax(0,1fr)]" : "space-y-4"}>
       {kannVerwalten ? (
-        <div className="card-ap p-3">
-          <KundenZuweisung kundenIds={lv.kunden_ids} onChange={(ids) => kundenSpeichern.mutate(ids)} />
-        </div>
+        <Karte titel="Kunden-Zuweisung">
+          <KundenZuweisung ohneTitel kundenIds={lv.kunden_ids} onChange={(ids) => kundenSpeichern.mutate(ids)} />
+        </Karte>
       ) : (
         lv.kunden_ids.length > 0 && (
           <p className="text-sekundaer text-label2">{lv.kunden_ids.length} Kunde(n) zugewiesen</p>
         )
       )}
 
-      <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-fliess font-semibold text-label2">Positionen</h2>
-        {kannVerwalten && (
-          <button
-            onClick={() => setNeuePosition(true)}
-            className="btn-touch flex items-center gap-1.5 btn-ap-primary px-3 py-2 text-sekundaer font-semibold"
-          >
-            <Plus size={14} strokeWidth={1.5} />
-            Neue Position
-          </button>
+      <Karte
+        titel="Positionen"
+        aktion={
+          kannVerwalten && (
+            <button
+              onClick={() => setNeuePosition(true)}
+              className="btn-ap-primary flex items-center gap-1.5 px-3 py-1.5 text-sekundaer font-semibold max-md:min-h-[44px]"
+            >
+              <Plus size={14} strokeWidth={2.5} />
+              Neue Position
+            </button>
+          )
+        }
+      >
+        {positionenLaden ? (
+          <DetailSkeleton />
+        ) : !positionen || positionen.length === 0 ? (
+          <EmptyState icon={ClipboardList} text="Noch keine Positionen in diesem Leistungsverzeichnis." />
+        ) : (
+          <div className="divide-y-[0.5px] divide-sep">
+            {positionen.map((p) => (
+              <LvHauptpunktZeile key={p.id} leistungsverzeichnisId={id!} position={p} layout={layout} />
+            ))}
+          </div>
         )}
-      </div>
-
-      {positionenLaden ? (
-        <DetailSkeleton />
-      ) : !positionen || positionen.length === 0 ? (
-        <EmptyState icon={ClipboardList} text="Noch keine Positionen in diesem Leistungsverzeichnis." />
-      ) : (
-        <div className="space-y-2">
-          {positionen.map((p) => (
-            <LvHauptpunktZeile key={p.id} leistungsverzeichnisId={id!} position={p} layout={layout} />
-          ))}
-        </div>
-      )}
-
-      </div>
+      </Karte>
       </div>
 
       {neuePosition && (

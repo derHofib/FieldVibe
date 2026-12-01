@@ -88,7 +88,7 @@ export function SettingsPage() {
   const zeigeBetrieb = hatRecht("kunden", "sehen") || hatRecht("formulare", "sehen") || zeigeKennzahlen;
 
   return (
-    <div className="space-y-6">
+    <div className={istOfficeHost() ? "" : "space-y-6"}>
       {istOfficeHost() ? (
         <SeitenKopf titel="Einstellungen" untertitel={`Verwaltung für ${currentUser?.mandant_name ?? "diesen Mandanten"}.`} />
       ) : (
@@ -99,7 +99,7 @@ export function SettingsPage() {
           </p>
         </div>
       )}
-      <div className={istOfficeHost() ? "grid max-w-[1100px] items-start gap-4 lg:grid-cols-2" : "space-y-1"}>
+      <div className={istOfficeHost() ? "max-w-[860px] space-y-4" : "space-y-1"}>
 
       <Block titel="Team">
         {/* Custom-Rollen duerfen die Seite oeffnen, das Backend sperrt aber /api/users und

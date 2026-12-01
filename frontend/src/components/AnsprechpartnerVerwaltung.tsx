@@ -3,8 +3,9 @@ import { useState } from "react";
 
 import { AnlegenPanel } from "./AnlegenPanel";
 import { useBestaetigung } from "./ConfirmDialog";
-import { Feld, FELD_KLASSE, NEU_BUTTON_KLASSE } from "./FormularFeld";
+import { Feld, FELD_KLASSE } from "./FormularFeld";
 import type { Ansprechpartner, Eskalationsstufe } from "../types";
+import { Karte } from "./apple/Karte";
 import { Select } from "./apple/Select";
 import { AnrufButton, AnrufLink } from "./telefonat/AnrufLink";
 
@@ -143,26 +144,22 @@ export function AnsprechpartnerVerwaltung({
   }
 
   return (
-    <div>
-      <div className="mb-2 flex items-center justify-between">
-        <h2 className="text-fliess font-semibold text-label2">Ansprechpartner</h2>
-        {kannVerwalten && (
-          <button onClick={() => setNeuAnlegen(true)} className={NEU_BUTTON_KLASSE}>
-            + Neuer Ansprechpartner
-          </button>
-        )}
-      </div>
+    <>
+      <Karte
+        titel="Ansprechpartner"
+        aktion={
+          kannVerwalten && (
+            <button onClick={() => setNeuAnlegen(true)} className="btn-ap px-3 py-1.5 text-sekundaer font-semibold">
+              + Neuer Ansprechpartner
+            </button>
+          )
+        }
+      >
+        {liste.length === 0 && <p className="text-sekundaer text-label2">Noch keine Ansprechpartner hinterlegt.</p>}
 
-      {liste.length === 0 && (
-        <p className="text-sekundaer text-label2">Noch keine Ansprechpartner hinterlegt.</p>
-      )}
-
-      <div className="space-y-2">
-        {liste.map((a) => (
-            <div
-              key={a.id}
-              className="card-ap p-3"
-            >
+        <ul className="divide-y-[0.5px] divide-sep">
+          {liste.map((a) => (
+            <li key={a.id} className="py-3 first:pt-1 last:pb-0">
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <div className="text-fliess font-medium text-label">{a.name}</div>
@@ -205,25 +202,23 @@ export function AnsprechpartnerVerwaltung({
               )}
               {a.notiz && <p className="mt-1 text-sekundaer text-label2">{a.notiz}</p>}
               {kannVerwalten && (
-                <div className="mt-2 flex gap-3">
-                  <button
-                    onClick={() => setBearbeitenId(a.id)}
-                    className="btn-touch text-sekundaer text-tint underline "
-                  >
+                <div className="mt-2 flex gap-1.5">
+                  <button onClick={() => setBearbeitenId(a.id)} className="btn-ap-ghost text-sekundaer font-semibold">
                     Bearbeiten
                   </button>
                   <button
                     onClick={() => void entfernen(a)}
                     disabled={speichernMutation.isPending}
-                    className="btn-touch text-sekundaer text-st-fehlt underline disabled:opacity-50 "
+                    className="btn-ap-ghost text-sekundaer font-semibold" style={{ color: "var(--st-fehlt-text)" }}
                   >
                     Entfernen
                   </button>
                 </div>
               )}
-            </div>
-        ))}
-      </div>
+            </li>
+          ))}
+        </ul>
+      </Karte>
 
       <AnlegenPanel offen={neuAnlegen && kannVerwalten} titel="Neuer Ansprechpartner" onClose={() => setNeuAnlegen(false)}>
         <AnsprechpartnerForm eintrag={leerFormular()} onSpeichern={hinzufuegen} speichernLaeuft={speichernMutation.isPending} />
@@ -238,6 +233,6 @@ export function AnsprechpartnerVerwaltung({
           />
         </AnlegenPanel>
       )}
-    </div>
+    </>
   );
 }

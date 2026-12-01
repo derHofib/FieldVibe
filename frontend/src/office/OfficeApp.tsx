@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Navigate, Outlet, Route, Routes, useSearchParams } from "react-router-dom";
+import { Navigate, Outlet, Route, Routes, useParams, useSearchParams } from "react-router-dom";
 
 import { useGlobaleSucheFenster } from "../components/suche/GlobaleSucheProvider";
 import { useAuth } from "../context/AuthContext";
@@ -26,6 +26,7 @@ import { LeistungsverzeichnisPage } from "../pages/feld/LeistungsverzeichnisPage
 import { MeineAufgabeSeite } from "./aufgaben/MeineAufgabeSeite";
 import { MeineAufgabenOffice } from "./aufgaben/MeineAufgabenOffice";
 import { PapierkorbPage } from "../pages/feld/PapierkorbPage";
+import { PlanSymbolePage } from "../pages/feld/PlanSymbolePage";
 import { KiVerbindenPage } from "../pages/KiVerbindenPage";
 import { ProfilePage } from "../pages/feld/ProfilePage";
 import { OfficePruefmittelPage } from "./pruefmittel/OfficePruefmittelPage";
@@ -160,6 +161,18 @@ export function OfficeApp() {
             }
           />
 
+          {/* Operativ-Seiten in Desktop-Breite statt der schmalen Lesespalte. */}
+          <Route path="/anlagen/:id" element={<div className="max-w-[1400px]"><AnlageProfilePage /></div>} />
+          <Route path="/standorte/:id" element={<div className="max-w-[1400px]"><StandortDetailPage /></div>} />
+          <Route path="/dauerauftraege" element={<div className="max-w-[1400px]"><DauerauftraegePage /></div>} />
+          <Route path="/dauerauftraege/:id" element={<div className="max-w-[1400px]"><DauerauftragDetailPage /></div>} />
+          <Route path="/bestellungen/:id" element={<div className="max-w-[1400px]"><BestellungDetailPage /></div>} />
+          <Route path="/abwesenheiten" element={<div className="max-w-[1400px]"><OfficeAbwesenheitenPage /></div>} />
+          <Route path="/team-zeiten" element={<div className="max-w-[1400px]"><TeamZeitenPage /></div>} />
+          <Route path="/vorgaenge/:id/zeit" element={<VorgangVollbildWeiche />} />
+          <Route path="/vorgaenge/:id/verlauf" element={<VorgangVollbildWeiche />} />
+          <Route path="/vorgaenge/:id/positionen" element={<VorgangVollbildWeiche />} />
+
           {/* Leistungsverzeichnis nutzt die Desktop-Breite (Tabelle, Seitenspalte)
               statt der schmalen Lesespalte; layout="dicht" schaltet die
               Feld-App-Seiten darauf um, ohne die Feld-App zu veraendern. */}
@@ -232,35 +245,30 @@ export function OfficeApp() {
           <Route path="/integrationen" element={<IntegrationenPage />} />
           <Route path="/anlagen-felder" element={<AnlagenFelderPage />} />
 
+          {/* Typ 1 ohne Detailspalte: eigener SeitenKopf, deshalb nicht in der Lesespalte. */}
+          <Route path="/benachrichtigungen" element={<NotificationsPage />} />
+          <Route path="/highlights" element={<HighlightsPage />} />
+          {/* Typ-7-Seiten (Formular in Karten), Typ-2-Tabellen und Dauerauftraege: eigene Breite statt der schmalen Lesespalte */}
+          <Route path="/dauerauftraege/neu" element={<DauerauftragNeuPage />} />
+          <Route path="/accounts" element={<UsersPage />} />
+          <Route path="/einstellungen" element={<SettingsPage />} />
+          <Route path="/einstellungen/seitenleiste" element={<OfficeNavSettingsPage />} />
+          <Route path="/einstellungen/kategorien" element={<OfficeNavKategorienPage />} />
+          <Route path="/papierkorb" element={<PapierkorbPage />} />
+          <Route path="/plan-symbole" element={<PlanSymbolePage />} />
+          {/* Detailseiten Typ 3: zwei Spalten ab Containerbreite, deshalb breiter als die Lesespalte */}
+          <Route path="/angebote/:id" element={<div className="max-w-[1400px]"><AngebotDetailPage /></div>} />
+          <Route path="/rechnungen/:id" element={<div className="max-w-[1400px]"><RechnungDetailPage /></div>} />
+
           {/* Aus der Feld-App uebernommen, in begrenzter Lesespalte */}
           <Route element={<SchmaleSpalte />}>
           <Route path="/feed" element={<Navigate to="/vorgaenge" replace />} />
           <Route path="/vorgaenge/:id" element={<VorgangDetailPage />} />
-          <Route path="/vorgaenge/:id/zeit" element={<VorgangDetailPage ansicht="zeit" />} />
-          <Route path="/vorgaenge/:id/verlauf" element={<VorgangDetailPage ansicht="verlauf" />} />
-          <Route path="/vorgaenge/:id/positionen" element={<VorgangDetailPage ansicht="positionen" />} />
           <Route path="/ki-verbinden" element={<KiVerbindenPage layout="office" />} />
           <Route path="/suche" element={<SucheDeepLink startseite={startseite} />} />
-          <Route path="/anlagen/:id" element={<AnlageProfilePage />} />
-          <Route path="/standorte/:id" element={<StandortDetailPage />} />
           <Route path="/form-submissions/:id" element={<FormSubmissionAusfuellenPage />} />
-          <Route path="/dauerauftraege" element={<DauerauftraegePage />} />
-          <Route path="/dauerauftraege/neu" element={<DauerauftragNeuPage />} />
-          <Route path="/dauerauftraege/:id" element={<DauerauftragDetailPage />} />
-          <Route path="/angebote/:id" element={<AngebotDetailPage />} />
-          <Route path="/rechnungen/:id" element={<RechnungDetailPage />} />
-          <Route path="/bestellungen/:id" element={<BestellungDetailPage />} />
-          <Route path="/benachrichtigungen" element={<NotificationsPage />} />
-          <Route path="/highlights" element={<HighlightsPage />} />
-          <Route path="/accounts" element={<UsersPage />} />
-          <Route path="/einstellungen" element={<SettingsPage />} />
-          <Route path="/einstellungen/seitenleiste" element={<OfficeNavSettingsPage />} />
           <Route path="/einstellungen/arbeitszeit" element={<OfficeArbeitszeitEinstellungenPage />} />
-          <Route path="/abwesenheiten" element={<OfficeAbwesenheitenPage />} />
-          <Route path="/einstellungen/kategorien" element={<OfficeNavKategorienPage />} />
           <Route path="/techniker-zuweisungen" element={<Navigate to="/kunden" replace />} />
-          <Route path="/team-zeiten" element={<TeamZeitenPage />} />
-          <Route path="/papierkorb" element={<PapierkorbPage />} />
           </Route>
 
           <Route path="/" element={<Navigate to={startseite} replace />} />
@@ -274,6 +282,13 @@ export function OfficeApp() {
 // Die uebernommenen Seiten sind fuer eine schmale Spalte entworfen. Ueber die
 // volle Monitorbreite gezerrt werden Formulare und Detailansichten unlesbar,
 // deshalb bekommen sie hier eine begrenzte Lesespalte statt der vollen Breite.
+/** Die Unterseiten /zeit, /verlauf, /positionen sind Feld-App-Seiten; im Office liegen
+ * dieselben Inhalte als Reiter bzw. Verlaufsspalte auf der ganzen Seite. */
+function VorgangVollbildWeiche() {
+  const { id } = useParams<{ id: string }>();
+  return <Navigate to={`/vorgaenge/${id}/vollbild`} replace />;
+}
+
 function SchmaleSpalte() {
   return (
     <div className="office-schmal max-w-3xl">

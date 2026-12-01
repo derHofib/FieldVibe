@@ -6,7 +6,7 @@ import { useNavigate } from "react-router-dom";
 import { standorteApi } from "../../../api/endpoints";
 import { ApiError } from "../../../api/client";
 import { AnlegenPanel } from "../../../components/AnlegenPanel";
-import { Feld, FELD_KLASSE, NEU_BUTTON_KLASSE } from "../../../components/FormularFeld";
+import { Feld, FELD_KLASSE } from "../../../components/FormularFeld";
 import { EmptyState } from "../../../components/EmptyState";
 import { FehlerZustand } from "../../../components/FehlerZustand";
 import { SkeletonList } from "../../../components/Skeleton";
@@ -57,7 +57,7 @@ function NeuerStandort({ kundeId }: { kundeId: string }) {
 
   return (
     <>
-      <button onClick={() => setZeigen(true)} className={NEU_BUTTON_KLASSE}>
+      <button onClick={() => setZeigen(true)} className="btn-ap px-3 py-1.5 text-sekundaer font-semibold max-md:min-h-[44px]">
         + Neuer Standort
       </button>
       <AnlegenPanel offen={zeigen} titel="Neuer Standort" onClose={() => setZeigen(false)}>
@@ -86,9 +86,10 @@ function NeuerStandort({ kundeId }: { kundeId: string }) {
               {error}
             </p>
           )}
-          <button type="submit" disabled={createMutation.isPending} className="btn-touch btn-ap-primary w-full rounded-md py-2 text-sekundaer font-medium">
-            Anlegen
+          <div className="flex justify-end">
+            <button type="submit" disabled={createMutation.isPending} className="btn-ap-primary px-4 py-2 text-sekundaer font-semibold max-md:min-h-[44px] max-md:w-full">            Anlegen
           </button>
+          </div>
         </form>
       </AnlegenPanel>
     </>
@@ -144,7 +145,7 @@ export function StandorteVerwaltung({ kundeId, kannVerwalten }: { kundeId: strin
               {kannVerwalten && (
                 <button
                   onClick={() => toggleAktivMutation.mutate({ id: s.id, aktiv: !s.aktiv })}
-                  className="btn-touch shrink-0 btn-ap px-3 py-1.5 text-sekundaer font-semibold"
+                  className="btn-ap max-md:min-h-[44px] shrink-0 px-3 py-1.5 text-sekundaer font-semibold"
                 >
                   {s.aktiv ? "Deaktivieren" : "Aktivieren"}
                 </button>

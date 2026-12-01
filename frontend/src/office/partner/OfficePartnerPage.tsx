@@ -203,6 +203,7 @@ export function OfficePartnerPage() {
 
       <AnlegenPanel offen={neu} onClose={() => setNeu(false)} titel="Neuer Partner">
         <PartnerAnlegenFormular
+          onAbbrechen={() => setNeu(false)}
           onAngelegt={(p) => {
             setNeu(false);
             navigate(`/partner/${p.id}`);

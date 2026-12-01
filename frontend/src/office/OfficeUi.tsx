@@ -30,10 +30,10 @@ export function SeitenKopf({
       <div>
         <h1 className="ap-heading text-titel-desktop font-semibold text-label">
           {titel}
-          {anzahl !== undefined && <span className="ml-2 text-sekundaer font-medium text-label3">{anzahl}</span>}
+          {anzahl !== undefined && anzahl > 0 && <span className="ml-2 text-sekundaer font-medium text-label3">{anzahl}</span>}
           {zusatz && <span className="ml-2 text-sekundaer font-medium text-label3">{zusatz}</span>}
         </h1>
-        {untertitel && <p className="mt-1 text-sekundaer text-label2">{untertitel}</p>}
+        {untertitel && <p className="mt-1 max-w-[720px] text-sekundaer text-label2">{untertitel}</p>}
       </div>
       {/* Reihenfolge rechts: Umschalter und Sonstiges, Glocke, Hell/Dunkel, dann die
           eine gefuellte Hauptaktion (.btn-ap-primary) -- unabhaengig von der Kindreihenfolge. */}

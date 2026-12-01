@@ -13,6 +13,7 @@ import { ZeichenLeistungsort } from "../../components/rechnung/ZeichenLeistungso
 import { GueltigkeitSheet } from "../../components/angebot/GueltigkeitSheet";
 import { SegmentedControl } from "../../components/apple/SegmentedControl";
 import { StatusPille } from "../../components/apple/StatusPille";
+import { Karte } from "../../components/apple/Karte";
 import { EckdatenKachel } from "../../components/apple/EckdatenKachel";
 import { VerknuepfungsLink } from "../../components/apple/VerknuepfungsLink";
 import { EmailSection } from "../../components/EmailSection";
@@ -33,9 +34,10 @@ import { openPdfBlob } from "../../utils/pdf";
 import type { AngebotMwstSatz, Leistungsort, AngebotPosition, AngebotPositionstyp } from "../../types";
 import { useBestaetigung } from "../../components/ConfirmDialog";
 import { DetailSkeleton } from "../../components/Skeleton";
-import { AktionsMenue } from "../../components/AktionsMenue";
+import { DetailKopf } from "../../office/DetailKopf";
 import { FeldDetailKopf } from "../../components/feld/FeldDetailKopf";
 import { istOfficeHost } from "../../office/hostname";
+import { AktionsMenue } from "../../components/AktionsMenue";
 
 const POSITIONSTYP_LABEL: Record<AngebotPositionstyp, string> = {
   material: "Material",
@@ -56,7 +58,7 @@ function PositionInhalt({ p }: { p: AngebotPosition }) {
     <>
       <div className="text-label">
         {p.positionstyp === "arbeitszeit" && (
-          <span className="mr-1.5 border rounded-[var(--radius-ap-pill)] border-st-arbeit px-1.5 py-0.5 text-meta text-st-arbeit ">
+          <span className="mr-1.5 rounded-full bg-fill px-2 py-0.5 text-meta font-medium text-label2">
             {POSITIONSTYP_LABEL.arbeitszeit}
           </span>
         )}
@@ -65,9 +67,9 @@ function PositionInhalt({ p }: { p: AngebotPosition }) {
         {p.beschreibung}
       </div>
       <div className="text-sekundaer text-label2">
-        {p.menge} {p.einheit} × {p.einzelpreis} EUR
+        {p.menge} {p.einheit} × {formatEuro(p.einzelpreis)}
         {p.einzelpreis_lohn !== null && p.einzelpreis_material !== null && (
-          <> (Lohn {p.einzelpreis_lohn} · Material {p.einzelpreis_material})</>
+          <> (Lohn {formatEuro(p.einzelpreis_lohn)} · Material {formatEuro(p.einzelpreis_material)})</>
         )}
       </div>
     </>
@@ -228,7 +230,6 @@ export function AngebotDetailPage({ id: idProp }: { id?: string } = {}) {
   }
   if (!angebot) return <DetailSkeleton />;
 
-  const office = istOfficeHost();
   const istEntwurf = angebot.status === "entwurf";
   const ablauf = ablaufAnzeige(angebot, heuteIso());
   const positionIds = angebot.positionen.map((p) => p.id);
@@ -236,15 +237,10 @@ export function AngebotDetailPage({ id: idProp }: { id?: string } = {}) {
     .map((m) => (m.error instanceof ApiError ? m.error.message : m.isError ? "Aktion fehlgeschlagen" : null))
     .find(Boolean);
 
-  return (
-    <div className="space-y-4 @container">
-      {office ? (
-        <>
-      <div className="flex items-center justify-between">
-        <button onClick={() => navigate(-1)} className="text-sekundaer text-label2">
-          ← Zurück
-        </button>
-        {kannLoeschen && (
+  const office = istOfficeHost();
+  const loeschMenue = (
+    <>
+{kannLoeschen && (
           <AktionsMenue
             label="Weitere Aktionen"
             touch
@@ -263,103 +259,9 @@ export function AngebotDetailPage({ id: idProp }: { id?: string } = {}) {
             ]}
           />
         )}
-      </div>
-
-      <div className="card-ap p-4">
-        <div className="flex items-start justify-between">
-          <div>
-            <div className="text-meta text-label2">{angebot.angebotsnummer}</div>
-            <h1 className="font-heading text-titel-desktop font-semibold text-label">
-              {kunde ? <VerknuepfungsLink to={`/kunden/${kunde.id}`}>{kunde.name}</VerknuepfungsLink> : "…"}
-            </h1>
-          </div>
-          <div className="flex flex-wrap justify-end gap-1.5">
-            <StatusPille status={ANGEBOT_STATUS_TOKEN[angebot.status]} label={ANGEBOT_STATUS_LABEL[angebot.status]} />
-            {ablauf.art === "abgelaufen" && <StatusPille status="arbeit" label="Abgelaufen" />}
-          </div>
-        </div>
-        {angebot.gueltig_bis && (
-          <p className="mt-1 text-sekundaer text-label2">
-            Gültig bis {formatIsoTag(angebot.gueltig_bis)}
-            {ablauf.art === "laeuft_bald_ab" && (
-              <span className="font-medium text-st-arbeit"> · {ablaufText(ablauf)}</span>
-            )}
-            {(istEntwurf || angebot.status === "versendet") && (
-              <>
-                {" · "}
-                <button type="button" onClick={() => setGueltigkeitOffen(true)} className="font-medium text-tint">
-                  Ändern
-                </button>
-              </>
-            )}
-          </p>
-        )}
-        {!angebot.gueltig_bis && (istEntwurf || angebot.status === "versendet") && (
-          <button type="button" onClick={() => setGueltigkeitOffen(true)} className="mt-1 text-sekundaer font-medium text-tint">
-            Gültigkeit festlegen
-          </button>
-        )}
-        <button
-          onClick={() => pdfMutation.mutate()}
-          disabled={pdfMutation.isPending}
-          className="btn-touch mt-3 flex items-center justify-center gap-1 rounded-md bg-fill px-3 py-1.5 text-sekundaer font-medium text-label disabled:opacity-50 "
-        >
-          <FileText size={14} strokeWidth={2} /> PDF anzeigen
-        </button>
-      </div>
-
-        </>
-      ) : (
-        <>
-          <FeldDetailKopf
-            titel={kunde ? kunde.name : "…"}
-            ueber={
-              <span className="inline-flex flex-wrap items-center gap-2">
-                {angebot.angebotsnummer}
-                <StatusPille status={ANGEBOT_STATUS_TOKEN[angebot.status]} label={ANGEBOT_STATUS_LABEL[angebot.status]} />
-                {ablauf.art === "abgelaufen" && <StatusPille status="arbeit" label="Abgelaufen" />}
-              </span>
-            }
-            unter={
-              <>
-                {kunde && <VerknuepfungsLink to={`/kunden/${kunde.id}`}>Zum Kunden</VerknuepfungsLink>}
-                {(istEntwurf || angebot.status === "versendet") && (
-                  <button type="button" onClick={() => setGueltigkeitOffen(true)} className="link-fein ml-3 font-medium text-label">
-                    {angebot.gueltig_bis ? "Gültigkeit ändern" : "Gültigkeit festlegen"}
-                  </button>
-                )}
-              </>
-            }
-            menue={
-              kannLoeschen ? (
-                <AktionsMenue
-                  label="Weitere Aktionen"
-                  touch
-                  eintraege={[
-                    {
-                      label: "Angebot löschen",
-                      icon: Trash2,
-                      destruktiv: true,
-                      disabled: deleteMutation.isPending,
-                      onClick: async () => {
-                        if (await bestaetigen({ titel: "Angebot löschen?", text: "Es wandert in den Papierkorb.", bestaetigenLabel: "Löschen" })) {
-                          deleteMutation.mutate();
-                        }
-                      },
-                    },
-                  ]}
-                />
-              ) : undefined
-            }
-          />
-          <div>
-            <button onClick={() => pdfMutation.mutate()} disabled={pdfMutation.isPending} className="btn-touch btn-ap disabled:opacity-50">
-              <FileText size={16} strokeWidth={1.75} /> PDF anzeigen
-            </button>
-          </div>
-        </>
-      )}
-
+    </>
+  );
+  const eckdaten = (
       <div className="grid grid-cols-2 gap-2.5 @2xl:grid-cols-4">
         <EckdatenKachel icon={Euro} label="Brutto" wert={formatEuro(angebot.gesamt_brutto)} zweiteZeile={`${formatEuro(angebot.gesamt_netto)} netto`} />
         <EckdatenKachel
@@ -376,16 +278,112 @@ export function AngebotDetailPage({ id: idProp }: { id?: string } = {}) {
           zweiteZeile={angebot.angenommen_am ? `Angenommen ${new Date(angebot.angenommen_am).toLocaleDateString("de-DE")}` : angebot.abgelehnt_am ? `Abgelehnt ${new Date(angebot.abgelehnt_am).toLocaleDateString("de-DE")}` : "noch nicht versendet"}
         />
       </div>
+  );
 
-      <ZeichenLeistungsort
-        beleg="Angebot"
-        kundenReferenz={angebot.kunden_referenz}
-        leistungsort={angebot.leistungsort}
-        aenderbar={istEntwurf}
-        speichern={(body) => kopfMutation.mutateAsync(body)}
-        fehler={kopfMutation.error instanceof ApiError ? kopfMutation.error.message : kopfMutation.isError ? "Speichern fehlgeschlagen" : null}
-      />
+  const sheets = (
+    <>
+      {bearbeitetePosition && (
+        <AngebotPositionSheet
+          key={bearbeitetePosition.id}
+          angebotId={angebot.id}
+          position={bearbeitetePosition}
+          onClose={() => setBearbeitetePosition(null)}
+        />
+      )}
+      {lvOffen && (
+        <AngebotLvUebernahme
+          angebotId={angebot.id}
+          kundeId={angebot.kunde_id}
+          onClose={() => {
+            setLvOffen(false);
+            setShowForm(false);
+          }}
+        />
+      )}
+      {gueltigkeitOffen && (
+        <GueltigkeitSheet
+          angebotId={angebot.id}
+          aktuell={angebot.gueltig_bis}
+          onClose={() => setGueltigkeitOffen(false)}
+        />
+      )}
+    </>
+  );
 
+  if (office) {
+    const statusAktionen = (
+      <>
+        {istEntwurf && (
+          <button
+            onClick={() => statusMutation.mutate("versendet")}
+            disabled={statusMutation.isPending}
+            className="btn-ap-primary px-3 py-1.5 text-sekundaer font-semibold disabled:opacity-50"
+          >
+            An Kunden senden
+          </button>
+        )}
+        {angebot.status === "versendet" && (
+          <>
+            <button
+              onClick={() => statusMutation.mutate("abgelehnt")}
+              disabled={statusMutation.isPending}
+              className="btn-ap px-3 py-1.5 text-sekundaer font-semibold disabled:opacity-50"
+            >
+              Abgelehnt
+            </button>
+            <button
+              onClick={() => statusMutation.mutate("angenommen")}
+              disabled={statusMutation.isPending || angebot.ist_abgelaufen}
+              className="btn-ap-primary px-3 py-1.5 text-sekundaer font-semibold disabled:opacity-50"
+            >
+              Angenommen
+            </button>
+          </>
+        )}
+      </>
+    );
+    return (
+      <div className="@container">
+        <DetailKopf
+          zurueckLabel="Angebote"
+          zurueckZiel="/angebote"
+          pfadEnde={angebot.angebotsnummer}
+          titel={kunde ? <VerknuepfungsLink to={`/kunden/${kunde.id}`}>{kunde.name}</VerknuepfungsLink> : "…"}
+          meta={
+            <>
+              <StatusPille status={ANGEBOT_STATUS_TOKEN[angebot.status]} label={ANGEBOT_STATUS_LABEL[angebot.status]} />
+              {ablauf.art === "abgelaufen" && <StatusPille status="arbeit" label="Abgelaufen" />}
+              {angebot.gueltig_bis && <span>Gültig bis {formatIsoTag(angebot.gueltig_bis)}</span>}
+              {(istEntwurf || angebot.status === "versendet") && (
+                <button type="button" onClick={() => setGueltigkeitOffen(true)} className="font-medium text-label hover:underline">
+                  {angebot.gueltig_bis ? "Ändern" : "Gültigkeit festlegen"}
+                </button>
+              )}
+              {angebot.status === "angenommen" && angebot.auftrag_vorgang_id && (
+                <Link to={`/vorgaenge/${angebot.auftrag_vorgang_id}`} className="font-medium text-label hover:underline">
+                  Zum Auftrag →
+                </Link>
+              )}
+            </>
+          }
+          aktionen={
+            <>
+              <button
+                onClick={() => pdfMutation.mutate()}
+                disabled={pdfMutation.isPending}
+                className="btn-ap gap-1 px-3 py-1.5 text-sekundaer font-semibold disabled:opacity-50"
+              >
+                <FileText size={14} strokeWidth={2} /> PDF anzeigen
+              </button>
+              {statusAktionen}
+              {kannLoeschen && loeschMenue}
+            </>
+          }
+        />
+        <div className="space-y-4">
+          {eckdaten}
+          <div className="grid items-start gap-4 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,380px)]">
+            <div className="space-y-4">
       {ablauf.art === "abgelaufen" && (
         <Hinweiskasten ton="warnung" titel="Angebot abgelaufen">
           <p>
@@ -395,33 +393,34 @@ export function AngebotDetailPage({ id: idProp }: { id?: string } = {}) {
           <button
             type="button"
             onClick={() => setGueltigkeitOffen(true)}
-            className="btn-touch mt-1 rounded-md bg-fill px-3 py-1.5 text-sekundaer font-medium text-label"
+            className="btn-ap mt-1 px-3 py-1.5 text-sekundaer font-semibold max-md:min-h-[44px]"
           >
             Gültigkeit verlängern
           </button>
         </Hinweiskasten>
       )}
 
-      <div className="card-ap p-4">
-        <div className="mb-2 flex items-center justify-between">
-          <h2 className="text-fliess font-semibold text-label2">Positionen</h2>
-          {istEntwurf && (
-            <div className="flex gap-3">
+      <Karte
+        titel="Positionen"
+        aktion={
+          istEntwurf && (
+            <>
               <button
                 onClick={() => setTitelText((t) => (t === null ? "" : null))}
-                className="btn-touch text-sekundaer font-medium text-tint "
+                className="btn-ap px-3 py-1.5 text-sekundaer font-semibold max-md:min-h-[44px]"
               >
                 {titelText === null ? "+ Titel" : "Abbrechen"}
               </button>
               <button
                 onClick={() => setShowForm((v) => !v)}
-                className="btn-touch text-sekundaer font-medium text-tint "
+                className="btn-ap px-3 py-1.5 text-sekundaer font-semibold max-md:min-h-[44px]"
               >
                 {showForm ? "Abbrechen" : "+ Position"}
               </button>
-            </div>
-          )}
-        </div>
+            </>
+          )
+        }
+      >
 
         {istEntwurf && titelText !== null && (
           <div className="mb-3 flex gap-2">
@@ -435,7 +434,7 @@ export function AngebotDetailPage({ id: idProp }: { id?: string } = {}) {
             <button
               disabled={!titelText.trim() || addTitelMutation.isPending}
               onClick={() => addTitelMutation.mutate(1)}
-              className="btn-touch rounded-md btn-ap-primary px-3 py-1.5 text-sekundaer font-medium disabled:opacity-50"
+              className="btn-ap-primary px-3 py-1.5 text-sekundaer font-semibold max-md:min-h-[44px] disabled:opacity-50"
             >
               Hinzufügen
             </button>
@@ -447,7 +446,7 @@ export function AngebotDetailPage({ id: idProp }: { id?: string } = {}) {
             <button
               type="button"
               onClick={() => setLvOffen(true)}
-              className="btn-touch w-full rounded-md bg-fill px-3 py-2 text-sekundaer font-medium text-tint"
+              className="btn-ap w-full px-3 py-2 text-sekundaer font-semibold max-md:min-h-[44px]"
             >
               Aus Leistungsverzeichnis übernehmen…
             </button>
@@ -506,7 +505,7 @@ export function AngebotDetailPage({ id: idProp }: { id?: string } = {}) {
             <button
               disabled={!form.beschreibung || addPositionMutation.isPending}
               onClick={() => addPositionMutation.mutate()}
-              className="btn-touch w-full rounded-md btn-ap-primary px-3 py-1.5 text-sekundaer font-medium disabled:opacity-50"
+              className="btn-ap-primary w-full px-3 py-1.5 text-sekundaer font-semibold max-md:min-h-[44px] disabled:opacity-50"
             >
               Hinzufügen
             </button>
@@ -516,12 +515,12 @@ export function AngebotDetailPage({ id: idProp }: { id?: string } = {}) {
         {angebot.positionen.length === 0 ? (
           <p className="text-sekundaer text-label2">Noch keine Positionen.</p>
         ) : (
-          <div className="space-y-1.5">
+          <div className="divide-y-[0.5px] divide-sep">
             {angebot.positionen.map((p, index) => (
               <div
                 key={p.id}
-                className={`flex items-center justify-between gap-2 rounded-md bg-fill p-2 text-sekundaer ${
-                  p.zeilentyp === "titel" ? "mt-2 font-semibold" : p.ordnungszahl?.includes(".") ? "ml-3" : ""
+                className={`flex items-center justify-between gap-2 py-2.5 text-sekundaer ${
+                  p.zeilentyp === "titel" ? "bg-fill2/60 px-2 font-semibold dark:bg-fill" : p.ordnungszahl?.includes(".") ? "pl-4" : ""
                 }`}
               >
                 {istEntwurf ? (
@@ -539,7 +538,7 @@ export function AngebotDetailPage({ id: idProp }: { id?: string } = {}) {
                   </div>
                 )}
                 <div className="shrink-0 font-medium text-label">
-                  {p.zeilentyp === "titel" ? (p.zwischensumme ? `Σ ${p.zwischensumme} EUR` : "") : `${p.gesamt} EUR`}
+                  {p.zeilentyp === "titel" ? (p.zwischensumme ? `Σ ${formatEuro(p.zwischensumme)}` : "") : formatEuro(p.gesamt)}
                 </div>
                 {istEntwurf && angebot.positionen.length > 1 && (
                   <div className="flex shrink-0 flex-col">
@@ -548,7 +547,7 @@ export function AngebotDetailPage({ id: idProp }: { id?: string } = {}) {
                       onClick={() => neuOrdnenMutation.mutate(verschiebePosition(positionIds, index, -1))}
                       disabled={index === 0 || neuOrdnenMutation.isPending}
                       aria-label={`Position ${p.position} nach oben`}
-                      className="btn-touch p-0.5 text-label2 disabled:opacity-30"
+                      className="p-0.5 text-label2 disabled:opacity-30 max-md:min-h-[44px] max-md:min-w-[44px]"
                     >
                       <ChevronUp size={16} strokeWidth={2} />
                     </button>
@@ -557,7 +556,7 @@ export function AngebotDetailPage({ id: idProp }: { id?: string } = {}) {
                       onClick={() => neuOrdnenMutation.mutate(verschiebePosition(positionIds, index, 1))}
                       disabled={index === angebot.positionen.length - 1 || neuOrdnenMutation.isPending}
                       aria-label={`Position ${p.position} nach unten`}
-                      className="btn-touch p-0.5 text-label2 disabled:opacity-30"
+                      className="p-0.5 text-label2 disabled:opacity-30 max-md:min-h-[44px] max-md:min-w-[44px]"
                     >
                       <ChevronDown size={16} strokeWidth={2} />
                     </button>
@@ -594,14 +593,327 @@ export function AngebotDetailPage({ id: idProp }: { id?: string } = {}) {
           <div className="text-right">
             {Number(angebot.summe_lohn) > 0 && Number(angebot.summe_material) > 0 && (
               <div className="text-meta text-label3">
-                davon Lohn {angebot.summe_lohn} EUR · Material {angebot.summe_material} EUR
+                davon Lohn {formatEuro(angebot.summe_lohn ?? 0)} · Material {formatEuro(angebot.summe_material ?? 0)}
               </div>
             )}
-            <div className="text-label2">Netto: {angebot.gesamt_netto} EUR</div>
-            <div className="font-semibold text-label">Brutto: {angebot.gesamt_brutto} EUR</div>
+            <div className="text-label2">Netto: {formatEuro(angebot.gesamt_netto)}</div>
+            <div className="font-semibold text-label">Brutto: {formatEuro(angebot.gesamt_brutto)}</div>
           </div>
         </div>
+      </Karte>
+
+            </div>
+            <div className="space-y-4">
+      <ZeichenLeistungsort
+        beleg="Angebot"
+        kundenReferenz={angebot.kunden_referenz}
+        leistungsort={angebot.leistungsort}
+        aenderbar={istEntwurf}
+        speichern={(body) => kopfMutation.mutateAsync(body)}
+        fehler={kopfMutation.error instanceof ApiError ? kopfMutation.error.message : kopfMutation.isError ? "Speichern fehlgeschlagen" : null}
+      />
+
+      <AngebotNachweis angebot={angebot} />
+
+      {angebot.status === "angenommen" && (
+        <AngebotAbrechnung
+          angebot={angebot}
+          kannErstellen={kannAbrechnen}
+          onRechnung={(rechnung) => navigate(`/rechnungen/${rechnung.id}`)}
+        />
+      )}
+
+      {mutationFehler && <FehlerMeldung meldung={mutationFehler} alsKasten />}
+
+      <EmailSection
+        queryKey={["angebot-emails", id]}
+        listEmails={() => angeboteApi.emails(id!)}
+        sendEmail={(body) => angeboteApi.sendEmail(id!, body)}
+        defaultEmpfaenger={kunde?.ansprechpartner.find((a) => a.email)?.email ?? undefined}
+        betreffPflicht={false}
+        hinweis="Das Angebot wird als PDF-Anhang mitgesendet."
+      />
+
+            </div>
+          </div>
+        </div>
+        {sheets}
       </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4 @container">
+      <FeldDetailKopf
+        titel={kunde ? kunde.name : "…"}
+        ueber={
+          <span className="inline-flex flex-wrap items-center gap-2">
+            {angebot.angebotsnummer}
+            <StatusPille status={ANGEBOT_STATUS_TOKEN[angebot.status]} label={ANGEBOT_STATUS_LABEL[angebot.status]} />
+            {ablauf.art === "abgelaufen" && <StatusPille status="arbeit" label="Abgelaufen" />}
+          </span>
+        }
+        unter={
+          <>
+            {kunde && <VerknuepfungsLink to={`/kunden/${kunde.id}`}>Zum Kunden</VerknuepfungsLink>}
+            {(istEntwurf || angebot.status === "versendet") && (
+              <button type="button" onClick={() => setGueltigkeitOffen(true)} className="link-fein ml-3 font-medium text-label">
+                {angebot.gueltig_bis ? "Gültigkeit ändern" : "Gültigkeit festlegen"}
+              </button>
+            )}
+          </>
+        }
+        menue={kannLoeschen ? loeschMenue : undefined}
+      />
+      <div>
+        <button onClick={() => pdfMutation.mutate()} disabled={pdfMutation.isPending} className="btn-touch btn-ap disabled:opacity-50">
+          <FileText size={16} strokeWidth={1.75} /> PDF anzeigen
+        </button>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2.5 @2xl:grid-cols-4">
+        <EckdatenKachel icon={Euro} label="Brutto" wert={formatEuro(angebot.gesamt_brutto)} zweiteZeile={`${formatEuro(angebot.gesamt_netto)} netto`} />
+        <EckdatenKachel
+          icon={CalendarClock}
+          label="Gültig bis"
+          wert={angebot.gueltig_bis ? formatIsoTag(angebot.gueltig_bis) : "–"}
+          zweiteZeile={ablauf.art === "abgelaufen" ? <span className="text-st-fehlt">abgelaufen</span> : ablauf.art === "laeuft_bald_ab" ? <span className="text-st-arbeit">{ablaufText(ablauf)}</span> : "Angebotsfrist"}
+        />
+        <EckdatenKachel icon={ListChecks} label="Positionen" wert={String(angebot.positionen.length)} zweiteZeile="im Angebot" />
+        <EckdatenKachel
+          icon={Send}
+          label="Versendet"
+          wert={angebot.versendet_am ? new Date(angebot.versendet_am).toLocaleDateString("de-DE") : "–"}
+          zweiteZeile={angebot.angenommen_am ? `Angenommen ${new Date(angebot.angenommen_am).toLocaleDateString("de-DE")}` : angebot.abgelehnt_am ? `Abgelehnt ${new Date(angebot.abgelehnt_am).toLocaleDateString("de-DE")}` : "noch nicht versendet"}
+        />
+      </div>
+
+      <ZeichenLeistungsort
+        beleg="Angebot"
+        kundenReferenz={angebot.kunden_referenz}
+        leistungsort={angebot.leistungsort}
+        aenderbar={istEntwurf}
+        speichern={(body) => kopfMutation.mutateAsync(body)}
+        fehler={kopfMutation.error instanceof ApiError ? kopfMutation.error.message : kopfMutation.isError ? "Speichern fehlgeschlagen" : null}
+      />
+
+      {ablauf.art === "abgelaufen" && (
+        <Hinweiskasten ton="warnung" titel="Angebot abgelaufen">
+          <p>
+            Die Gültigkeit endete am {angebot.gueltig_bis ? formatIsoTag(angebot.gueltig_bis) : "—"}. Das Angebot kann
+            nicht mehr angenommen werden – auch nicht vom Kunden im Portal.
+          </p>
+          <button
+            type="button"
+            onClick={() => setGueltigkeitOffen(true)}
+            className="btn-ap mt-1 px-3 py-1.5 text-sekundaer font-semibold max-md:min-h-[44px]"
+          >
+            Gültigkeit verlängern
+          </button>
+        </Hinweiskasten>
+      )}
+
+      <Karte
+        titel="Positionen"
+        aktion={
+          istEntwurf && (
+            <>
+              <button
+                onClick={() => setTitelText((t) => (t === null ? "" : null))}
+                className="btn-ap px-3 py-1.5 text-sekundaer font-semibold max-md:min-h-[44px]"
+              >
+                {titelText === null ? "+ Titel" : "Abbrechen"}
+              </button>
+              <button
+                onClick={() => setShowForm((v) => !v)}
+                className="btn-ap px-3 py-1.5 text-sekundaer font-semibold max-md:min-h-[44px]"
+              >
+                {showForm ? "Abbrechen" : "+ Position"}
+              </button>
+            </>
+          )
+        }
+      >
+
+        {istEntwurf && titelText !== null && (
+          <div className="mb-3 flex gap-2">
+            <input
+              value={titelText}
+              onChange={(e) => setTitelText(e.target.value)}
+              placeholder="Titel, z. B. Elektro Erdgeschoss"
+              aria-label="Titel"
+              className="min-w-0 flex-1 border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-2 py-1.5 text-zeile text-label"
+            />
+            <button
+              disabled={!titelText.trim() || addTitelMutation.isPending}
+              onClick={() => addTitelMutation.mutate(1)}
+              className="btn-ap-primary px-3 py-1.5 text-sekundaer font-semibold max-md:min-h-[44px] disabled:opacity-50"
+            >
+              Hinzufügen
+            </button>
+          </div>
+        )}
+
+        {showForm && (
+          <div className="mb-3 space-y-2 border rounded-[var(--radius-ap-card)] border-sepstrong p-3">
+            <button
+              type="button"
+              onClick={() => setLvOffen(true)}
+              className="btn-ap w-full px-3 py-2 text-sekundaer font-semibold max-md:min-h-[44px]"
+            >
+              Aus Leistungsverzeichnis übernehmen…
+            </button>
+            <div className="flex gap-1.5">
+              {(["material", "arbeitszeit"] as AngebotPositionstyp[]).map((typ) => (
+                <button
+                  key={typ}
+                  type="button"
+                  onClick={() => setForm({ ...form, positionstyp: typ })}
+                  className={`btn-touch rounded-md px-3 py-1.5 text-sekundaer font-medium ${
+                    form.positionstyp === typ
+                      ? "bg-tint-solid text-tint-on"
+                      : "bg-card text-label ring-1 ring-sep"
+                  }`}
+                >
+                  {POSITIONSTYP_LABEL[typ]}
+                </button>
+              ))}
+            </div>
+            <input
+              value={form.artikelnummer}
+              onChange={(e) => setForm({ ...form, artikelnummer: e.target.value })}
+              placeholder="Art-Nr. (optional)"
+              className="w-full border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-2 py-1.5 text-zeile text-label"
+            />
+            <input
+              value={form.beschreibung}
+              onChange={(e) => setForm({ ...form, beschreibung: e.target.value })}
+              placeholder="Beschreibung"
+              className="w-full border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-2 py-1.5 text-zeile text-label"
+            />
+            <div className="grid grid-cols-3 gap-2">
+              <input
+                type="number"
+                step="0.01"
+                value={form.menge}
+                onChange={(e) => setForm({ ...form, menge: e.target.value })}
+                placeholder="Menge"
+                className="border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-2 py-1.5 text-zeile text-label"
+              />
+              <input
+                value={form.einheit}
+                onChange={(e) => setForm({ ...form, einheit: e.target.value })}
+                placeholder="Einheit"
+                className="border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-2 py-1.5 text-zeile text-label"
+              />
+              <input
+                type="number"
+                step="0.01"
+                value={form.einzelpreis}
+                onChange={(e) => setForm({ ...form, einzelpreis: e.target.value })}
+                placeholder="Preis"
+                className="border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-2 py-1.5 text-zeile text-label"
+              />
+            </div>
+            <button
+              disabled={!form.beschreibung || addPositionMutation.isPending}
+              onClick={() => addPositionMutation.mutate()}
+              className="btn-ap-primary w-full px-3 py-1.5 text-sekundaer font-semibold max-md:min-h-[44px] disabled:opacity-50"
+            >
+              Hinzufügen
+            </button>
+          </div>
+        )}
+
+        {angebot.positionen.length === 0 ? (
+          <p className="text-sekundaer text-label2">Noch keine Positionen.</p>
+        ) : (
+          <div className="divide-y-[0.5px] divide-sep">
+            {angebot.positionen.map((p, index) => (
+              <div
+                key={p.id}
+                className={`flex items-center justify-between gap-2 py-2.5 text-sekundaer ${
+                  p.zeilentyp === "titel" ? "bg-fill2/60 px-2 font-semibold dark:bg-fill" : p.ordnungszahl?.includes(".") ? "pl-4" : ""
+                }`}
+              >
+                {istEntwurf ? (
+                  <button
+                    type="button"
+                    onClick={() => setBearbeitetePosition(p)}
+                    aria-label={`Position ${p.position} bearbeiten: ${p.beschreibung}`}
+                    className="min-w-0 flex-1 text-left"
+                  >
+                    <PositionInhalt p={p} />
+                  </button>
+                ) : (
+                  <div className="min-w-0 flex-1">
+                    <PositionInhalt p={p} />
+                  </div>
+                )}
+                <div className="shrink-0 font-medium text-label">
+                  {p.zeilentyp === "titel" ? (p.zwischensumme ? `Σ ${formatEuro(p.zwischensumme)}` : "") : formatEuro(p.gesamt)}
+                </div>
+                {istEntwurf && angebot.positionen.length > 1 && (
+                  <div className="flex shrink-0 flex-col">
+                    <button
+                      type="button"
+                      onClick={() => neuOrdnenMutation.mutate(verschiebePosition(positionIds, index, -1))}
+                      disabled={index === 0 || neuOrdnenMutation.isPending}
+                      aria-label={`Position ${p.position} nach oben`}
+                      className="p-0.5 text-label2 disabled:opacity-30 max-md:min-h-[44px] max-md:min-w-[44px]"
+                    >
+                      <ChevronUp size={16} strokeWidth={2} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => neuOrdnenMutation.mutate(verschiebePosition(positionIds, index, 1))}
+                      disabled={index === angebot.positionen.length - 1 || neuOrdnenMutation.isPending}
+                      aria-label={`Position ${p.position} nach unten`}
+                      className="p-0.5 text-label2 disabled:opacity-30 max-md:min-h-[44px] max-md:min-w-[44px]"
+                    >
+                      <ChevronDown size={16} strokeWidth={2} />
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+        {istEntwurf && angebot.positionen.length > 0 && (
+          <p className="mt-1.5 text-meta text-label3">Position antippen zum Bearbeiten oder Löschen.</p>
+        )}
+
+        <div className="mt-3 space-y-2 border-t border-sep pt-2 text-fliess ">
+          {kleinunternehmer ? (
+            <Hinweiskasten ton="info">Kleinunternehmer – steuerbefreit nach § 19 UStG</Hinweiskasten>
+          ) : istEntwurf ? (
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-label2">Steuersatz</span>
+              <SegmentedControl
+                ariaLabel="Steuersatz"
+                optionen={MWST_SAETZE}
+                wert={mwstSatzWert(angebot.mwst_satz) ?? "19"}
+                onChange={(satz) => mwstMutation.mutate(satz)}
+                groesse="mobil"
+              />
+            </div>
+          ) : (
+            <div className="flex items-center justify-between text-label2">
+              <span>Steuersatz</span>
+              <span>{Number(angebot.mwst_satz)} %</span>
+            </div>
+          )}
+          <div className="text-right">
+            {Number(angebot.summe_lohn) > 0 && Number(angebot.summe_material) > 0 && (
+              <div className="text-meta text-label3">
+                davon Lohn {formatEuro(angebot.summe_lohn ?? 0)} · Material {formatEuro(angebot.summe_material ?? 0)}
+              </div>
+            )}
+            <div className="text-label2">Netto: {formatEuro(angebot.gesamt_netto)}</div>
+            <div className="font-semibold text-label">Brutto: {formatEuro(angebot.gesamt_brutto)}</div>
+          </div>
+        </div>
+      </Karte>
 
       <AngebotNachweis angebot={angebot} />
 
@@ -671,31 +983,7 @@ export function AngebotDetailPage({ id: idProp }: { id?: string } = {}) {
         </div>
       )}
 
-      {bearbeitetePosition && (
-        <AngebotPositionSheet
-          key={bearbeitetePosition.id}
-          angebotId={angebot.id}
-          position={bearbeitetePosition}
-          onClose={() => setBearbeitetePosition(null)}
-        />
-      )}
-      {lvOffen && (
-        <AngebotLvUebernahme
-          angebotId={angebot.id}
-          kundeId={angebot.kunde_id}
-          onClose={() => {
-            setLvOffen(false);
-            setShowForm(false);
-          }}
-        />
-      )}
-      {gueltigkeitOffen && (
-        <GueltigkeitSheet
-          angebotId={angebot.id}
-          aktuell={angebot.gueltig_bis}
-          onClose={() => setGueltigkeitOffen(false)}
-        />
-      )}
+      {sheets}
     </div>
   );
 }

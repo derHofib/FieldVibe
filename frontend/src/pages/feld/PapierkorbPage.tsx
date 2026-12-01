@@ -101,7 +101,7 @@ export function PapierkorbPage() {
     : "Nur-Ansicht: Wiederherstellen und endgültiges Löschen sind der Rolle „Papierkorb (operativ)“ vorbehalten.";
 
   return (
-    <div className={office ? "max-w-[1100px] space-y-4" : "mx-auto max-w-3xl space-y-4 p-4"}>
+    <div className={office ? "space-y-4" : "mx-auto max-w-3xl space-y-4 p-4"}>
       {office ? (
         <SeitenKopf titel="Papierkorb" anzahl={eintraege?.length} untertitel={beschreibung} />
       ) : (

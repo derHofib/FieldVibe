@@ -365,7 +365,9 @@ export function MailClient({ account, accounts, onKontoWechsel }: Props) {
               </span>
             </div>
             {/* Helle Papierfläche auch im Dark Mode: fremde HTML-Mails sind fast immer für weißen Grund gestaltet. */}
-            <div className="mt-4 min-h-[320px] overflow-hidden rounded-[10px] bg-white text-black">
+            <div
+              className={`mt-4 min-h-[320px] overflow-hidden rounded-[10px] ${detail.body_html ? "bg-white text-black" : "bg-fill text-label"}`}
+            >
               {detail.body_html ? (
                 // sandbox ohne allow-scripts/allow-same-origin: fremdes HTML darf weder Skripte
                 // ausführen noch auf die App zugreifen.

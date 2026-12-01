@@ -6,9 +6,10 @@ import { highlightsApi } from "../../api/endpoints";
 import { EmptyState } from "../../components/EmptyState";
 import { Skeleton } from "../../components/Skeleton";
 import { useAuth } from "../../context/AuthContext";
-import { FehlerZustand } from "../../components/FehlerZustand";
 import { FeldSeitenkopf } from "../../components/feld/FeldSeitenkopf";
 import { istOfficeHost } from "../../office/hostname";
+import { SeitenKopf } from "../../office/OfficeUi";
+import { FehlerZustand } from "../../components/FehlerZustand";
 
 export function HighlightsPage() {
   const navigate = useNavigate();
@@ -30,19 +31,23 @@ export function HighlightsPage() {
 
   return (
     <div className="space-y-4">
-      <button onClick={() => navigate(-1)} className="text-sekundaer text-label2">
-        ← Zurück
-      </button>
       {office ? (
-        <h1 className="flex items-center gap-1.5 text-titel-mobil font-bold text-label">
-          <Star size={19} strokeWidth={2} className="text-st-arbeit" /> Highlights
-        </h1>
+        <SeitenKopf
+          titel="Highlights"
+          anzahl={isLoading || ladeFehler ? undefined : (highlights ?? []).length}
+          untertitel="Markierte Fotos aus abgeschlossenen und laufenden Vorgängen – eine kleine Werkschau."
+        />
       ) : (
-        <FeldSeitenkopf titel="Highlights" />
+        <>
+          <button onClick={() => navigate(-1)} className="text-sekundaer text-label2">
+            ← Zurück
+          </button>
+          <FeldSeitenkopf titel="Highlights" />
+          <p className="text-sekundaer text-label2">
+            Markierte Fotos aus abgeschlossenen und laufenden Vorgängen – eine kleine Werkschau.
+          </p>
+        </>
       )}
-      <p className="text-sekundaer text-label2">
-        Markierte Fotos aus abgeschlossenen und laufenden Vorgängen – eine kleine Werkschau.
-      </p>
 
       {isLoading ? (
         <div className="grid grid-cols-2 gap-2">
@@ -63,11 +68,11 @@ export function HighlightsPage() {
           }
         />
       ) : (
-        <div className="grid grid-cols-2 gap-2">
+        <div className={office ? "grid grid-cols-3 gap-3 xl:grid-cols-4" : "grid grid-cols-2 gap-2"}>
           {highlights!.map((h) => (
             <div
               key={h.id}
-              className="card-interactive group relative overflow-hidden rounded-lg bg-card shadow-xs dark:shadow-none dark:ring-1 "
+              className={`group relative overflow-hidden ${office ? "card-ap" : "card-interactive rounded-lg bg-card shadow-xs dark:shadow-none dark:ring-1 "}`}
             >
               <button
                 onClick={() => navigate(`/vorgaenge/${h.vorgang_id}`)}
