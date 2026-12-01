@@ -292,7 +292,7 @@ function MangelMeldenMiniform({
         <button
           onClick={() => melden.mutate()}
           disabled={!vorgangId || !beschreibung.trim() || melden.isPending}
-          className="rounded-md bg-st-arbeit-dot px-3 py-1.5 text-sekundaer font-semibold text-white disabled:opacity-40"
+          className="btn-ap-primary disabled:opacity-40"
         >
           Mangel melden
         </button>
