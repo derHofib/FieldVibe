@@ -199,7 +199,7 @@ export function DauerauftragDetailPage() {
             <dt className="text-label2">Intervall</dt>
             <dd className="text-label">
               {editIntervall === null ? (
-                <span className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-2">
                   alle {dauerauftrag.intervall_tage} Tage
                   {kannVerwalten && (
                     <button
@@ -211,7 +211,7 @@ export function DauerauftragDetailPage() {
                   )}
                 </span>
               ) : (
-                <span className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-2">
                   <input
                     type="number"
                     min={1}
@@ -240,7 +240,7 @@ export function DauerauftragDetailPage() {
           {dauerauftrag.anzahl_ziele <= 1 && (
             <div className="flex justify-between">
               <dt className="text-label2">Nächste Fälligkeit</dt>
-              <dd className="text-label">{dauerauftrag.naechste_faelligkeit_am ?? "–"}</dd>
+              <dd className="text-label">{datum(dauerauftrag.naechste_faelligkeit_am)}</dd>
             </div>
           )}
           <div className="flex justify-between">
@@ -305,7 +305,7 @@ export function DauerauftragDetailPage() {
                         Vorgang offen
                       </button>
                     ) : (
-                      `fällig ${z.naechste_faelligkeit_am}`
+                      `fällig ${datum(z.naechste_faelligkeit_am)}`
                     )}
                   </span>
                 </div>
@@ -401,6 +401,8 @@ export function DauerauftragDetailPage() {
     </div>
   );
 }
+
+const datum = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("de-DE") : "–");
 
 /** Office: Karte "Details"; Feld: die bisherige Karte mit Titel und Kunde im Kopf. */
 function Huelle({ office, children }: { office: boolean; children: ReactNode }) {

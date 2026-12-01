@@ -243,6 +243,9 @@ export function OfficeApp() {
           <Route path="/einstellungen/kategorien" element={<OfficeNavKategorienPage />} />
           <Route path="/papierkorb" element={<PapierkorbPage />} />
           <Route path="/plan-symbole" element={<PlanSymbolePage />} />
+          {/* Detailseiten Typ 3: zwei Spalten ab Containerbreite, deshalb breiter als die Lesespalte */}
+          <Route path="/angebote/:id" element={<div className="max-w-[1400px]"><AngebotDetailPage /></div>} />
+          <Route path="/rechnungen/:id" element={<div className="max-w-[1400px]"><RechnungDetailPage /></div>} />
 
           {/* Aus der Feld-App uebernommen, in begrenzter Lesespalte */}
           <Route element={<SchmaleSpalte />}>
@@ -256,8 +259,6 @@ export function OfficeApp() {
           <Route path="/anlagen/:id" element={<AnlageProfilePage />} />
           <Route path="/standorte/:id" element={<StandortDetailPage />} />
           <Route path="/form-submissions/:id" element={<FormSubmissionAusfuellenPage />} />
-          <Route path="/angebote/:id" element={<AngebotDetailPage />} />
-          <Route path="/rechnungen/:id" element={<RechnungDetailPage />} />
           <Route path="/bestellungen/:id" element={<BestellungDetailPage />} />
           <Route path="/benachrichtigungen" element={<NotificationsPage />} />
           <Route path="/highlights" element={<HighlightsPage />} />

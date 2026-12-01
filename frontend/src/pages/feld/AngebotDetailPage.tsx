@@ -260,7 +260,7 @@ export function AngebotDetailPage({ id: idProp }: { id?: string } = {}) {
         )}
       </div>
 
-      <div className="card-ap p-4">
+      <div>
         <div className="flex items-start justify-between">
           <div>
             <div className="text-meta text-label2">{angebot.angebotsnummer}</div>
@@ -297,9 +297,9 @@ export function AngebotDetailPage({ id: idProp }: { id?: string } = {}) {
         <button
           onClick={() => pdfMutation.mutate()}
           disabled={pdfMutation.isPending}
-          className="btn-touch mt-3 flex items-center justify-center gap-1 rounded-md bg-fill px-3 py-1.5 text-sekundaer font-medium text-label disabled:opacity-50 "
+          className="btn-ap btn-touch mt-3 px-3 text-sekundaer disabled:opacity-50"
         >
-          <FileText size={14} strokeWidth={2} /> PDF anzeigen
+          <FileText size={14} strokeWidth={1.75} aria-hidden="true" /> PDF anzeigen
         </button>
       </div>
 
@@ -320,6 +320,8 @@ export function AngebotDetailPage({ id: idProp }: { id?: string } = {}) {
         />
       </div>
 
+      <div className="grid items-start gap-4 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,380px)]">
+      <div className="min-w-0 space-y-4 @4xl:order-last">
       <ZeichenLeistungsort
         beleg="Angebot"
         kundenReferenz={angebot.kunden_referenz}
@@ -345,6 +347,8 @@ export function AngebotDetailPage({ id: idProp }: { id?: string } = {}) {
         </Hinweiskasten>
       )}
 
+      </div>
+      <div className="min-w-0 space-y-4">
       <div className="card-ap p-4">
         <div className="mb-2 flex items-center justify-between">
           <h2 className="text-fliess font-semibold text-label2">Positionen</h2>
@@ -613,6 +617,9 @@ export function AngebotDetailPage({ id: idProp }: { id?: string } = {}) {
           )}
         </div>
       )}
+
+      </div>
+      </div>
 
       {bearbeitetePosition && (
         <AngebotPositionSheet

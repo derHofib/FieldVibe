@@ -32,6 +32,8 @@ import { SeitenPanel } from "../../components/SeitenPanel";
 import type { FormLogicEffekt, FormLogicRule, FormSchemaDetail, FormView, Leistungstyp } from "../../types";
 import { StatusPille } from "../../components/apple/StatusPille";
 import { AusgefuelltTab } from "../../office/formulare/AusgefuelltTab";
+import { SeitenKopf } from "../../office/OfficeUi";
+import { Reiter, reiterId } from "../../office/Reiter";
 import { FORM_SCHEMA_STATUS_LABEL, FORM_SCHEMA_STATUS_TOKEN, FORM_VIEW_TYP_LABEL, LEISTUNGSTYP_LABEL } from "../../utils/formular";
 import { describeCondition } from "../../utils/ruleConditionBuilder";
 import { FehlerZustand } from "../../components/FehlerZustand";
@@ -397,8 +399,35 @@ export function FormSchemaEditorPage({ layout = "feld" }: { layout?: "feld" | "o
 
   return (
     <div className="space-y-4 pb-8">
+      {layout === "office" ? (
+        <>
+          <SeitenKopf titel={schema.name}>
+            <button type="button" onClick={() => navigate("/form-schemas")} className="btn-ap px-3 text-sekundaer">
+              Zurück zu Formularen
+            </button>
+            {schema.status === "draft" && (
+              <button type="button" onClick={() => publishMutation.mutate()} disabled={publishMutation.isPending} className="btn-ap-primary px-3 text-sekundaer disabled:opacity-50">
+                Veröffentlichen
+              </button>
+            )}
+          </SeitenKopf>
+          <p className="-mt-2 mb-4 flex flex-wrap items-center gap-2 text-sekundaer text-label2">
+            <StatusPille status={FORM_SCHEMA_STATUS_TOKEN[schema.status]} label={FORM_SCHEMA_STATUS_LABEL[schema.status]} />
+            <span>Version {schema.version}</span>
+            {schema.erstellt_via === "ki" && <ClaudeMarke label="von Claude entworfen" klein />}
+          </p>
+          {fehler && <p role="alert" className="text-fliess text-st-fehlt">{fehler}</p>}
+          <Reiter
+            ariaLabel="Bereiche der Vorlage"
+            aktiv={tab}
+            onWechsel={setTab}
+            reiter={tabs.map((t) => ({ key: t, label: TAB_LABEL[t], zaehler: zaehler[t] }))}
+          />
+        </>
+      ) : (
+        <>
       <button onClick={() => navigate("/form-schemas")} className="text-sekundaer text-label2">
-        {layout === "office" ? "‹ Formulare" : "← Zurück"}
+        ← Zurück
       </button>
 
       <div className="flex items-center justify-between gap-3">
@@ -437,7 +466,10 @@ export function FormSchemaEditorPage({ layout = "feld" }: { layout?: "feld" | "o
         ))}
       </div>
 
-      <div role="tabpanel" id="tab-inhalt" aria-labelledby={`tab-${tab}`} className="space-y-4">
+        </>
+      )}
+
+      <div role="tabpanel" id="tab-inhalt" aria-labelledby={layout === "office" ? reiterId(tab) : `tab-${tab}`} className="space-y-4">
       {tab === "felder" && (
         <FormBuilderCanvas
           schemaId={id!}
@@ -447,6 +479,7 @@ export function FormSchemaEditorPage({ layout = "feld" }: { layout?: "feld" | "o
           regelnPanelOffen={regelnZiel !== null}
           invalidate={invalidate}
           setFehler={setFehler}
+          imOffice={layout === "office"}
         />
       )}
 
