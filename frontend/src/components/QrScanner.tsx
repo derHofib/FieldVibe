@@ -1,9 +1,19 @@
 import jsQR from "jsqr";
 import { useEffect, useRef, useState } from "react";
 
+interface BarcodeDetectorLike {
+  detect: (quelle: HTMLVideoElement) => Promise<{ rawValue: string }[]>;
+}
+
 interface QrScannerProps {
   onScan: (code: string) => void;
   onClose: () => void;
+  /** Überschrift und Platzhalter der manuellen Eingabe, z. B. für die Seriennummer vom Typenschild. */
+  titel?: string;
+  platzhalter?: string;
+  /** Liest zusätzlich Strichcodes über BarcodeDetector. Fehlt die API (z. B. Safari/Firefox),
+   * bleibt es bei QR (jsQR) und der manuellen Eingabe. */
+  barcode?: boolean;
 }
 
 /** Camera-based QR scanner with a manual-entry fallback. The fallback isn't
@@ -11,7 +21,13 @@ interface QrScannerProps {
  * camera, and headless/CI environments can never exercise getUserMedia --
  * without it, "QR-Scan an Anlagen" would be untestable and, for some
  * users, unusable. */
-export function QrScanner({ onScan, onClose }: QrScannerProps) {
+export function QrScanner({
+  onScan,
+  onClose,
+  titel = "QR-Code scannen",
+  platzhalter = "QR-Code manuell eingeben",
+  barcode = false,
+}: QrScannerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -21,6 +37,10 @@ export function QrScanner({ onScan, onClose }: QrScannerProps) {
 
   useEffect(() => {
     let stopped = false;
+    const BarcodeDetektor = barcode
+      ? (window as unknown as { BarcodeDetector?: new () => BarcodeDetectorLike }).BarcodeDetector
+      : undefined;
+    const detektor = BarcodeDetektor ? new BarcodeDetektor() : null;
 
     async function startCamera() {
       try {
@@ -59,6 +79,20 @@ export function QrScanner({ onScan, onClose }: QrScannerProps) {
           }
         }
       }
+      if (detektor && video && video.readyState === video.HAVE_ENOUGH_DATA) {
+        detektor
+          .detect(video)
+          .then((codes) => {
+            if (stopped) return;
+            const wert = codes.find((c) => c.rawValue)?.rawValue;
+            if (wert) onScan(wert);
+            else rafRef.current = requestAnimationFrame(tick);
+          })
+          .catch(() => {
+            if (!stopped) rafRef.current = requestAnimationFrame(tick);
+          });
+        return;
+      }
       rafRef.current = requestAnimationFrame(tick);
     }
 
@@ -75,7 +109,7 @@ export function QrScanner({ onScan, onClose }: QrScannerProps) {
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-black/90 p-4">
       <div className="flex items-center justify-between text-white">
-        <h2 className="text-zeile font-bold">QR-Code scannen</h2>
+        <h2 className="text-zeile font-bold">{titel}</h2>
         <button onClick={onClose} className="btn-touch px-3 py-2 text-white">
           ✕
         </button>
@@ -100,7 +134,8 @@ export function QrScanner({ onScan, onClose }: QrScannerProps) {
         <input
           value={manualCode}
           onChange={(e) => setManualCode(e.target.value)}
-          placeholder="QR-Code manuell eingeben"
+          placeholder={platzhalter}
+          aria-label={platzhalter}
           className="btn-touch flex-1 rounded-md border border-sep px-3 py-2"
         />
         <button

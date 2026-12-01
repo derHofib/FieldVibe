@@ -1,5 +1,6 @@
-import { AlertTriangle, Camera, Clock, FileText, Mail, Paperclip, Phone, PhoneIncoming, PhoneMissed, PhoneOutgoing, Star, Timer } from "lucide-react";
+import { AlertTriangle, Camera, Clock, FileText, Mail, Paperclip, Phone, PhoneIncoming, PhoneMissed, PhoneOutgoing, Plug, Star, Timer } from "lucide-react";
 import { EVENT_LABEL } from "./konstanten";
+import { anlageAngelegtPayload } from "./anlagenVerlauf";
 import { IconBadge } from "../../../components/IconBadge";
 import { MentionText } from "../../../components/MentionText";
 import { StatusBadge } from "../../../components/StatusBadge";
@@ -155,6 +156,39 @@ export function TelefonatBubble({
   );
 }
 
+/** Verlaufseintrag "Anlage(n) angelegt"; ein Sammel-Event (buendleAnlageEvents) nennt die Anzahl. */
+function AnlageAngelegtBubble({ event, autorName }: { event: VorgangEvent; autorName?: string | null }) {
+  const { anzahl, bezeichnungen, anlagentypen } = anlageAngelegtPayload(event);
+  const was = anzahl === 1 ? "eine Anlage" : `${anzahl} Anlagen`;
+  const detail = [bezeichnungen.join(", "), anlagentypen.length > 0 ? `(${anlagentypen.join(", ")})` : ""]
+    .filter(Boolean)
+    .join(" ");
+  return (
+    <div className="mb-3 flex items-start gap-2.5">
+      <span
+        aria-hidden="true"
+        className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-fill text-label2"
+      >
+        <Plug size={14} strokeWidth={1.75} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-fliess text-label">
+          {autorName ? (
+            <>
+              <span className="font-medium">{autorName}</span> hat {was} angelegt
+            </>
+          ) : (
+            <>{anzahl === 1 ? "Eine Anlage" : `${anzahl} Anlagen`} angelegt</>
+          )}
+          <span className="text-sekundaer text-label2"> · {formatZeitpunkt(event.created_at)}</span>
+          {istKiEvent(event) && <span className="ml-1.5 inline-block align-middle"><ViaClaude /></span>}
+        </p>
+        {detail && <p className="mt-1 rounded-[var(--radius-ap-md)] bg-fill px-3 py-2 text-fliess text-label">{detail}</p>}
+      </div>
+    </div>
+  );
+}
+
 export function EventBubble({
   event,
   onHighlight,
@@ -176,6 +210,9 @@ export function EventBubble({
         onBearbeiten={onTelefonatBearbeiten ? () => onTelefonatBearbeiten(event) : undefined}
       />
     );
+  }
+  if (event.event_type === "anlage_angelegt") {
+    return <AnlageAngelegtBubble event={event} autorName={autorName} />;
   }
   if (event.is_system || event.event_type === "status_change") {
     const label =
@@ -333,6 +370,8 @@ export function OutboxBubble({ item, onDiscard }: { item: OutboxItem; onDiscard:
         <p className="flex items-center gap-1 text-fliess text-label">
           <Phone size={14} strokeWidth={2} /> Telefonat mit {item.telefonat?.partner_name ?? "Gesprächspartner"} wartet auf Senden
         </p>
+      ) : item.kind === "anlage_im_vorgang" ? (
+        <p className="text-fliess text-label">Anlage „{item.anlageNeu?.bezeichnung}“ wartet auf Synchronisierung</p>
       ) : item.kind === "status" ? (
         <p className="text-fliess text-label">Statusänderung zu „{item.statusValue}“ wartet auf Synchronisierung</p>
       ) : (

@@ -1,5 +1,5 @@
 import { apiFetch, apiFetchForm, ApiError } from "../api/client";
-import type { Telefonat, TelefonatCreate, Vorgang, VorgangEvent } from "../types";
+import type { Telefonat, TelefonatCreate, Vorgang, VorgangAnlage, VorgangAnlageNeu, VorgangEvent } from "../types";
 import { getDb, type OutboxItem } from "./db";
 
 type Listener = () => void;
@@ -109,6 +109,22 @@ export async function queueTelefonat(body: TelefonatCreate): Promise<string> {
   return clientUuid;
 }
 
+/** Anlage im Vorgang offline vormerken (Tiefgarage ohne Netz). Die Client-ID wandert
+ * als `id` in den Body; der Server liefert bei erneutem Senden dieselbe Anlage. */
+export async function queueAnlageImVorgang(vorgangId: string, body: VorgangAnlageNeu): Promise<string> {
+  const clientUuid = body.id ?? crypto.randomUUID();
+  const db = await getDb();
+  await db.put("outbox", {
+    client_uuid: clientUuid,
+    vorgang_id: vorgangId,
+    kind: "anlage_im_vorgang",
+    anlageNeu: { ...body, id: clientUuid },
+    created_at: new Date().toISOString(),
+  });
+  notify();
+  return clientUuid;
+}
+
 export async function queueVorgang(payload: {
   kunde_id: string;
   anlage_id?: string | null;
@@ -191,7 +207,7 @@ export async function syncOutbox(): Promise<void> {
   }
 }
 
-async function sendOutboxItem(item: OutboxItem): Promise<VorgangEvent | Vorgang | Telefonat> {
+async function sendOutboxItem(item: OutboxItem): Promise<VorgangEvent | Vorgang | Telefonat | VorgangAnlage> {
   if (item.kind === "vorgang") {
     return apiFetch<Vorgang>("/api/vorgaenge", {
       method: "POST",
@@ -204,6 +220,13 @@ async function sendOutboxItem(item: OutboxItem): Promise<VorgangEvent | Vorgang 
         leistungstyp: item.vorgangLeistungstyp,
         client_uuid: item.client_uuid,
       }),
+    });
+  }
+
+  if (item.kind === "anlage_im_vorgang") {
+    return apiFetch<VorgangAnlage>(`/api/vorgaenge/${item.vorgang_id}/anlagen/neu`, {
+      method: "POST",
+      body: JSON.stringify({ ...item.anlageNeu, id: item.client_uuid }),
     });
   }
 

@@ -63,6 +63,9 @@ import type {
   AnlagenFeldTyp,
   AnlagenObjekttyp,
   AnlageProfil,
+  VorgangAnlage,
+  VorgangAnlageAenderung,
+  VorgangAnlageNeu,
   Ansprechpartner,
   AuditLogEntry,
   Auftrag,
@@ -951,14 +954,21 @@ export const vorgaengeApi = {
     adresse?: Adresse | null;
     client_uuid?: string;
   }) => apiFetch<Vorgang>("/api/vorgaenge", { method: "POST", body: JSON.stringify(body) }),
-  anlagen: (vorgangId: string) => apiFetch<Anlage[]>(`/api/vorgaenge/${vorgangId}/anlagen`),
+  anlagen: (vorgangId: string) => apiFetch<VorgangAnlage[]>(`/api/vorgaenge/${vorgangId}/anlagen`),
   anlagenHinzufuegen: (vorgangId: string, anlageIds: string[]) =>
-    apiFetch<Anlage[]>(`/api/vorgaenge/${vorgangId}/anlagen`, {
+    apiFetch<VorgangAnlage[]>(`/api/vorgaenge/${vorgangId}/anlagen`, {
       method: "POST",
       body: JSON.stringify({ anlage_ids: anlageIds }),
     }),
   anlageEntfernen: (vorgangId: string, anlageId: string) =>
     apiFetch<void>(`/api/vorgaenge/${vorgangId}/anlagen/${anlageId}`, { method: "DELETE" }),
+  anlageNeu: (vorgangId: string, body: VorgangAnlageNeu) =>
+    apiFetch<VorgangAnlage>(`/api/vorgaenge/${vorgangId}/anlagen/neu`, { method: "POST", body: JSON.stringify(body) }),
+  anlageAendern: (vorgangId: string, anlageId: string, body: VorgangAnlageAenderung) =>
+    apiFetch<VorgangAnlage>(`/api/vorgaenge/${vorgangId}/anlagen/${anlageId}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
   update: (
     id: string,
     body: Partial<
