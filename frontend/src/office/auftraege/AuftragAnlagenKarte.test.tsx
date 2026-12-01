@@ -33,7 +33,7 @@ describe("AuftragAnlagenKarte", () => {
     rendern();
     expect(await screen.findByRole("link", { name: "Wallbox 1" })).toHaveAttribute("href", "/anlagen/a1");
     expect(screen.getByRole("link", { name: /V-1011/ })).toHaveAttribute("href", "/vorgaenge/v1/vollbild");
-    expect(screen.getByText(/ABL eMH1/)).toBeInTheDocument();
+    expect(screen.getByText(/ABL · eMH1/)).toBeInTheDocument();
   });
 
   it("zeigt den Leerzustand", async () => {

@@ -10,6 +10,7 @@ export function FilterChip({
   aktiv,
   onClick,
   groesse = "desktop",
+  aktivAlsAktion = false,
 }: {
   label: string;
   anzahl?: number;
@@ -18,6 +19,8 @@ export function FilterChip({
   onClick: () => void;
   /** "feld": 36 px, Karte statt Rand, aktiv invertiert (Mockup `.feld .chip`). */
   groesse?: "desktop" | "feld";
+  /** "feld" mit Aktionsfarbe (hell Graphit, dunkel Lime) statt invertiert: für Auswahl in Formularen. */
+  aktivAlsAktion?: boolean;
 }) {
   const feld = groesse === "feld";
   return (
@@ -30,7 +33,9 @@ export function FilterChip({
       } ${
         feld
           ? aktiv
-            ? "bg-label text-gbg"
+            ? aktivAlsAktion
+              ? "bg-tint-solid text-tint-on"
+              : "bg-label text-gbg"
             : "bg-card text-label2 shadow-card"
           : aktiv
             ? "bg-tint-solid text-tint-on"

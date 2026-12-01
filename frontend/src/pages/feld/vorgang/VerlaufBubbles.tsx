@@ -41,6 +41,11 @@ function formatZeitpunkt(iso: string): string {
   });
 }
 
+/** Zeitstempel aller Verlaufseinträge einheitlich (mit Sekunden). */
+function formatEintragZeit(iso: string): string {
+  return new Date(iso).toLocaleString("de-DE", { timeZone: "Europe/Berlin" });
+}
+
 function formatRueckruf(iso: string): string {
   return new Date(iso).toLocaleString("de-DE", {
     timeZone: "Europe/Berlin",
@@ -180,7 +185,7 @@ function AnlageAngelegtBubble({ event, autorName }: { event: VorgangEvent; autor
           ) : (
             <>{anzahl === 1 ? "Eine Anlage" : `${anzahl} Anlagen`} angelegt</>
           )}
-          <span className="text-sekundaer text-label2"> · {formatZeitpunkt(event.created_at)}</span>
+          <span className="text-sekundaer text-label2"> · {formatEintragZeit(event.created_at)}</span>
           {istKiEvent(event) && <span className="ml-1.5 inline-block align-middle"><ViaClaude /></span>}
         </p>
         {detail && <p className="mt-1 rounded-[var(--radius-ap-md)] bg-fill px-3 py-2 text-fliess text-label">{detail}</p>}
@@ -221,7 +226,7 @@ export function EventBubble({
         : event.body ?? EVENT_LABEL[event.event_type] ?? event.event_type;
     return (
       <div className="my-2 text-center text-meta text-label2">
-        {label} · {new Date(event.created_at).toLocaleString("de-DE", { timeZone: "Europe/Berlin" })}
+        {label} · {formatEintragZeit(event.created_at)}
         {istKiEvent(event) && <span className="ml-1.5 inline-block align-middle"><ViaClaude /></span>}
       </div>
     );
@@ -231,7 +236,7 @@ export function EventBubble({
     <div className="mb-3 card-ap p-3">
       <div className="mb-1 flex items-center justify-between gap-2 text-sekundaer text-label2">
         <div className="flex items-center gap-1.5">
-          <span>{new Date(event.created_at).toLocaleString("de-DE", { timeZone: "Europe/Berlin" })}</span>
+          <span>{formatEintragZeit(event.created_at)}</span>
           {event.event_type === "kommentar" && <VerlaufTypTag>Kommentar</VerlaufTypTag>}
           {istKiEvent(event) && <ViaClaude />}
         </div>

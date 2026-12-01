@@ -34,7 +34,7 @@ export function AuftragAnlagenKarte({ auftragId }: { auftragId: string }) {
                 <span className="text-sekundaer text-label2">{a.anlagentyp ?? "–"}</span>
               </div>
               <p className="text-sekundaer text-label2">
-                {[[a.hersteller, a.modell].filter(Boolean).join(" "), a.seriennummer ? `Seriennr. ${a.seriennummer}` : ""]
+                {[[a.hersteller, a.modell].filter(Boolean).join(" · "), a.seriennummer ? `Seriennr. ${a.seriennummer}` : ""]
                   .filter(Boolean)
                   .join(" · ") || "Keine Stammdaten"}
               </p>

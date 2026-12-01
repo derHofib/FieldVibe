@@ -53,7 +53,7 @@ export function EinstellungenTab({
           <div className="min-w-0 flex-1">
             <p className="text-karte font-medium text-label">Typ-Felder mit ausgeben</p>
             <p className="text-sekundaer text-label2">
-              Zusatzfelder je Anlagentyp (Verwaltung › Anlagenfelder) als eigene Spalten.
+              Zusatzfelder je Anlagentyp (Verwaltung › Anlagen-Zusatzfelder) als eigene Spalten.
             </p>
           </div>
           <Switch
