@@ -141,12 +141,6 @@ function PanelInhalt({
   // Eine Client-ID pro Anlage: schlägt Senden mit Netzfehler fehl, geht derselbe Versuch idempotent erneut raus.
   const versuchId = useRef<string>(crypto.randomUUID());
 
-  // Die Bestätigung ersetzt den Toast, der in der Feld-App das Seriennummer-Feld verdeckt hätte.
-  useEffect(() => {
-    if (!zuletztAngelegt) return;
-    const timer = window.setTimeout(() => setZuletztAngelegt(null), 4000);
-    return () => window.clearTimeout(timer);
-  }, [zuletztAngelegt, serieZaehler]);
   useEffect(() => {
     if (serieZaehler > 0) seriennummerRef.current?.focus();
   }, [serieZaehler]);
@@ -274,11 +268,6 @@ function PanelInhalt({
 
   const inhalt = (
     <div className="space-y-4 p-4 md:p-0 md:py-1">
-      {zuletztAngelegt && (
-        <p role="status" className="rounded-[var(--radius-ap-md)] bg-fill px-3 py-2 text-fliess text-label">
-          {zuletztAngelegt}
-        </p>
-      )}
       {office && !bearbeiten && (
         <p className="text-sekundaer text-label2">Wird automatisch dem Vorgang {vorgang.vorgangsnummer} zugeordnet.</p>
       )}
@@ -320,6 +309,8 @@ function PanelInhalt({
             bezeichnungHinweis={bezeichnungHinweis}
             zusatzPlatzhalter={zusatzPlatzhalter}
             seriennummerRef={seriennummerRef}
+            seriennummerBestaetigung={zuletztAngelegt}
+            onSeriennummerTippen={() => setZuletztAngelegt(null)}
             onScanSeriennummer={() => setScanner("seriennummer")}
             onScanQr={() => setScanner("qr-neu")}
           />
@@ -366,7 +357,10 @@ function PanelInhalt({
         platzhalter={scanner === "seriennummer" ? "Seriennummer manuell eingeben" : "QR-Code manuell eingeben"}
         onClose={() => setScanner(null)}
         onScan={(code) => {
-          if (scanner === "seriennummer") setWerte((w) => ({ ...w, seriennummer: code.trim() }));
+          if (scanner === "seriennummer") {
+            setWerte((w) => ({ ...w, seriennummer: code.trim() }));
+            setZuletztAngelegt(null);
+          }
           else if (scanner === "qr-neu") setWerte((w) => ({ ...w, qr_code: code.trim() }));
           else setQrCode(code.trim());
           setScanner(null);

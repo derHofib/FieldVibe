@@ -137,7 +137,7 @@ export function FormSubmissionAusfuellenPage() {
   const office = istOfficeHost();
 
   return (
-    <div className="space-y-3 pb-24">
+    <div className={`space-y-3 ${office ? "" : "pb-24"}`}>
       {office ? (
         <>
           <button onClick={() => navigate(-1)} className="text-sekundaer text-label2">
@@ -206,7 +206,14 @@ export function FormSubmissionAusfuellenPage() {
       </button>
 
       {!readOnly && (
-        <div className="fixed inset-x-0 bottom-16 z-10 flex gap-2 px-4">
+        // Office: klebt unten im Inhaltsblatt (neben der Seitenleiste, nicht darüber); Feld-App: fest über der Bottom-Nav.
+        <div
+          className={
+            office
+              ? "sticky bottom-0 z-10 -mx-5 -mb-5 flex gap-2 border-t border-sep bg-panel px-5 py-3"
+              : "fixed inset-x-0 bottom-16 z-10 flex gap-2 px-4"
+          }
+        >
           <button
             onClick={() => saveMutation.mutate()}
             disabled={saveMutation.isPending}

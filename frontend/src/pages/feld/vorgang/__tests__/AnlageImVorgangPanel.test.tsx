@@ -137,8 +137,24 @@ describe("AnlageImVorgangPanel: Neu anlegen", () => {
     expect(eingabe("Ladeleistung").placeholder).toBe("wie vorige: 11");
     expect(onClose).not.toHaveBeenCalled();
     // Inline-Bestätigung statt Toast, Fokus auf die Seriennummer
-    expect(screen.getByRole("status").textContent).toBe("Wallbox Stellplatz 3 angelegt");
+    expect(screen.getByRole("status").textContent).toBe("✓ Wallbox Stellplatz 3 angelegt");
     expect(document.activeElement).toBe(eingabe("Seriennummer"));
+    // bleibt stehen, bis in der Seriennummer getippt wird
+    fireEvent.change(eingabe("Seriennummer"), { target: { value: "SN-2" } });
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("Feld: 'Übernehmen' setzt den Vorwert eines Text-Zusatzfelds nach '+ Nächste' ein", async () => {
+    rendern();
+    fireEvent.change(eingabe("Bezeichnung *"), { target: { value: "Wallbox 3" } });
+    fireEvent.change(eingabe("Anlagentyp"), { target: { value: "Ladestation" } });
+    fireEvent.change(await screen.findByLabelText("Ladeleistung"), { target: { value: "11" } });
+    expect(screen.queryByRole("button", { name: /übernehmen/i })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "+ Nächste" }));
+    await waitFor(() => expect(eingabe("Ladeleistung").value).toBe(""));
+    fireEvent.click(screen.getByRole("button", { name: /Ladeleistung: Vorwert/ }));
+    expect(eingabe("Ladeleistung").value).toBe("11");
+    expect(screen.queryByRole("button", { name: /Vorwert/ })).toBeNull();
   });
 
   it("Feld: 'Speichern' schließt das Sheet", async () => {
