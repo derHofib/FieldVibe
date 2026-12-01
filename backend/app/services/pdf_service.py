@@ -1505,13 +1505,19 @@ def generate_form_submission_pdf(
 
 
 _ANLAGEN_MAX_SPALTEN = 7
+_ANLAGEN_MAX_SPALTEN_QUER = 11
 
 
 def _render_form_anlagen(pdf: FPDF, anlagen: list[dict], kopf: str | None, stand: str | None) -> None:
     """Abschnitt "Anlagen" am Ende des Arbeitsscheins: eine Tabellenzeile je Anlage, darunter (falls vorhanden)
     eine umbrechende Zeile mit den Typ-Feldern. Eine Tabelle statt fester Zellhoehen, weil Bezeichnungen und
     Typ-Felder beliebig lang sein koennen."""
-    pdf.add_page()
+    typ_labels = list(dict.fromkeys(t["label"] for a in anlagen for t in (a.get("typfelder") or [])))
+    gesamt_spalten = 4 + len(typ_labels)
+    # Ueber 7 Spalten wird es hochkant zu eng: der Abschnitt wechselt auf eine Querformat-Seite.
+    quer = bool(typ_labels) and _ANLAGEN_MAX_SPALTEN < gesamt_spalten <= _ANLAGEN_MAX_SPALTEN_QUER
+    als_spalten = bool(typ_labels) and gesamt_spalten <= _ANLAGEN_MAX_SPALTEN_QUER
+    pdf.add_page(orientation="L" if quer else "P")
     pdf.set_xy(pdf.l_margin, _FORMULAR_RAND_OBEN_FOLGESEITE)
     pdf.set_font("Helvetica", "B", 12)
     pdf.cell(0, 8, "Anlagen", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
@@ -1524,10 +1530,8 @@ def _render_form_anlagen(pdf: FPDF, anlagen: list[dict], kopf: str | None, stand
     pdf.set_font("Helvetica", "", 9)
     pdf.set_fill_color(255, 255, 255)
     # Typ-Felder werden zu eigenen Spalten, solange die Tabelle nicht zu eng wird; sonst eine Zeile unter der Anlage.
-    typ_labels = list(dict.fromkeys(t["label"] for a in anlagen for t in (a.get("typfelder") or [])))
-    als_spalten = bool(typ_labels) and 4 + len(typ_labels) <= _ANLAGEN_MAX_SPALTEN
     gewichte = [4.0, 2.5, 4.0, 3.0] + ([2.5] * len(typ_labels) if als_spalten else [])
-    gesamt = 180.0
+    gesamt = pdf.w - pdf.l_margin - pdf.r_margin
     breiten = tuple(gesamt * g / sum(gewichte) for g in gewichte)
     spalten = len(breiten)
     with pdf.table(

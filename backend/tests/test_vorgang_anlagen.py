@@ -45,7 +45,7 @@ async def _vorgang(vorgang_id) -> Vorgang:
 
 
 @pytest.mark.asyncio
-async def test_liste_enthaelt_haupt_anlage_zuerst_mit_kennzeichen(
+async def test_liste_ist_nach_bezeichnung_sortiert_haupt_nur_kennzeichen(
     client, make_mandant, make_user, make_kunde, make_vorgang, make_anlage
 ):
     mandant = await make_mandant()
@@ -59,10 +59,10 @@ async def test_liste_enthaelt_haupt_anlage_zuerst_mit_kennzeichen(
     )
     assert resp.status_code == 201
     # POST liefert die volle Liste wie GET
-    assert [(a["bezeichnung"], a["ist_haupt"]) for a in resp.json()] == [("Zentrale", True), ("Anbau", False)]
+    assert [(a["bezeichnung"], a["ist_haupt"]) for a in resp.json()] == [("Anbau", False), ("Zentrale", True)]
 
     liste = (await client.get(f"/api/vorgaenge/{vorgang.id}/anlagen", headers=auth_headers(token))).json()
-    assert [a["bezeichnung"] for a in liste] == ["Zentrale", "Anbau"]
+    assert [a["bezeichnung"] for a in liste] == ["Anbau", "Zentrale"]
     assert [a["erstellt_in_vorgang"] for a in liste] == [False, False]
     assert all(a["erstellt_in_vorgang_id"] is None for a in liste)
 
@@ -84,12 +84,12 @@ async def test_zuordnen_ohne_haupt_anlage_macht_erste_zur_haupt_anlage(
         json={"anlage_ids": [str(erste.id), str(zweite.id)]},
     )
     assert resp.status_code == 201
-    assert [(a["bezeichnung"], a["ist_haupt"]) for a in resp.json()] == [("B-Anlage", True), ("A-Anlage", False)]
+    assert [(a["bezeichnung"], a["ist_haupt"]) for a in resp.json()] == [("A-Anlage", False), ("B-Anlage", True)]
     assert (await _vorgang(vorgang.id)).anlage_id == erste.id
 
 
 @pytest.mark.asyncio
-async def test_liste_natuerlich_sortiert_haupt_zuerst(
+async def test_liste_natuerlich_sortiert_ohne_haupt_vorrang(
     client, make_mandant, make_user, make_kunde, make_vorgang, make_anlage
 ):
     mandant = await make_mandant()
@@ -102,7 +102,7 @@ async def test_liste_natuerlich_sortiert_haupt_zuerst(
     vorgang = await make_vorgang(mandant=mandant, kunde=kunde, anlage_id=haupt.id)
     await client.post(f"/api/vorgaenge/{vorgang.id}/anlagen", headers=auth_headers(token), json={"anlage_ids": ids})
     liste = (await client.get(f"/api/vorgaenge/{vorgang.id}/anlagen", headers=auth_headers(token))).json()
-    assert [a["bezeichnung"] for a in liste] == ["Zentrale", "Stellplatz 1", "stellplatz 2", "Stellplatz 9", "Stellplatz 10"]
+    assert [a["bezeichnung"] for a in liste] == ["Stellplatz 1", "stellplatz 2", "Stellplatz 9", "Stellplatz 10", "Zentrale"]
 
 
 @pytest.mark.asyncio

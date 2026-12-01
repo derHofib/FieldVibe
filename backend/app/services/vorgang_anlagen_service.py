@@ -2,7 +2,7 @@
 
 Die Oberflaeche behandelt beide gleich; die Trennung bleibt technisch bestehen (Filter, Pruefzyklen, Altdaten).
 Einzige Quelle fuer "welche Anlagen hat dieser Vorgang", damit Vorgang-Route, Arbeitsschein und Auftrag dieselbe
-Reihenfolge und dieselben Soft-Delete-Regeln verwenden."""
+natuerliche Reihenfolge nach Bezeichnung und dieselben Soft-Delete-Regeln verwenden."""
 import re
 
 from sqlalchemy import select
@@ -33,12 +33,13 @@ async def weitere_anlagen(session: AsyncSession, vorgang_id) -> list[Anlage]:
 
 
 async def anlagen_des_vorgangs(session: AsyncSession, vorgang: Vorgang) -> list[Anlage]:
-    """Haupt-Anlage zuerst, dann die weiteren nach Bezeichnung. Geloeschte Anlagen fehlen."""
+    """Alle Anlagen des Vorgangs rein natuerlich nach Bezeichnung; die Haupt-Anlage ist nur Kennzeichen (ist_haupt).
+    Geloeschte Anlagen fehlen."""
     weitere = await weitere_anlagen(session, vorgang.id)
     haupt = await session.get(Anlage, vorgang.anlage_id) if vorgang.anlage_id is not None else None
     if haupt is None or haupt.geloescht_am is not None:
         return weitere
-    return [haupt, *(a for a in weitere if a.id != haupt.id)]
+    return sorted([haupt, *(a for a in weitere if a.id != haupt.id)], key=natuerlicher_schluessel)
 
 
 def als_read(anlagen: list[Anlage], vorgang: Vorgang) -> list[VorgangAnlageRead]:

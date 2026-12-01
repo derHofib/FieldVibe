@@ -169,7 +169,7 @@ async def test_endpunkt_live_mit_typfeldern_standort_und_ausschluss(client, umge
     antwort = (await client.get(f"/api/form-submissions/{submission['id']}/anlagen", headers=auth_headers(token))).json()
     assert antwort["festgeschrieben"] is False
     assert antwort["stand"] is None
-    wallbox, anbau = antwort["anlagen"]
+    anbau, wallbox = antwort["anlagen"]
     assert wallbox["id"] == erste["id"]
     assert (wallbox["bezeichnung"], wallbox["anlagentyp"], wallbox["hersteller"], wallbox["modell"], wallbox["seriennummer"]) == (
         "Wallbox 1", "Ladestation", "ABB", "Terra", "SN-1"
@@ -189,12 +189,12 @@ async def test_endpunkt_live_mit_typfeldern_standort_und_ausschluss(client, umge
     )
     assert patch.status_code == 200
     antwort = (await client.get(f"/api/form-submissions/{submission['id']}/anlagen", headers=auth_headers(token))).json()
-    assert [(a["bezeichnung"], a["ausgeschlossen"]) for a in antwort["anlagen"]] == [("Wallbox 1", False), ("Anbau", True)]
+    assert [(a["bezeichnung"], a["ausgeschlossen"]) for a in antwort["anlagen"]] == [("Anbau", True), ("Wallbox 1", False)]
 
     # Live: nachtraeglich erfasste Seriennummer erscheint sofort.
     await client.patch(f"/api/vorgaenge/{vorgang.id}/anlagen/{erste['id']}", headers=auth_headers(token), json={"seriennummer": "SN-NEU"})
     antwort = (await client.get(f"/api/form-submissions/{submission['id']}/anlagen", headers=auth_headers(token))).json()
-    assert antwort["anlagen"][0]["seriennummer"] == "SN-NEU"
+    assert antwort["anlagen"][1]["seriennummer"] == "SN-NEU"
 
 
 @pytest.mark.asyncio
@@ -422,7 +422,7 @@ async def test_datum_typfeld_wird_als_deutsches_datum_ausgegeben_gespeichert_ble
 async def test_pdf_typfelder_als_spalten_bis_sieben_spalten_sonst_zeile(client, umgebung):
     mandant, token, _, vorgang = umgebung
     await _felddefinitionen(mandant, "Ladestation", ["Leistung", "Zaehler", "Kabel"])
-    await _felddefinitionen(mandant, "Pumpe", ["F1", "F2", "F3", "F4"])
+    await _felddefinitionen(mandant, "Pumpe", [f"F{i}" for i in range(1, 9)])
     await _anlegen(client, token, vorgang, bezeichnung="Wallbox 1", anlagentyp="Ladestation", stammdaten={"Leistung": "11 kW", "Zaehler": "Z-9", "Kabel": "5 m"})
     schema = await _schema(client, token)
     await _druckansicht(client, token, schema)
@@ -434,17 +434,37 @@ async def test_pdf_typfelder_als_spalten_bis_sieben_spalten_sonst_zeile(client, 
     await _anlegen(client, token, vorgang, bezeichnung="Pumpe 1", anlagentyp="Pumpe", stammdaten={"F1": "a"})
     submission2 = await _start(client, token, vorgang, schema)
     text, _ = await _pdf_text(client, token, submission2["id"])
-    # 3 + 4 verschiedene Labels -> 11 Spalten waeren zu eng: Zeilenform
+    # 3 + 8 verschiedene Labels -> 15 Spalten selbst quer zu eng: Zeilenform
     assert "Leistung: 11 kW" in text
 
 
 @pytest.mark.asyncio
 async def test_anlagen_im_schein_natuerlich_sortiert(client, umgebung):
     _, token, _, vorgang = umgebung
-    # Die erste angelegte Anlage wird Haupt-Anlage und steht vorn, der Rest natuerlich sortiert.
+    # Rein natuerliche Sortierung, die Haupt-Anlage (erste angelegte) hat keinen Vorrang.
     for name in ("Zentrale", "Stellplatz 10", "Stellplatz 9", "Stellplatz 2"):
         await _anlegen(client, token, vorgang, bezeichnung=name)
     schema = await _schema(client, token)
     submission = await _start(client, token, vorgang, schema)
     antwort = (await client.get(f"/api/form-submissions/{submission['id']}/anlagen", headers=auth_headers(token))).json()
-    assert [a["bezeichnung"] for a in antwort["anlagen"]] == ["Zentrale", "Stellplatz 2", "Stellplatz 9", "Stellplatz 10"]
+    assert [a["bezeichnung"] for a in antwort["anlagen"]] == ["Stellplatz 2", "Stellplatz 9", "Stellplatz 10", "Zentrale"]
+
+
+@pytest.mark.asyncio
+async def test_pdf_acht_spalten_im_querformat_mit_typfeld_spalten(client, umgebung):
+    mandant, token, _, vorgang = umgebung
+    await _felddefinitionen(mandant, "Ladestation", ["Leistung", "Zaehler", "Kabel", "Eichfrist"])
+    await _anlegen(
+        client, token, vorgang, bezeichnung="Wallbox 1", anlagentyp="Ladestation",
+        stammdaten={"Leistung": "11 kW", "Zaehler": "Z-9", "Kabel": "5 m", "Eichfrist": "x"},
+    )
+    schema = await _schema(client, token)
+    await _druckansicht(client, token, schema)
+    submission = await _start(client, token, vorgang, schema)
+    resp = await client.get(f"/api/form-submissions/{submission['id']}/pdf", headers=auth_headers(token))
+    leser = PdfReader(io.BytesIO(resp.content))
+    letzte = leser.pages[-1]
+    assert float(letzte.mediabox.width) > float(letzte.mediabox.height)
+    text = letzte.extract_text()
+    assert "Eichfrist" in text and "Leistung: 11 kW" not in text
+    assert float(leser.pages[0].mediabox.width) < float(leser.pages[0].mediabox.height)
