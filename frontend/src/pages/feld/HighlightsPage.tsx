@@ -7,6 +7,8 @@ import { EmptyState } from "../../components/EmptyState";
 import { Skeleton } from "../../components/Skeleton";
 import { useAuth } from "../../context/AuthContext";
 import { FehlerZustand } from "../../components/FehlerZustand";
+import { FeldSeitenkopf } from "../../components/feld/FeldSeitenkopf";
+import { istOfficeHost } from "../../office/hostname";
 
 export function HighlightsPage() {
   const navigate = useNavigate();
@@ -24,14 +26,20 @@ export function HighlightsPage() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["highlights"] }),
   });
 
+  const office = istOfficeHost();
+
   return (
     <div className="space-y-4">
       <button onClick={() => navigate(-1)} className="text-sekundaer text-label2">
         ← Zurück
       </button>
-      <h1 className="flex items-center gap-1.5 text-titel-mobil font-bold text-label">
-        <Star size={19} strokeWidth={2} className="text-st-arbeit" /> Highlights
-      </h1>
+      {office ? (
+        <h1 className="flex items-center gap-1.5 text-titel-mobil font-bold text-label">
+          <Star size={19} strokeWidth={2} className="text-st-arbeit" /> Highlights
+        </h1>
+      ) : (
+        <FeldSeitenkopf titel="Highlights" />
+      )}
       <p className="text-sekundaer text-label2">
         Markierte Fotos aus abgeschlossenen und laufenden Vorgängen – eine kleine Werkschau.
       </p>
@@ -50,7 +58,7 @@ export function HighlightsPage() {
           text={
             <>
               Noch keine Highlights. Im Vorgangs-Chat lässt sich jedes Foto mit{" "}
-              <Star size={12} strokeWidth={2} className="inline text-st-arbeit" /> markieren.
+              <Star size={12} strokeWidth={2} className={`inline ${office ? "text-st-arbeit" : "text-label2"}`} /> markieren.
             </>
           }
         />

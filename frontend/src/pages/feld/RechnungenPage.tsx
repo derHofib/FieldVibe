@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { FileCheck2, Receipt, Search } from "lucide-react";
+import { Download, FileCheck2, Plus, Receipt, Search } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -27,6 +27,9 @@ import {
 import type { RechnungenFilter } from "../../types";
 import { FehlerZustand } from "../../components/FehlerZustand";
 import { AnlegenPanel } from "../../components/AnlegenPanel";
+import { FeldKachel, FeldKartenListe, FeldZeile } from "../../components/feld/FeldListe";
+import { FeldSeitenkopf } from "../../components/feld/FeldSeitenkopf";
+import { RundKnopf } from "../../components/feld/RundKnopf";
 
 type Bereich = "rechnungen" | "angebote";
 
@@ -34,10 +37,9 @@ const SEITENGROESSE = 50;
 
 import { ANGEBOT_STATUS_LABEL } from "../../components/rechnung/rechnungenFilter";
 
-function AngeboteListe() {
+function AngeboteListe({ showForm, setShowForm }: { showForm: boolean; setShowForm: (v: boolean) => void }) {
   const uid = useId();
   const navigate = useNavigate();
-  const [showForm, setShowForm] = useState(false);
   const [kundeId, setKundeId] = useState("");
   const [kundeFehler, setKundeFehler] = useState<string | null>(null);
 
@@ -65,13 +67,6 @@ function AngeboteListe() {
 
   return (
     <div className="space-y-4">
-      <button
-        onClick={() => setShowForm(true)}
-        className="btn-touch btn-ap-primary px-4"
-      >
-        + Neues Angebot
-      </button>
-
       <AnlegenPanel offen={showForm} titel="Neues Angebot" onClose={() => setShowForm(false)}>
         <div className="space-y-3 p-4">
           <div>
@@ -135,22 +130,19 @@ function AngeboteListe() {
             <EmptyState icon={FileCheck2} text="Keine Angebote vorhanden." />
           )
         ) : (
-          sichtbar.map((a) => (
-            <button
-              key={a.id}
-              onClick={() => navigate(`/angebote/${a.id}`)}
-              className="card-interactive btn-touch flex w-full items-center justify-between card-ap p-3 text-left"
-            >
-              <div>
-                <div className="text-meta text-label2">{a.angebotsnummer}</div>
-                <div className="text-fliess font-medium text-label">{nameFuer(a.kunde_id)}</div>
-                <div className="text-sekundaer text-label2">{formatEuro(a.gesamt_brutto)}</div>
-              </div>
-              <span className="border rounded-[var(--radius-ap-pill)] border-sep px-2 py-1 text-sekundaer font-semibold text-label">
-                {ANGEBOT_STATUS_LABEL[a.status]}
-              </span>
-            </button>
-          ))
+          <FeldKartenListe>
+            {sichtbar.map((a, i) => (
+              <FeldZeile
+                key={a.id}
+                kachel={<FeldKachel icon={FileCheck2} />}
+                titel={nameFuer(a.kunde_id)}
+                unter={`${a.angebotsnummer} · ${formatEuro(a.gesamt_brutto)}`}
+                rechts={<StatusBadge label={ANGEBOT_STATUS_LABEL[a.status]} tone="slate" />}
+                to={`/angebote/${a.id}`}
+                last={i === sichtbar.length - 1}
+              />
+            ))}
+          </FeldKartenListe>
         )}
       </div>
     </div>
@@ -166,6 +158,7 @@ export function RechnungenPage() {
 
   const [bereich, setBereich] = useState<Bereich>("rechnungen");
   const [zeigeNeu, setZeigeNeu] = useState(false);
+  const [zeigeNeuAngebot, setZeigeNeuAngebot] = useState(false);
   const [seiten, setSeiten] = useState(1);
 
   const { data: kunden } = useQuery({
@@ -208,19 +201,20 @@ export function RechnungenPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-titel-mobil font-bold text-label">
-          {bereich === "rechnungen" ? "Rechnungen" : "Angebote"}
-        </h1>
-        {bereich === "rechnungen" && (
-          <button
-            onClick={exportieren}
-            className="btn-touch btn-ap px-3 py-1.5 text-sekundaer font-medium"
-          >
-            CSV-Export
-          </button>
-        )}
-      </div>
+      <FeldSeitenkopf
+        titel={bereich === "rechnungen" ? "Rechnungen" : "Angebote"}
+        aktionen={
+          <>
+            {bereich === "rechnungen" && <RundKnopf icon={Download} label="CSV-Export" onClick={exportieren} />}
+            <RundKnopf
+              icon={Plus}
+              label={bereich === "rechnungen" ? "Neue Rechnung" : "Neues Angebot"}
+              onClick={() => (bereich === "rechnungen" ? setZeigeNeu(true) : setZeigeNeuAngebot(true))}
+              primaer
+            />
+          </>
+        }
+      />
 
       <SegmentedControl
         ariaLabel="Bereich"
@@ -238,16 +232,9 @@ export function RechnungenPage() {
       />
 
       {bereich === "angebote" ? (
-        <AngeboteListe />
+        <AngeboteListe showForm={zeigeNeuAngebot} setShowForm={setZeigeNeuAngebot} />
       ) : (
         <>
-          <button
-            onClick={() => setZeigeNeu(true)}
-            className="btn-touch btn-ap-primary px-4"
-          >
-            + Neue Rechnung
-          </button>
-
           <AnlegenPanel offen={zeigeNeu} titel="Neue Rechnung" onClose={() => setZeigeNeu(false)}>
             <NeueRechnungForm
               onAbbrechen={() => setZeigeNeu(false)}
@@ -264,7 +251,7 @@ export function RechnungenPage() {
           />
 
           {data && (
-            <div className="grid grid-cols-3 gap-2 card-ap p-3 text-center">
+            <div className="card-ap card-feld grid grid-cols-3 gap-2 p-3 text-center">
               <div>
                 <div className="text-sekundaer text-label2">Treffer</div>
                 <div className="text-fliess font-semibold tabular-nums text-label">
@@ -314,49 +301,37 @@ export function RechnungenPage() {
                 }
               />
             ) : (
-              eintraege.map((r) => (
-                <button
-                  key={r.id}
-                  onClick={() => navigate(`/rechnungen/${r.id}`)}
-                  className={`card-interactive btn-touch flex w-full items-center justify-between rounded-lg bg-card p-3 text-left shadow-xs dark:shadow-none dark:ring-1 ${
-                    r.ist_ueberfaellig
-                      ? "ring-st-fehlt "
-                      : ""
-                  }`}
-                >
-                  <div className="min-w-0">
-                    <div className="text-meta text-label2">{r.rechnungsnummer}</div>
-                    <div className="truncate text-fliess font-medium text-label">
-                      Fällig: {formatDatum(r.faellig_am)}
-                      {r.ist_ueberfaellig && (
-                        <span className="ml-1 text-st-fehlt ">
-                          ({r.tage_ueberfaellig} Tage überfällig)
+              <FeldKartenListe>
+                {eintraege.map((r, i) => (
+                  <FeldZeile
+                    key={r.id}
+                    kachel={<FeldKachel icon={Receipt} />}
+                    titel={`Fällig: ${formatDatum(r.faellig_am)}`}
+                    unter={
+                      <>
+                        {r.rechnungsnummer}
+                        {r.ist_ueberfaellig && <span className="text-st-fehlt"> · {r.tage_ueberfaellig} Tage überfällig</span>}
+                        {r.mahnstufe > 0 && <span className="text-st-arbeit"> · Mahnstufe {r.mahnstufe}</span>}
+                      </>
+                    }
+                    rechts={
+                      <span className="flex shrink-0 flex-col items-end gap-1">
+                        <span className={`text-fliess font-semibold tabular-nums ${Number(r.betrag_brutto) < 0 ? "text-st-fehlt" : "text-label"}`}>
+                          {formatEuro(r.betrag_brutto)}
                         </span>
-                      )}
-                    </div>
-                    {r.mahnstufe > 0 && (
-                      <div className="text-sekundaer text-st-arbeit ">
-                        Mahnstufe {r.mahnstufe}
-                      </div>
-                    )}
-                  </div>
-                  <div className="flex shrink-0 flex-col items-end gap-1">
-                    <span
-                      className={`tabular-nums text-fliess font-medium ${
-                        Number(r.betrag_brutto) < 0 ? "text-st-fehlt" : "text-label"
-                      }`}
-                    >
-                      {formatEuro(r.betrag_brutto)}
-                    </span>
-                    <div className="flex flex-wrap justify-end gap-1">
-                      {rechnungsartVon(r) !== "rechnung" && (
-                        <StatusBadge label={RECHNUNGSART_LABEL[rechnungsartVon(r)]} tone={RECHNUNGSART_TONE[rechnungsartVon(r)]} />
-                      )}
-                      <StatusBadge label={RECHNUNG_STATUS_LABEL[r.status]} tone={RECHNUNG_STATUS_TONE[r.status]} />
-                    </div>
-                  </div>
-                </button>
-              ))
+                        <span className="flex flex-wrap justify-end gap-1">
+                          {rechnungsartVon(r) !== "rechnung" && (
+                            <StatusBadge label={RECHNUNGSART_LABEL[rechnungsartVon(r)]} tone={RECHNUNGSART_TONE[rechnungsartVon(r)]} />
+                          )}
+                          <StatusBadge label={RECHNUNG_STATUS_LABEL[r.status]} tone={RECHNUNG_STATUS_TONE[r.status]} />
+                        </span>
+                      </span>
+                    }
+                    to={`/rechnungen/${r.id}`}
+                    last={i === eintraege.length - 1}
+                  />
+                ))}
+              </FeldKartenListe>
             )}
           </div>
 

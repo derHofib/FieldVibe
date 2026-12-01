@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileUp, ReceiptText, Search } from "lucide-react";
+import { FileUp, Plus, ReceiptText, Search } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -19,6 +19,9 @@ import {
   eingangsrechnungFelder,
 } from "../../components/rechnung/rechnungenFilter";
 import { FehlerZustand } from "../../components/FehlerZustand";
+import { FeldKachel, FeldKartenListe, FeldZeile } from "../../components/feld/FeldListe";
+import { FeldSeitenkopf } from "../../components/feld/FeldSeitenkopf";
+import { RundKnopf } from "../../components/feld/RundKnopf";
 import { AnlegenPanel } from "../../components/AnlegenPanel";
 import { NeueEingangsrechnungForm } from "../../components/rechnung/NeueEingangsrechnungForm";
 import { EmptyState } from "../../components/EmptyState";
@@ -90,34 +93,28 @@ export function RechnungseingangPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-titel-mobil font-bold text-label">Rechnungseingang</h1>
-        {kannErstellen && (
-          <div className="flex items-center gap-2">
-            <input
-              ref={importInputRef}
-              type="file"
-              accept=".xml,.pdf,application/xml,text/xml,application/pdf"
-              className="hidden"
-              onChange={(e) => eRechnungGewaehlt(e.target.files?.[0])}
-            />
-            <button
-              onClick={() => importInputRef.current?.click()}
-              disabled={eRechnungMutation.isPending}
-              className="btn-touch btn-ap px-4"
-            >
-              <FileUp size={14} strokeWidth={2} aria-hidden="true" />
-              {eRechnungMutation.isPending ? "Importiert…" : "E-Rechnung importieren"}
-            </button>
-            <button
-              onClick={() => setShowForm(true)}
-              className="btn-touch btn-ap-primary px-4"
-            >
-              + Neue Eingangsrechnung
-            </button>
-          </div>
-        )}
-      </div>
+      <FeldSeitenkopf
+        titel="Rechnungseingang"
+        aktionen={
+          kannErstellen ? (
+            <>
+              <input
+                ref={importInputRef}
+                type="file"
+                accept=".xml,.pdf,application/xml,text/xml,application/pdf"
+                className="hidden"
+                onChange={(e) => eRechnungGewaehlt(e.target.files?.[0])}
+              />
+              <RundKnopf
+                icon={FileUp}
+                label={eRechnungMutation.isPending ? "Importiert…" : "E-Rechnung importieren"}
+                onClick={() => !eRechnungMutation.isPending && importInputRef.current?.click()}
+              />
+              <RundKnopf icon={Plus} label="Neue Eingangsrechnung" onClick={() => setShowForm(true)} primaer />
+            </>
+          ) : undefined
+        }
+      />
 
       {importFehler && (
         <Hinweiskasten ton="fehler" titel="E-Rechnung konnte nicht importiert werden">
@@ -168,33 +165,35 @@ export function RechnungseingangPage() {
             }
           />
         ) : null}
-        {sichtbar.map((e) => (
-          <button
-            key={e.id}
-            onClick={() => navigate(`/rechnungseingang/${e.id}`)}
-            className="btn-touch flex w-full items-center justify-between card-ap p-3 text-left"
-          >
-            <div>
-              <div className="text-fliess font-semibold text-label">
-                {e.lieferant_name}
-              </div>
-              <div className="text-meta text-label2">
-                {e.rechnungsnummer_lieferant} · {formatIsoTag(e.rechnungsdatum.slice(0, 10))}
-                {e.kategorie && ` · ${KATEGORIE_LABEL[e.kategorie]}`}
-                {e.hat_xml && " · E-Rechnung"}
-                {e.import_hinweis && " · Hinweis prüfen"}
-              </div>
-            </div>
-            <div className="text-right">
-              <div className="text-fliess font-medium text-label">
-                {formatEuro(e.betrag_brutto)}
-              </div>
-              <span className="border rounded-[var(--radius-ap-pill)] border-sep px-2 py-0.5 text-meta font-semibold text-label">
-                {STATUS_LABEL[e.status]}
-              </span>
-            </div>
-          </button>
-        ))}
+        {sichtbar.length > 0 && (
+          <FeldKartenListe>
+            {sichtbar.map((e, i) => (
+              <FeldZeile
+                key={e.id}
+                kachel={<FeldKachel icon={ReceiptText} />}
+                titel={e.lieferant_name}
+                unter={
+                  <>
+                    {e.rechnungsnummer_lieferant} · {formatIsoTag(e.rechnungsdatum.slice(0, 10))}
+                    {e.kategorie && ` · ${KATEGORIE_LABEL[e.kategorie]}`}
+                    {e.hat_xml && " · E-Rechnung"}
+                    {e.import_hinweis && " · Hinweis prüfen"}
+                  </>
+                }
+                rechts={
+                  <span className="flex shrink-0 flex-col items-end gap-1">
+                    <span className="text-fliess font-semibold tabular-nums text-label">{formatEuro(e.betrag_brutto)}</span>
+                    <span className="rounded-[var(--radius-ap-pill)] border border-sep px-2 py-0.5 text-meta font-semibold text-label">
+                      {STATUS_LABEL[e.status]}
+                    </span>
+                  </span>
+                }
+                to={`/rechnungseingang/${e.id}`}
+                last={i === sichtbar.length - 1}
+              />
+            ))}
+          </FeldKartenListe>
+        )}
       </div>
     </div>
   );

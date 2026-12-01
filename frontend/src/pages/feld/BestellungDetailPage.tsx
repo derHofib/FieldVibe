@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, FileText, Trash2 } from "lucide-react";
+import { CalendarDays, Download, Euro, FileText, ListChecks, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
@@ -13,6 +13,13 @@ import { FehlerZustand } from "../../components/FehlerZustand";
 import { useBestaetigung } from "../../components/ConfirmDialog";
 import { DetailSkeleton } from "../../components/Skeleton";
 import { AktionsMenue } from "../../components/AktionsMenue";
+import { EckdatenKachel } from "../../components/apple/EckdatenKachel";
+import { Karte } from "../../components/apple/Karte";
+import { StatusPille } from "../../components/apple/StatusPille";
+import { FeldDetailKopf } from "../../components/feld/FeldDetailKopf";
+import { FeldHauptaktion } from "../../components/feld/FeldHauptaktion";
+import { istOfficeHost } from "../../office/hostname";
+import { formatDatum } from "../../utils/format";
 
 const STATUS_LABEL: Record<BestellungStatus, string> = {
   entwurf: "Entwurf",
@@ -101,6 +108,162 @@ export function BestellungDetailPage() {
     setPreise(initial);
     setWareneingangOffen(true);
   };
+
+  const office = istOfficeHost();
+  const loeschenMenue = kannLoeschen && (
+          <AktionsMenue
+            label="Weitere Aktionen"
+            touch
+            eintraege={[
+              {
+                label: "Bestellung löschen",
+                icon: Trash2,
+                destruktiv: true,
+                disabled: deleteMutation.isPending,
+                onClick: async () => {
+                  if (await bestaetigen({ titel: "Bestellung löschen?", text: "Sie wandert in den Papierkorb.", bestaetigenLabel: "Löschen" })) {
+                    deleteMutation.mutate();
+                  }
+                },
+              },
+            ]}
+          />
+  );
+
+  if (!office) {
+    return (
+      <div className="space-y-4">
+        <FeldDetailKopf
+          ueber={
+            <span className="inline-flex items-center gap-2">
+              {bestellung.bestellnummer}
+              <StatusPille status={bestellung.status === "eingegangen" ? "erledigt" : bestellung.status === "bestellt" ? "arbeit" : "geplant"} label={STATUS_LABEL[bestellung.status]} />
+            </span>
+          }
+          titel={lieferant?.name ?? "Kein Lieferant hinterlegt"}
+          menue={loeschenMenue || undefined}
+        />
+
+        <div className="grid grid-cols-2 gap-2.5">
+          <EckdatenKachel icon={Euro} label="Richtwert gesamt" wert={`${gesamtRichtwert.toFixed(2)} EUR`} zweiteZeile="vor dem Wareneingang" />
+          <EckdatenKachel icon={ListChecks} label="Positionen" wert={String(bestellung.positionen.length)} zweiteZeile="in dieser Bestellung" />
+        </div>
+
+        <Karte titel="Liefertermin">
+          <label className="flex items-center justify-between gap-3 text-sekundaer text-label2">
+            <span className="flex items-center gap-1.5">
+              <CalendarDays size={16} strokeWidth={1.75} aria-hidden="true" />
+              {bestellung.liefertermin ? formatDatum(bestellung.liefertermin) : "Noch nicht festgelegt"}
+            </span>
+            <input
+              type="date"
+              value={bestellung.liefertermin ?? ""}
+              onChange={(e) => lieferterminMutation.mutate(e.target.value || null)}
+              disabled={lieferterminMutation.isPending}
+              aria-label="Liefertermin"
+              className="field-ap w-auto px-2 py-1 disabled:opacity-50"
+            />
+          </label>
+          {bestellung.notiz && <p className="mt-2 text-fliess text-label">{bestellung.notiz}</p>}
+          <div className="mt-3 flex gap-2">
+            <button onClick={() => csvMutation.mutate()} disabled={csvMutation.isPending} className="btn-touch btn-ap flex-1 disabled:opacity-50">
+              <Download size={16} strokeWidth={1.75} /> CSV
+            </button>
+            <button onClick={() => pdfMutation.mutate()} disabled={pdfMutation.isPending} className="btn-touch btn-ap flex-1 disabled:opacity-50">
+              <FileText size={16} strokeWidth={1.75} /> PDF
+            </button>
+          </div>
+        </Karte>
+
+        <Karte titel="Positionen" aktion={<span className="text-meta text-label3">{bestellung.positionen.length}</span>}>
+          <div className="divide-y divide-sep">
+            {bestellung.positionen.map((p) => (
+              <div key={p.id} className="flex items-center justify-between gap-3 py-2.5 text-fliess">
+                <div className="min-w-0">
+                  <div className="text-label">{p.beschreibung}</div>
+                  <div className="text-sekundaer text-label3">
+                    {p.menge} {p.einheit} × {p.einzelpreis} EUR (Richtwert)
+                  </div>
+                </div>
+                <div className="shrink-0 font-semibold tabular-nums text-label">{(Number(p.menge) * Number(p.einzelpreis)).toFixed(2)} EUR</div>
+              </div>
+            ))}
+          </div>
+        </Karte>
+
+        <EmailSection
+          queryKey={["bestellung-emails", id]}
+          listEmails={() => bestellungenApi.emails(id!)}
+          sendEmail={(body) => bestellungenApi.sendEmail(id!, body)}
+          defaultEmpfaenger={lieferant?.email ?? undefined}
+          betreffPflicht={false}
+          hinweis="Die Bestellung wird als PDF-Anhang mitgesendet."
+        />
+
+        {wareneingangOffen && (
+          <Karte titel="Wareneingang – Preise prüfen">
+            <p className="mb-3 text-meta text-label3">
+              Der bisherige Preis war nur ein Richtwert zum Bestellzeitpunkt. Bei Abweichung hier den tatsächlich bezahlten Preis eintragen.
+            </p>
+            <div className="space-y-2">
+              {bestellung.positionen.map((p) => (
+                <div key={p.id} className="flex items-center justify-between gap-3 rounded-[var(--radius-ap-md)] border border-sepstrong p-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-fliess text-label">{p.beschreibung}</div>
+                    <div className="text-sekundaer text-label3">
+                      {p.menge} {p.einheit}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      inputMode="decimal"
+                      value={preise[p.id] ?? p.einzelpreis}
+                      onChange={(e) => setPreise((prev) => ({ ...prev, [p.id]: e.target.value }))}
+                      className="field-ap w-24 px-2 py-1 text-right"
+                    />
+                    <span className="text-sekundaer text-label2">EUR</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="mt-3 flex gap-2">
+              <button onClick={() => setWareneingangOffen(false)} disabled={statusMutation.isPending} className="btn-touch btn-ap flex-1 disabled:opacity-50">
+                Abbrechen
+              </button>
+              <button
+                onClick={() => statusMutation.mutate({ status: "eingegangen", positionen_preise: preise })}
+                disabled={statusMutation.isPending}
+                className="btn-touch btn-ap-primary flex-1 disabled:opacity-50"
+              >
+                Wareneingang jetzt buchen
+              </button>
+            </div>
+          </Karte>
+        )}
+        {!wareneingangOffen && bestellung.status === "entwurf" && (
+          <>
+            <button onClick={wareneingangOeffnen} disabled={statusMutation.isPending} className="btn-touch btn-ap w-full disabled:opacity-50">
+              Wareneingang buchen
+            </button>
+            <FeldHauptaktion mitNav onClick={() => statusMutation.mutate({ status: "bestellt" })} disabled={statusMutation.isPending}>
+              Als bestellt markieren
+            </FeldHauptaktion>
+          </>
+        )}
+        {!wareneingangOffen && bestellung.status === "bestellt" && (
+          <FeldHauptaktion mitNav onClick={wareneingangOeffnen} disabled={statusMutation.isPending}>
+            Wareneingang buchen
+          </FeldHauptaktion>
+        )}
+        {bestellung.status === "eingegangen" && (
+          <p className="text-center text-sekundaer text-label2">Wareneingang gebucht – Bestand wurde entsprechend erhöht.</p>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">

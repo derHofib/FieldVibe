@@ -18,6 +18,9 @@ import { SeitenKopf, TabellenRahmen } from "../../office/OfficeUi";
 import type { Leistungsverzeichnis } from "../../types";
 import { FehlerZustand } from "../../components/FehlerZustand";
 import { SkeletonList } from "../../components/Skeleton";
+import { FeldKachel } from "../../components/feld/FeldListe";
+import { FeldSeitenkopf } from "../../components/feld/FeldSeitenkopf";
+import { RundKnopf } from "../../components/feld/RundKnopf";
 
 /** Mehrfachauswahl von Kunden -- SearchableSelect kennt nur Einzelauswahl,
  * deshalb hier: gewaehlte Kunden als entfernbare Chips, darunter dieselbe
@@ -199,20 +202,13 @@ function LvZeile({ lv, kannVerwalten }: { lv: Leistungsverzeichnis; kannVerwalte
   const duplizieren = useLvDuplizieren(lv);
 
   return (
-    <div className="card-interactive flex items-center gap-2 rounded-lg bg-card p-3 shadow-xs dark:shadow-none dark:ring-1">
+    <div className="card-ap card-feld flex items-center gap-3 p-3">
+      <FeldKachel icon={ClipboardList} />
       <button onClick={() => navigate(`/leistungsverzeichnis/${lv.id}`)} className="min-w-0 flex-1 text-left">
-        <p className="truncate text-fliess font-semibold text-label">{lv.name}</p>
-        <p className="truncate text-sekundaer text-label2">
+        <p className="truncate text-[16px] font-semibold tracking-[-0.01em] text-label">{lv.name}</p>
+        <p className="truncate text-[13.5px] text-label3">
           {lv.beschreibung && <span>{lv.beschreibung} · </span>}
-          <span
-            className={
-              lv.kunden_ids.length === 0
-                ? "text-label2"
-                : "font-medium text-tint-text"
-            }
-          >
-            {kundenBadge}
-          </span>
+          <span>{kundenBadge}</span>
         </p>
       </button>
       {kannVerwalten && (
@@ -220,16 +216,18 @@ function LvZeile({ lv, kannVerwalten }: { lv: Leistungsverzeichnis; kannVerwalte
           onClick={() => duplizieren.mutate()}
           disabled={duplizieren.isPending}
           title="Duplizieren"
+          aria-label="Duplizieren"
           className="btn-touch flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-label2 hover:bg-fill disabled:opacity-50"
         >
-          <Copy size={15} strokeWidth={2} />
+          <Copy size={16} strokeWidth={1.75} />
         </button>
       )}
       <button
         onClick={() => navigate(`/leistungsverzeichnis/${lv.id}`)}
-        className="btn-touch flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-label2"
+        aria-label="Öffnen"
+        className="btn-touch flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-label3"
       >
-        <ChevronRight size={16} strokeWidth={2} />
+        <ChevronRight size={18} strokeWidth={1.75} />
       </button>
     </div>
   );
@@ -265,7 +263,7 @@ function StandardKalkulation({ layout }: { layout: "kompakt" | "dicht" }) {
   if (!einstellungen) return null;
 
   return (
-    <div className="rounded-lg border border-sep bg-card">
+    <div className={layout === "dicht" ? "rounded-lg border border-sep bg-card" : "card-ap card-feld"}>
       <button
         onClick={() => {
           setGemeinkosten(einstellungen.standard_lohn_gemeinkosten_prozent);
@@ -388,10 +386,10 @@ export function LeistungsverzeichnisPage({ layout = "kompakt" }: { layout?: "kom
           {neuKnopf}
         </SeitenKopf>
       ) : (
-        <div className="flex items-center justify-between">
-          <h1 className="text-titel-mobil font-bold text-label">Leistungsverzeichnisse</h1>
-          {neuKnopf}
-        </div>
+        <FeldSeitenkopf
+          titel="Leistungsverzeichnisse"
+          aktionen={kannVerwalten ? <RundKnopf icon={Plus} label="Neues Leistungsverzeichnis" onClick={() => setNeuesLv(true)} primaer /> : undefined}
+        />
       )}
 
       {kannVerwalten && <StandardKalkulation layout={layout} />}

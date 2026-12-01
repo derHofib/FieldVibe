@@ -700,6 +700,43 @@ export function LeistungsverzeichnisDetailPage({ layout = "kompakt" }: { layout?
 
   return (
     <div className="space-y-4 @container">
+      {!dicht && (
+        <>
+          <button onClick={() => navigate("/leistungsverzeichnis")} className="text-sekundaer text-label2">
+            ← Zurück
+          </button>
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h1 className="text-titel-desktop font-semibold leading-[34px] tracking-[-0.025em] text-label">{lv.name}</h1>
+              {lv.beschreibung && <p className="mt-0.5 text-fliess text-label2">{lv.beschreibung}</p>}
+            </div>
+            {kannVerwalten && (
+              <AktionsMenue
+                label="Weitere Aktionen"
+                touch
+                eintraege={[
+                  {
+                    label: "Duplizieren",
+                    icon: Copy,
+                    disabled: duplizieren.isPending,
+                    onClick: () => duplizieren.mutate(),
+                  },
+                  {
+                  label: "Leistungsverzeichnis löschen",
+                  icon: Trash2,
+                  destruktiv: true,
+                  disabled: loeschen.isPending,
+                  onClick: async () => {
+                    if (await bestaetigen({ titel: `"${lv.name}" samt aller Positionen löschen?`, bestaetigenLabel: "Löschen" })) loeschen.mutate();
+                  },
+                },
+                ]}
+              />
+            )}
+          </div>
+        </>
+      )}
+      {dicht && (
       <div className="flex items-center gap-2">
         <button
           onClick={() => navigate("/leistungsverzeichnis")}
@@ -740,6 +777,7 @@ export function LeistungsverzeichnisDetailPage({ layout = "kompakt" }: { layout?
           </>
         )}
       </div>
+      )}
 
       <div className="grid grid-cols-2 gap-2.5 @2xl:grid-cols-3">
         <EckdatenKachel icon={ClipboardList} label="Positionen" wert={String(positionen?.length ?? 0)} zweiteZeile="Haupt- und Unterpunkte" />

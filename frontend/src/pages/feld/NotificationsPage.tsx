@@ -8,6 +8,8 @@ import { SkeletonList } from "../../components/Skeleton";
 import { istOfficeHost } from "../../office/hostname";
 import type { NotificationEntry } from "../../types";
 import { FehlerZustand } from "../../components/FehlerZustand";
+import { FeldKartenListe, FeldZeile } from "../../components/feld/FeldListe";
+import { FeldSeitenkopf } from "../../components/feld/FeldSeitenkopf";
 
 function targetPath(n: NotificationEntry): string | null {
   if (n.ref_entity_type === "vorgang" && n.ref_entity_id) return `/vorgaenge/${n.ref_entity_id}`;
@@ -48,19 +50,27 @@ export function NotificationsPage() {
     if (path) navigate(path);
   }
 
+  const office = istOfficeHost();
+  const alleGelesenKnopf =
+    notifications && notifications.some((n) => !n.gelesen_am) ? (
+      <button onClick={() => markAllReadMutation.mutate()} className="btn-touch text-sekundaer font-medium text-tint ">
+        Alle als gelesen markieren
+      </button>
+    ) : null;
+
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-titel-mobil font-bold text-label">Benachrichtigungen</h1>
-        {notifications && notifications.some((n) => !n.gelesen_am) && (
-          <button
-            onClick={() => markAllReadMutation.mutate()}
-            className="btn-touch text-sekundaer font-medium text-tint "
-          >
-            Alle als gelesen markieren
-          </button>
-        )}
-      </div>
+      {office ? (
+        <div className="flex items-center justify-between">
+          <h1 className="text-titel-mobil font-bold text-label">Benachrichtigungen</h1>
+          {alleGelesenKnopf}
+        </div>
+      ) : (
+        <>
+          <FeldSeitenkopf titel="Benachrichtigungen" />
+          {alleGelesenKnopf && <div className="-mt-2">{alleGelesenKnopf}</div>}
+        </>
+      )}
 
       {isLoading ? (
         <SkeletonList count={4} />
@@ -68,6 +78,19 @@ export function NotificationsPage() {
         <FehlerZustand fehler={ladeFehler} was="Die Benachrichtigungen" onErneut={() => void neuLaden()} />
       ) : !notifications || notifications.length === 0 ? (
         <EmptyState icon={Bell} text="Keine Benachrichtigungen." />
+      ) : !office ? (
+        <FeldKartenListe>
+          {notifications.map((n, i) => (
+            <FeldZeile
+              key={n.id}
+              titel={n.titel}
+              unter={new Date(n.created_at).toLocaleString("de-DE", { timeZone: "Europe/Berlin" })}
+              rechts={!n.gelesen_am ? <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-acc-line" aria-label="Ungelesen" /> : undefined}
+              onClick={() => handleClick(n)}
+              last={i === notifications.length - 1}
+            />
+          ))}
+        </FeldKartenListe>
       ) : (
         <div className="space-y-2">
           {notifications.map((n) => (
