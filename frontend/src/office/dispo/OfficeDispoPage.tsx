@@ -1,6 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
+  CalendarDays,
+  CalendarPlus,
   Car,
   ChevronLeft,
   ChevronRight,
@@ -16,7 +18,7 @@ import { Rnd } from "react-rnd";
 import { useNavigate } from "react-router-dom";
 
 import { ApiError } from "../../api/client";
-import { projekteApi, termineApi, usersApi } from "../../api/endpoints";
+import { abwesenheitenApi, arbeitszeitApi, projekteApi, termineApi, usersApi } from "../../api/endpoints";
 import { AktionsMenue } from "../../components/AktionsMenue";
 import { EmptyState } from "../../components/EmptyState";
 import { FehlerZustand } from "../../components/FehlerZustand";
@@ -29,8 +31,21 @@ import { useBestaetigung } from "../../components/ConfirmDialog";
 import { Select } from "../../components/apple/Select";
 import { Monogramm } from "../../components/apple/Monogramm";
 import { StatusPille } from "../../components/apple/StatusPille";
-import { STATUS_PILLE_KLASSE, type StatusKey } from "../../components/apple/status";
+import { SegmentedControl } from "../../components/apple/SegmentedControl";
+import { STATUS_PILLE_KLASSE } from "../../components/apple/status";
 import { SkeletonList } from "../../components/Skeleton";
+import { DispoMonat } from "./DispoMonat";
+import { DispoWoche } from "./DispoWoche";
+import { TERMIN_KANTE, TERMIN_STATUS_TOKEN, formatUhrzeit } from "./dispoDarstellung";
+import {
+  addTage,
+  datumKey,
+  monatsBeginn,
+  wochenBeginn,
+  wochenSoll,
+  zeitraumLabel,
+  type DispoAnsicht,
+} from "./dispoZeit";
 
 const START_STUNDE = 7;
 const ENDE_STUNDE = 19;
@@ -42,22 +57,6 @@ const BAR_PAD = 8;
 const LABEL_BREITE = 160;
 const RASTER_MINUTEN = 15;
 
-// Terminstatus -> Statusfarbe des Blocks; "bestätigt" ist die zugesagte
-// Stufe und bekommt deshalb "neu" (Blau), abgesagt bleibt neutral.
-const TERMIN_STATUS_TOKEN: Record<Termin["status"], StatusKey> = {
-  geplant: "geplant",
-  bestaetigt: "neu",
-  abgeschlossen: "erledigt",
-  abgesagt: "geplant",
-};
-const TERMIN_KANTE: Record<StatusKey, string> = {
-  neu: "bg-st-neu-dot",
-  geplant: "bg-st-geplant-dot",
-  arbeit: "bg-st-arbeit-dot",
-  fehlt: "bg-st-fehlt-dot",
-  erledigt: "bg-st-erledigt-dot",
-  wartet: "bg-st-wartet-dot",
-};
 const GESAMT_MINUTEN = (ENDE_STUNDE - START_STUNDE) * 60;
 const GESAMT_BREITE = (ENDE_STUNDE - START_STUNDE) * PX_PRO_STUNDE;
 
@@ -73,12 +72,6 @@ function tagsEnde(tag: Date): Date {
   return d;
 }
 
-function addTage(d: Date, n: number): Date {
-  const date = new Date(d);
-  date.setDate(date.getDate() + n);
-  return date;
-}
-
 function istGleicherTag(a: Date, b: Date): boolean {
   return a.toDateString() === b.toDateString();
 }
@@ -87,21 +80,21 @@ function minutenSeitTagesbeginn(iso: string, beginn: Date): number {
   return (new Date(iso).getTime() - beginn.getTime()) / 60000;
 }
 
-function formatTag(d: Date): string {
-  return d.toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" });
-}
-
-function formatUhrzeit(iso: string): string {
-  return new Date(iso).toLocaleTimeString("de-DE", {
-    timeZone: "Europe/Berlin",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
 function toLocalInputValue(d: Date): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+const ANSICHT_SPEICHER = "dispo.ansicht";
+
+function ansichtLesen(): DispoAnsicht {
+  try {
+    const w = localStorage.getItem(ANSICHT_SPEICHER);
+    if (w === "tag" || w === "woche" || w === "monat") return w;
+  } catch {
+    // Speicher gesperrt: Standardansicht
+  }
+  return "woche";
 }
 
 interface Techniker {
@@ -126,12 +119,41 @@ export function OfficeDispoPage() {
     setFehler(err instanceof ApiError ? err.message : "Verbindung fehlgeschlagen — bitte erneut versuchen.");
   const [bearbeitenId, setBearbeitenId] = useState<string | null>(null);
   const [projektId, setProjektId] = useState("");
+  const [planenOffen, setPlanenOffen] = useState(false);
   const [planenVorgang, setPlanenVorgang] = useState<FeedCard | null>(null);
+  const [ansicht, setAnsicht] = useState<DispoAnsicht>(ansichtLesen);
   const gridRef = useRef<HTMLDivElement>(null);
+
+  const wechsleAnsicht = (a: DispoAnsicht) => {
+    setAnsicht(a);
+    try {
+      localStorage.setItem(ANSICHT_SPEICHER, a);
+    } catch {
+      // nur eine Komfortfunktion
+    }
+  };
+  const blaettern = (richtung: -1 | 1) =>
+    setTag((d) =>
+      ansicht === "tag"
+        ? addTage(d, richtung)
+        : ansicht === "woche"
+          ? addTage(d, 7 * richtung)
+          : new Date(d.getFullYear(), d.getMonth() + richtung, 1),
+    );
 
   const beginn = useMemo(() => tagsBeginn(tag), [tag]);
   const ende = useMemo(() => tagsEnde(tag), [tag]);
   const heute = istGleicherTag(tag, new Date());
+  // Zeitraum der Terminabfrage: Tag = Stundenraster, sonst volle Tage [von, bis).
+  const { von, bis } = useMemo(() => {
+    if (ansicht === "tag") return { von: beginn, bis: ende };
+    if (ansicht === "woche") {
+      const mo = wochenBeginn(tag);
+      return { von: mo, bis: addTage(mo, 7) };
+    }
+    const m = monatsBeginn(tag);
+    return { von: m, bis: new Date(m.getFullYear(), m.getMonth() + 1, 1) };
+  }, [ansicht, tag, beginn, ende]);
 
   const { hatRecht } = useAuth();
   const { data: technikerListe } = useQuery({ queryKey: ["users", "auswahl"], queryFn: usersApi.auswahl, enabled: hatRecht("mitarbeiterverwaltung", "sehen") });
@@ -143,12 +165,21 @@ export function OfficeDispoPage() {
 
   const { data: projekte } = useQuery({ queryKey: ["projekte"], queryFn: () => projekteApi.list() });
 
+  // Beide Rechte können fehlen (403): dann still ohne Abwesenheiten bzw. Soll weiterarbeiten.
+  const zeigtAbwesenheit = ansicht !== "tag";
+  const { data: abwesenheiten } = useQuery({
+    queryKey: ["abwesenheiten", "kalender", datumKey(von), datumKey(addTage(bis, -1))],
+    queryFn: () => abwesenheitenApi.kalender(datumKey(von), datumKey(addTage(bis, -1))),
+    enabled: zeigtAbwesenheit,
+    retry: false,
+  });
+
   const { data: termine } = useQuery({
-    queryKey: ["termine", beginn.toISOString(), projektId],
+    queryKey: ["termine", ansicht, von.toISOString(), projektId],
     queryFn: () =>
       termineApi.list({
-        von: beginn.toISOString(),
-        bis: ende.toISOString(),
+        von: von.toISOString(),
+        bis: bis.toISOString(),
         ...(projektId ? { projekt_id: projektId } : {}),
       }),
   });
@@ -208,6 +239,19 @@ export function OfficeDispoPage() {
     onError: meldeFehler,
   });
 
+  const sollQueries = useQueries({
+    queries: technikers.map((t) => ({
+      queryKey: ["arbeitszeit", "soll", t.id],
+      queryFn: () => arbeitszeitApi.soll(t.id),
+      enabled: ansicht === "woche",
+      retry: false,
+      staleTime: 5 * 60_000,
+    })),
+  });
+  const sollStunden = new Map(
+    technikers.map((t, i) => [t.id, wochenSoll(sollQueries[i]?.data, wochenBeginn(tag))] as const),
+  );
+
   const technikerIndex = new Map(technikers.map((t, i) => [t.id, i]));
   const bearbeitenTermin = (termine ?? []).find((t) => t.id === bearbeitenId) ?? null;
 
@@ -266,6 +310,37 @@ export function OfficeDispoPage() {
     });
   };
 
+  const mitTag = (iso: string, ziel: Date) => {
+    const d = new Date(iso);
+    d.setFullYear(ziel.getFullYear(), ziel.getMonth(), ziel.getDate());
+    return d;
+  };
+
+  const handleTerminVerschieben = (termin: Termin, technikerId: string, ziel: Date) => {
+    const dauerMs = new Date(termin.ende_at).getTime() - new Date(termin.start_at).getTime();
+    const neuerStart = mitTag(termin.start_at, ziel);
+    if (technikerId === termin.techniker_id && neuerStart.getTime() === new Date(termin.start_at).getTime()) return;
+    updateMutation.mutate({
+      id: termin.id,
+      body: {
+        techniker_id: technikerId,
+        start_at: neuerStart.toISOString(),
+        ende_at: new Date(neuerStart.getTime() + dauerMs).toISOString(),
+      },
+    });
+  };
+
+  const handleVorgangInZelle = (vorgangId: string, titel: string, technikerId: string, ziel: Date) => {
+    const start = new Date(ziel.getFullYear(), ziel.getMonth(), ziel.getDate(), 8);
+    createMutation.mutate({
+      vorgang_id: vorgangId,
+      techniker_id: technikerId,
+      titel,
+      start_at: start.toISOString(),
+      ende_at: new Date(start.getTime() + 60 * 60000).toISOString(),
+    });
+  };
+
   const jetztOffsetPx = heute
     ? Math.max(0, Math.min(GESAMT_BREITE, minutenSeitTagesbeginn(new Date().toISOString(), beginn) * PX_PRO_MINUTE))
     : null;
@@ -273,6 +348,39 @@ export function OfficeDispoPage() {
   return (
     <div>
       <SeitenKopf titel="Dispo">
+        <div className="flex items-center gap-1">
+          <button
+            onClick={() => blaettern(-1)}
+            className="btn-touch rounded-md p-1.5 text-label2 hover:bg-fill"
+            aria-label="Zurück"
+          >
+            <ChevronLeft size={16} />
+          </button>
+          <span className="flex h-8 items-center gap-2 rounded-[var(--radius-ap-input)] border border-sep bg-card px-3 text-sekundaer font-medium text-label tabular-nums">
+            <CalendarDays size={14} strokeWidth={1.75} aria-hidden="true" className="text-label2" />
+            {zeitraumLabel(ansicht, tag)}
+          </span>
+          <button
+            onClick={() => blaettern(1)}
+            className="btn-touch rounded-md p-1.5 text-label2 hover:bg-fill"
+            aria-label="Weiter"
+          >
+            <ChevronRight size={16} />
+          </button>
+        </div>
+        <button onClick={() => setTag(new Date())} className="px-2 text-sekundaer font-medium text-label2 hover:text-label">
+          Heute
+        </button>
+        <SegmentedControl
+          ariaLabel="Zeitraum"
+          optionen={[
+            { wert: "tag", label: "Tag" },
+            { wert: "woche", label: "Woche" },
+            { wert: "monat", label: "Monat" },
+          ]}
+          wert={ansicht}
+          onChange={wechsleAnsicht}
+        />
         <Select className="w-auto" groesse="kompakt"
           value={projektId}
           onChange={(e) => setProjektId(e.target.value)}
@@ -285,6 +393,15 @@ export function OfficeDispoPage() {
             </option>
           ))}
         </Select>
+        <button
+          onClick={() => setPlanenOffen(true)}
+          disabled={backlog.length === 0 || technikers.length === 0}
+          title={backlog.length === 0 ? "Keine ungeplanten Vorgänge" : undefined}
+          className="btn-ap-primary disabled:opacity-50"
+        >
+          <CalendarPlus size={14} strokeWidth={2} aria-hidden="true" />
+          Termin planen
+        </button>
       </SeitenKopf>
 
       {fehler && (
@@ -388,38 +505,30 @@ export function OfficeDispoPage() {
         </div>
 
         <Karte className="min-w-0 flex-1 overflow-hidden">
-          <div className="flex items-center justify-between border-b border-sep p-3 ">
-            <button
-              onClick={() => setTag((d) => addTage(d, -1))}
-              className="btn-touch rounded-md p-1.5 text-label2 hover:bg-fill"
-              aria-label="Vorheriger Tag"
-            >
-              <ChevronLeft size={16} />
-            </button>
-            <div className="flex items-center gap-2">
-              <span className="text-fliess font-semibold text-label">
-                {formatTag(tag)}
-              </span>
-              {!heute && (
-                <button
-                  onClick={() => setTag(new Date())}
-                  className="rounded-full bg-fill px-2 py-0.5 text-meta font-medium text-label2 hover:bg-fill2"
-                >
-                  Heute
-                </button>
-              )}
-            </div>
-            <button
-              onClick={() => setTag((d) => addTage(d, 1))}
-              className="btn-touch rounded-md p-1.5 text-label2 hover:bg-fill"
-              aria-label="Nächster Tag"
-            >
-              <ChevronRight size={16} />
-            </button>
-          </div>
-
           {technikers.length === 0 ? (
             <EmptyState icon={Inbox} text="Kein einplanbarer Techniker vorhanden." />
+          ) : ansicht === "woche" ? (
+            <DispoWoche
+              tag={tag}
+              technikers={technikers}
+              termine={termine ?? []}
+              abwesenheiten={abwesenheiten}
+              sollStunden={sollStunden}
+              onTerminKlick={setBearbeitenId}
+              onTerminVerschieben={handleTerminVerschieben}
+              onVorgangDrop={handleVorgangInZelle}
+            />
+          ) : ansicht === "monat" ? (
+            <DispoMonat
+              tag={tag}
+              technikers={technikers}
+              termine={termine ?? []}
+              abwesenheiten={abwesenheiten}
+              onTagWaehlen={(d) => {
+                setTag(d);
+                wechsleAnsicht("tag");
+              }}
+            />
           ) : (
             <div className="overflow-x-auto">
               <div style={{ width: LABEL_BREITE + GESAMT_BREITE }}>
@@ -578,19 +687,24 @@ export function OfficeDispoPage() {
         />
       )}
 
-      {planenVorgang && (
+      {(planenVorgang || planenOffen) && (
         <BacklogPlanenPanel
           vorgang={planenVorgang}
+          backlog={backlog}
           technikers={technikers}
           beginn={beginn}
-          onClose={() => setPlanenVorgang(null)}
-          onErstellen={(body) => {
+          onClose={() => {
+            setPlanenVorgang(null);
+            setPlanenOffen(false);
+          }}
+          onErstellen={(vorgang, body) => {
             createMutation.mutate({
-              vorgang_id: planenVorgang.id,
-              titel: planenVorgang.titel,
+              vorgang_id: vorgang.id,
+              titel: vorgang.titel,
               ...body,
             });
             setPlanenVorgang(null);
+            setPlanenOffen(false);
           }}
         />
       )}
@@ -790,19 +904,24 @@ function TerminBearbeitenPanel({
  * auf die Zeitachse (siehe Klick-Handler an der Backlog-Karte oben) -- selbe
  * Felder wie TerminBearbeitenPanel, aber fuer die Neuanlage aus dem Backlog. */
 function BacklogPlanenPanel({
-  vorgang,
+  vorgang: vorgegeben,
+  backlog,
   technikers,
   beginn,
   onClose,
   onErstellen,
 }: {
-  vorgang: FeedCard;
+  /** null: Vorgang wird im Panel aus dem Backlog gewählt ("Termin planen" im Kopf). */
+  vorgang: FeedCard | null;
+  backlog: FeedCard[];
   technikers: Techniker[];
   beginn: Date;
   onClose: () => void;
-  onErstellen: (body: { techniker_id: string; start_at: string; ende_at: string }) => void;
+  onErstellen: (vorgang: FeedCard, body: { techniker_id: string; start_at: string; ende_at: string }) => void;
 }) {
   const uid = useId();
+  const [gewaehlteId, setGewaehlteId] = useState(backlog[0]?.id ?? "");
+  const vorgang = vorgegeben ?? backlog.find((v) => v.id === gewaehlteId) ?? null;
   const [technikerId, setTechnikerId] = useState(technikers[0]?.id ?? "");
   const [start, setStart] = useState(toLocalInputValue(beginn));
   const [endeWert, setEndeWert] = useState(toLocalInputValue(new Date(beginn.getTime() + 60 * 60000)));
@@ -822,7 +941,7 @@ function BacklogPlanenPanel({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={`Termin für ${vorgang.titel} planen`}
+        aria-label={vorgang ? `Termin für ${vorgang.titel} planen` : "Termin planen"}
         onClick={(e) => e.stopPropagation()}
         className="h-full w-full max-w-sm space-y-3 overflow-y-auto bg-card p-4 shadow-xl"
       >
@@ -836,9 +955,22 @@ function BacklogPlanenPanel({
           </button>
         </div>
 
-        <p className="text-meta text-label2">
-          {vorgang.vorgangsnummer} — {vorgang.titel}
-        </p>
+        {vorgegeben ? (
+          <p className="text-meta text-label2">
+            {vorgegeben.vorgangsnummer} — {vorgegeben.titel}
+          </p>
+        ) : (
+          <div>
+            <label htmlFor={`${uid}-v`} className="mb-1 block text-sekundaer font-medium text-label2">Vorgang</label>
+            <Select id={`${uid}-v`} value={gewaehlteId} onChange={(e) => setGewaehlteId(e.target.value)}>
+              {backlog.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.vorgangsnummer} — {v.titel}
+                </option>
+              ))}
+            </Select>
+          </div>
+        )}
 
         <div>
           <label htmlFor={`${uid}-0`} className="mb-1 block text-sekundaer font-medium text-label2">Techniker</label>
@@ -879,13 +1011,14 @@ function BacklogPlanenPanel({
         <div className="flex justify-end pt-2">
           <button
             onClick={() =>
-              onErstellen({
+              vorgang &&
+              onErstellen(vorgang, {
                 techniker_id: technikerId,
                 start_at: new Date(start).toISOString(),
                 ende_at: new Date(endeWert).toISOString(),
               })
             }
-            disabled={!technikerId}
+            disabled={!technikerId || !vorgang}
             className="btn-touch rounded-md btn-ap-primary px-4 py-1.5 text-sekundaer font-medium disabled:opacity-50"
           >
             Termin anlegen
