@@ -65,10 +65,12 @@ export function AufgabePanelHost({
   aufgabe,
   onClose,
   onGanzeSeite,
+  ganzeSeite = false,
 }: {
   aufgabe: ProjektAufgabe | null;
   onClose: () => void;
   onGanzeSeite?: () => void;
+  ganzeSeite?: boolean;
 }) {
   const { data: spalten } = useQuery({
     queryKey: ["projekt-spalten", aufgabe?.projekt_id],
@@ -80,6 +82,7 @@ export function AufgabePanelHost({
       // Neuer Schlüssel je Aufgabe: das Panel hält seinen Formularzustand in useState.
       key={aufgabe?.id ?? "neu"}
       eingebettet
+      ganzeSeite={ganzeSeite}
       projektId={aufgabe?.projekt_id ?? undefined}
       spalten={spalten ?? []}
       aufgabe={aufgabe}

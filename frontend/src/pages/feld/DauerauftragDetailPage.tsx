@@ -98,7 +98,7 @@ export function DauerauftragDetailPage() {
   const office = istOfficeHost();
   const dl = (
         <dl className={office ? "space-y-1.5 text-fliess" : "mt-3 space-y-1 text-fliess"}>
-          <div className="flex justify-between">
+          <div className="flex items-center justify-between">
             <dt className="text-label2">Intervall</dt>
             <dd className="text-label">
               {editIntervall === null ? (

@@ -10,7 +10,7 @@ type Ton = "warnung" | "fehler" | "info";
 const TON: Record<Ton, { klasse: string; icon: LucideIcon }> = {
   warnung: { klasse: "bg-st-arbeit-bg text-st-arbeit", icon: AlertTriangle },
   fehler: { klasse: "bg-st-fehlt-bg text-st-fehlt", icon: CircleAlert },
-  info: { klasse: "bg-st-neu-bg text-st-neu", icon: Info },
+  info: { klasse: "bg-fill text-label2", icon: Info },
 };
 
 /** Hinweis-/Fehlerkasten mit Icon, optionalem Titel und Freitext-Inhalt. */
