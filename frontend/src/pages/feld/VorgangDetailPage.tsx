@@ -1371,6 +1371,8 @@ export function VorgangDetailPage({
   // (VorgaengeListe.tsx), daher eigener "breit"-Prop statt an "dicht"
   // allein gekoppelt.
   const verlaufSpalteBreit = layout === "dicht" && breit;
+  // Im Reiter "Anlagen" braucht die Tabelle die volle Breite: Verlauf-Spalte dort ausblenden.
+  const verlaufNebenan = verlaufSpalteBreit && !istAktiverTab("abschnitt-anlagen");
 
   const anlagenAusstehend = eigeneOutboxItems.filter((i) => i.kind === "anlage_im_vorgang");
   const vorgangGeschlossen = VORGANG_STATUS_GESCHLOSSEN.includes(vorgang.status);
@@ -1584,7 +1586,7 @@ export function VorgangDetailPage({
   const verlaufAbschnittDiv = layout === "dicht" && (
     <div
       id="abschnitt-verlauf"
-      className={verlaufSpalteBreit || istAktiverTab("abschnitt-verlauf") ? "" : "hidden"}
+      className={verlaufNebenan || istAktiverTab("abschnitt-verlauf") ? "" : "hidden"}
       {...tabPanelProps("abschnitt-verlauf")}
     >
       <div className="card-ap space-y-3 p-4">{verlaufInhalt}</div>
@@ -1820,7 +1822,7 @@ export function VorgangDetailPage({
         </nav>
       )}
 
-      {verlaufSpalteBreit ? (
+      {verlaufNebenan ? (
         <div className="flex items-start gap-4">
           <div className="min-w-0 flex-1 space-y-4">{dichtLinkeSpalteInhalt}</div>
           <div className="w-[380px] shrink-0">{verlaufAbschnittDiv}</div>

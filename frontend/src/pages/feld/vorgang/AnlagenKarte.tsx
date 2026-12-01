@@ -1,4 +1,5 @@
 import { Boxes, ChevronRight, Clock, Flame, Link2, MoreHorizontal, Pencil, Plug, Plus, Sun, Trash2, Zap, type LucideIcon } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 
 import { PulldownMenu, type PulldownItem } from "../../../components/apple/PulldownMenu";
@@ -7,6 +8,7 @@ import { VerknuepfungsLink } from "../../../components/apple/VerknuepfungsLink";
 import type { OutboxItem } from "../../../offline/db";
 import type { AnlagenFeldDefinition, VorgangAnlage } from "../../../types";
 import { Karte } from "../../../components/apple/Karte";
+import { formatIsoTag } from "../../../utils/format";
 import { ABSCHNITT_AKTION } from "./Abschnitt";
 
 /** Neutrale Typ-Symbole (Farbe trägt nur Status): grobe Zuordnung über das Typ-Wort, sonst Kiste. */
@@ -21,6 +23,51 @@ export function typIcon(typ: string | null | undefined): LucideIcon {
 
 function herstellerModell(a: { hersteller?: string | null; modell?: string | null }): string {
   return [a.hersteller, a.modell].filter(Boolean).join(" · ");
+}
+
+/** Datums-Zusatzfelder liegen als ISO gespeichert vor und werden als TT.MM.JJJJ angezeigt. */
+function typfeldAnzeige(
+  definitionen: AnlagenFeldDefinition[],
+  anlagentyp: string | null | undefined,
+  feldName: string,
+  wert: unknown,
+): string {
+  const text = String(wert);
+  const definition = definitionen.find((d) => d.anlagentyp === anlagentyp && d.feld_name === feldName);
+  return definition?.feld_typ === "datum" && /^\d{4}-\d{2}-\d{2}/.test(text) ? formatIsoTag(text.slice(0, 10)) : text;
+}
+
+/** Horizontal scrollbarer Rahmen; ein Schatten am rechten Rand zeigt, dass es dort weitergeht. */
+function ScrollRahmen({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [mehrRechts, setMehrRechts] = useState(false);
+  const pruefen = useCallback(() => {
+    const el = ref.current;
+    if (el) setMehrRechts(el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
+  }, []);
+  useEffect(() => {
+    pruefen();
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const beobachter = new ResizeObserver(pruefen);
+    beobachter.observe(el);
+    if (el.firstElementChild) beobachter.observe(el.firstElementChild);
+    return () => beobachter.disconnect();
+  }, [pruefen]);
+  return (
+    <div className="relative">
+      <div ref={ref} onScroll={pruefen} className="overflow-x-auto">
+        {children}
+      </div>
+      {mehrRechts && (
+        <div
+          data-testid="scroll-hinweis"
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-card to-transparent"
+        />
+      )}
+    </div>
+  );
 }
 
 function herkunft(a: VorgangAnlage, vorgangStandortId: string | null): string {
@@ -128,7 +175,7 @@ function Tabelle(props: AnlagenKarteProps) {
   const TD = "px-2 py-2.5 align-middle text-fliess text-label";
 
   return (
-    <div className="overflow-x-auto">
+    <ScrollRahmen>
       <table className="w-full min-w-[560px] border-collapse">
         <thead>
           <tr className="border-b-[0.5px] border-sep">
@@ -161,15 +208,15 @@ function Tabelle(props: AnlagenKarteProps) {
                 </div>
               </td>
               <td className={TD}>{a.anlagentyp ?? <span className="text-label3">–</span>}</td>
-              <td className={TD}>{herstellerModell(a) || <span className="text-label3">–</span>}</td>
-              <td className={TD}>
+              <td className={`${TD} whitespace-nowrap`}>{herstellerModell(a) || <span className="text-label3">–</span>}</td>
+              <td className={`${TD} whitespace-nowrap`}>
                 {a.seriennummer ? `SN ${a.seriennummer}` : <span className="text-label3">–</span>}
               </td>
               {typSpalten.map((n) => {
                 const wert = a.stammdaten?.[n];
                 return (
                   <td key={n} className={TD}>
-                    {wert != null && wert !== "" ? String(wert) : <span className="text-label3">–</span>}
+                    {wert != null && wert !== "" ? typfeldAnzeige(definitionen, a.anlagentyp, n, wert) : <span className="text-label3">–</span>}
                   </td>
                 );
               })}
@@ -192,13 +239,13 @@ function Tabelle(props: AnlagenKarteProps) {
                 </div>
               </td>
               <td className={TD}>{item.anlageNeu?.anlagentyp ?? <span className="text-label3">–</span>}</td>
-              <td className={TD}>{herstellerModell(item.anlageNeu ?? {}) || <span className="text-label3">–</span>}</td>
-              <td className={TD}>
+              <td className={`${TD} whitespace-nowrap`}>{herstellerModell(item.anlageNeu ?? {}) || <span className="text-label3">–</span>}</td>
+              <td className={`${TD} whitespace-nowrap`}>
                 {item.anlageNeu?.seriennummer ? `SN ${item.anlageNeu.seriennummer}` : <span className="text-label3">–</span>}
               </td>
               {typSpalten.map((n) => (
                 <td key={n} className={TD}>
-                  {item.anlageNeu?.stammdaten?.[n] != null ? String(item.anlageNeu.stammdaten[n]) : <span className="text-label3">–</span>}
+                  {item.anlageNeu?.stammdaten?.[n] != null ? typfeldAnzeige(definitionen, item.anlageNeu.anlagentyp, n, item.anlageNeu.stammdaten[n]) : <span className="text-label3">–</span>}
                 </td>
               ))}
               {hatAktionen && <td />}
@@ -206,14 +253,12 @@ function Tabelle(props: AnlagenKarteProps) {
           ))}
         </tbody>
       </table>
-    </div>
+    </ScrollRahmen>
   );
 }
 
 function Liste(props: AnlagenKarteProps) {
   const { anlagen = [], ausstehend = [] } = props;
-  const untertitel = (a: { hersteller?: string | null; modell?: string | null; seriennummer?: string | null }) =>
-    [a.hersteller, a.modell, a.seriennummer ? `SN ${a.seriennummer}` : null].filter(Boolean).join(" · ");
   return (
     <ul className="divide-y-[0.5px] divide-sep">
       {anlagen.map((a) => (
@@ -222,7 +267,9 @@ function Liste(props: AnlagenKarteProps) {
             <SymbolKachel icon={typIcon(a.anlagentyp)} groesse={36} />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-zeile font-medium text-label">{a.bezeichnung}</span>
-              <span className="block truncate text-sekundaer text-label2">{untertitel(a) || herkunft(a, props.vorgangStandortId)}</span>
+              {herstellerModell(a) && <span className="block truncate text-sekundaer text-label2">{herstellerModell(a)}</span>}
+              {a.seriennummer && <span className="block truncate text-sekundaer text-label2">SN {a.seriennummer}</span>}
+              <span className="block truncate text-meta text-label3">{herkunft(a, props.vorgangStandortId)}</span>
             </span>
             <ChevronRight size={16} className="shrink-0 text-label3" aria-hidden="true" />
           </Link>

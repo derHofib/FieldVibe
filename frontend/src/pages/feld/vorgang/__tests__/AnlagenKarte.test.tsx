@@ -120,6 +120,20 @@ describe("AnlagenKarte Office", () => {
     expect(screen.getByText("11")).toBeTruthy();
   });
 
+  it("zeigt Datums-Typfelder als TT.MM.JJJJ und hält Hersteller/Modell und SN zusammen", () => {
+    rendern({
+      variante: "reiter",
+      anlagen: [anlage({ id: "a1", stammdaten: { Eichfrist: "2027-03-05" } })],
+      definitionen: [
+        { id: "d1", anlagentyp: "Ladestation", feld_name: "Eichfrist", feld_typ: "datum", reihenfolge: 0, created_at: "", updated_at: "" },
+      ],
+    });
+    expect(screen.getByText("05.03.2027")).toBeTruthy();
+    expect(screen.queryByText("2027-03-05")).toBeNull();
+    expect(screen.getByText("ABL · eMH1").className).toContain("whitespace-nowrap");
+    expect(screen.getByText("SN 2312-04418").className).toContain("whitespace-nowrap");
+  });
+
   it("zeigt offline angelegte Anlagen optimistisch mit Synchronisierungs-Hinweis", () => {
     const item: OutboxItem = {
       client_uuid: "u1",
@@ -139,7 +153,11 @@ describe("AnlagenKarte Feld-App", () => {
     rendern({ layout: "feld" });
     const link = screen.getByRole("link", { name: /Wallbox Stellplatz 1/ });
     expect(link.getAttribute("href")).toBe("/anlagen/a1");
-    expect(screen.getByText("ABL · eMH1 · SN 2312-04418")).toBeTruthy();
+    // Hersteller · Modell und Seriennummer je in eigener Zeile, damit die SN nicht abgeschnitten wird
+    expect(screen.getByText("ABL · eMH1")).toBeTruthy();
+    expect(screen.getByText("SN 2312-04418")).toBeTruthy();
+    expect(screen.getByText("in diesem Vorgang angelegt")).toBeTruthy();
+    expect(screen.getByText("vom Standort übernommen")).toBeTruthy();
     expect(screen.queryByRole("table")).toBeNull();
   });
 
