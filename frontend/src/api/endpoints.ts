@@ -112,11 +112,11 @@ import type {
   FormSchemaStatus,
   FormSchemaVerfuegbar,
   FormSubmission,
+  SubmissionAnlagen,
+  AuftragAnlage,
   FormSubmissionUebersicht,
   FormSubmissionUebersichtParams,
   FormView,
-  SubmissionAnlagen,
-  AuftragAnlage,
   FormViewFieldLayout,
   FormViewResolved,
   FormViewTyp,
@@ -1317,6 +1317,7 @@ export const formSubmissionsApi = {
       body: JSON.stringify({ schema_id: schemaId }),
     }),
   get: (id: string) => apiFetch<FormSubmission>(`/api/form-submissions/${id}`),
+  anlagen: (id: string) => apiFetch<SubmissionAnlagen>(`/api/form-submissions/${id}/anlagen`),
   updateValues: (id: string, values: Record<string, unknown>) =>
     apiFetch<FormSubmission>(`/api/form-submissions/${id}`, {
       method: "PATCH",
@@ -1327,7 +1328,6 @@ export const formSubmissionsApi = {
       method: "PATCH",
       body: JSON.stringify({ kundensichtbar }),
     }),
-  anlagen: (id: string) => apiFetch<SubmissionAnlagen>(`/api/form-submissions/${id}/anlagen`),
   abschliessen: (id: string) => apiFetch<FormSubmission>(`/api/form-submissions/${id}/abschliessen`, { method: "POST" }),
   remove: (id: string) => apiFetch<void>(`/api/form-submissions/${id}`, { method: "DELETE" }),
   pdf: (id: string, viewId?: string) =>
@@ -2371,6 +2371,7 @@ export const auftraegeApi = {
     return apiFetch<Auftrag[]>(`/api/auftraege${qs ? `?${qs}` : ""}`);
   },
   get: (id: string) => apiFetch<Auftrag>(`/api/auftraege/${id}`),
+  anlagen: (id: string) => apiFetch<AuftragAnlage[]>(`/api/auftraege/${id}/anlagen`),
   create: (body: {
     titel: string;
     beschreibung?: string;
@@ -2381,7 +2382,6 @@ export const auftraegeApi = {
     ansprechpartner_id?: string | null;
     kunden_referenz?: string | null;
     rechnung_an_kunde_id?: string | null;
-  anlagen: (id: string) => apiFetch<AuftragAnlage[]>(`/api/auftraege/${id}/anlagen`),
   }) =>
     apiFetch<Auftrag>("/api/auftraege", { method: "POST", body: JSON.stringify(body) }),
   update: (

@@ -2386,9 +2386,9 @@ export interface FormGroup {
   min_items: number | null;
   max_items: number | null;
   reihenfolge: number;
-}
   /** Eine Zeile je Anlage des Vorgangs (Felder mit Datenquelle anlage.* werden je Zeile vorbelegt). */
   je_anlage?: boolean;
+}
 
 export interface FormField {
   id: string;
@@ -2461,11 +2461,11 @@ export interface FormSchema {
   felder_anzahl: number;
   leistungstypen: { leistungstyp: Leistungstyp; pflicht_vor_abschluss: boolean }[];
   ausgefuellt_anzahl: number;
-  created_at: string;
   /** Anlagen des Vorgangs als Tabelle an Schein/Zusammenfassung anhängen (Bestand: false). */
   anlagen_anhaengen?: boolean;
   /** Typ-Felder der Anlagen als eigene Spalten ausgeben. */
   anlagen_typfelder?: boolean;
+  created_at: string;
   updated_at: string;
 }
 
@@ -2554,7 +2554,6 @@ export interface FormSubmission {
   updated_at: string;
 }
 
-export interface FormSubmissionUebersicht {
 export interface SubmissionAnlage {
   id: string;
   bezeichnung: string;
@@ -2575,6 +2574,7 @@ export interface SubmissionAnlagen {
   anlagen: SubmissionAnlage[];
 }
 
+export interface FormSubmissionUebersicht {
   id: string;
   schema_id: string;
   schema_name: string;
