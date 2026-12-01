@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, CalendarDays, ChevronDown, ChevronRight, ClipboardList, Copy, Plus, Trash2, Users, X } from "lucide-react";
+import { DetailKopf } from "../../office/DetailKopf";
 import { Karte } from "../../components/apple/Karte";
 import { EckdatenKachel } from "../../components/apple/EckdatenKachel";
 import { useId, useState } from "react";
@@ -605,7 +606,7 @@ function LvHauptpunktZeile({
     <>
       <button
         onClick={() => setOffen(true)}
-        className="card-interactive flex w-full items-center gap-2 card-ap p-3 text-left"
+        className="flex w-full items-center gap-2 py-2.5 text-left hover:bg-fill"
       >
         <div className="min-w-0 flex-1">
           <p className="truncate text-fliess font-semibold text-label">
@@ -699,23 +700,7 @@ export function LeistungsverzeichnisDetailPage({ layout = "kompakt" }: { layout?
 
   const dicht = layout === "dicht";
 
-  return (
-    <div className="space-y-4 @container">
-      <div className="flex items-center gap-2">
-        <button
-          onClick={() => navigate("/leistungsverzeichnis")}
-          aria-label="Zurück zur Übersicht"
-          className="btn-ap-toolbar max-md:min-h-[44px] max-md:min-w-[44px]"
-        >
-          <ArrowLeft size={16} strokeWidth={1.5} />
-        </button>
-        <div className="min-w-0 flex-1">
-          <h1 className={dicht ? "ap-heading truncate text-titel-desktop font-semibold text-label" : "truncate text-titel-mobil font-bold text-label"}>
-            {lv.name}
-          </h1>
-          {lv.beschreibung && <p className="truncate text-sekundaer text-label2">{lv.beschreibung}</p>}
-        </div>
-        {kannVerwalten && (
+  const aktionen = kannVerwalten && (
           <>
             <button
               onClick={() => duplizieren.mutate()}
@@ -740,8 +725,37 @@ export function LeistungsverzeichnisDetailPage({ layout = "kompakt" }: { layout?
               ]}
             />
           </>
-        )}
+  );
+
+
+  return (
+    <div className="space-y-4 @container">
+      {dicht ? (
+        <DetailKopf
+          zurueckLabel="Leistungsverzeichnisse"
+          zurueckZiel="/leistungsverzeichnis"
+          titel={lv.name}
+          meta={lv.beschreibung ? <span>{lv.beschreibung}</span> : undefined}
+          aktionen={aktionen}
+        />
+      ) : (
+      <div className="flex items-center gap-2">
+        <button
+          onClick={() => navigate("/leistungsverzeichnis")}
+          aria-label="Zurück zur Übersicht"
+          className="btn-ap-toolbar max-md:min-h-[44px] max-md:min-w-[44px]"
+        >
+          <ArrowLeft size={16} strokeWidth={1.5} />
+        </button>
+        <div className="min-w-0 flex-1">
+          <h1 className={dicht ? "ap-heading truncate text-titel-desktop font-semibold text-label" : "truncate text-titel-mobil font-bold text-label"}>
+            {lv.name}
+          </h1>
+          {lv.beschreibung && <p className="truncate text-sekundaer text-label2">{lv.beschreibung}</p>}
+        </div>
+        {aktionen}
       </div>
+      )}
 
       <div className="grid grid-cols-2 gap-2.5 @2xl:grid-cols-3">
         <EckdatenKachel icon={ClipboardList} label="Positionen" wert={String(positionen?.length ?? 0)} zweiteZeile="Haupt- und Unterpunkte" />
@@ -786,7 +800,7 @@ export function LeistungsverzeichnisDetailPage({ layout = "kompakt" }: { layout?
         ) : !positionen || positionen.length === 0 ? (
           <EmptyState icon={ClipboardList} text="Noch keine Positionen in diesem Leistungsverzeichnis." />
         ) : (
-          <div className="space-y-2">
+          <div className="divide-y-[0.5px] divide-sep">
             {positionen.map((p) => (
               <LvHauptpunktZeile key={p.id} leistungsverzeichnisId={id!} position={p} layout={layout} />
             ))}
