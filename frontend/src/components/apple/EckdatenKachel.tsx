@@ -30,7 +30,7 @@ export function EckdatenKachel({
         <Icon size={14} strokeWidth={1.75} aria-hidden="true" className={`shrink-0 ${iconKlasse ?? ""}`} />
         <span className="truncate">{label}</span>
       </div>
-      <div className="mt-1.5 flex items-center gap-1.5 text-karte font-semibold text-label tabular-nums">{wert}</div>
+      <div className="mt-1.5 flex min-w-0 items-center gap-1.5 text-karte font-semibold text-label tabular-nums">{wert}</div>
       {extra ?? (zweiteZeile !== undefined && <div className="mt-0.5 truncate text-meta text-label3">{zweiteZeile}</div>)}
     </div>
   );

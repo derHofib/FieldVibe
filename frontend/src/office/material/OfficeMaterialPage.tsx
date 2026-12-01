@@ -133,7 +133,7 @@ export function OfficeMaterialPage() {
       <MaterialDetailPage key={id} id={id} eingebettet />
       {gewaehltesMaterial && (
         <div>
-          <h3 className="mb-2 text-meta font-bold text-label2">
+          <h3 className="mb-2 text-sekundaer font-semibold text-label3">
             Bestände je Lager
           </h3>
           <MaterialZeile
@@ -166,7 +166,7 @@ export function OfficeMaterialPage() {
             type="button"
             onClick={() => setLagerorteZeigen((v) => !v)}
             aria-expanded={lagerorteZeigen}
-            className="text-sekundaer font-medium text-tint-text hover:underline"
+            className="btn-ap"
           >
             Lagerorte verwalten
           </button>
