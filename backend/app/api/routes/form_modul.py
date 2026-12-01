@@ -19,7 +19,6 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import AuthContext, erstellt_via_aus, get_current_user, get_db, require_recht, require_roles
-from app.models.anlage import Anlage
 from app.models.mandant import Mandant
 from app.models.form_modul import (
     FormAuftragstypZuordnung,
@@ -72,8 +71,10 @@ from app.schemas.form_modul import (
     FormViewRead,
     FormViewResolvedRead,
     FormViewUpdate,
+    SubmissionAnlage,
+    SubmissionAnlagenRead,
 )
-from app.services import form_modul_service, photo_service, storage_service
+from app.services import form_modul_service, photo_service, storage_service, vorgang_anlagen_service
 from app.services.audit_service import ki_schreibzugriff_protokollieren, log_action
 from app.services.event_bus import event_bus
 from app.services.form_logic_engine import FormLogicCycleError, detect_cycles
@@ -209,6 +210,8 @@ async def create_schema(
         mandant_id=auth.mandant_id,
         name=body.name,
         beschreibung=body.beschreibung,
+        anlagen_anhaengen=body.anlagen_anhaengen,
+        anlagen_typfelder=body.anlagen_typfelder,
         erstellt_von=auth.user_id,
         # Nie aus dem Request: nur das signierte Token weiss, ob Claude handelt (wie mit_ki_kennzeichnung).
         erstellt_via=erstellt_via_aus(auth),
@@ -868,7 +871,10 @@ async def start_submission(
 
     fields = await form_modul_service.fields_fuer(session, schema.id)
     kunde = await session.get(Kunde, vorgang.kunde_id) if vorgang.kunde_id else None
-    anlage = await session.get(Anlage, vorgang.anlage_id) if vorgang.anlage_id else None
+    anlagen = await vorgang_anlagen_service.anlagen_des_vorgangs(session, vorgang)
+    haupt = next((a for a in anlagen if a.id == vorgang.anlage_id), None)
+    anlage = form_modul_service.anlage_fuer_datenquelle(vorgang, haupt, anlagen)
+    gruppen = await form_modul_service.groups_fuer(session, schema.id)
     standort = await session.get(Standort, vorgang.standort_id) if vorgang.standort_id else None
     zugewiesener = (
         await session.get(User, vorgang.zugewiesener_user_id) if vorgang.zugewiesener_user_id else None
@@ -878,9 +884,12 @@ async def start_submission(
         vorgang_id=vorgang_id,
         schema_id=schema.id,
         schema_version=schema.version,
-        values=form_modul_service.auto_fill_values(
-            fields, vorgang, kunde, anlage, standort, zugewiesener.name if zugewiesener else None
-        ),
+        values={
+            **form_modul_service.auto_fill_values(
+                fields, vorgang, kunde, anlage, standort, zugewiesener.name if zugewiesener else None
+            ),
+            **form_modul_service.je_anlage_zeilen(fields, gruppen, anlagen),
+        },
         ausgefuellt_von=auth.user_id,
         erstellt_via=erstellt_via_aus(auth),
     )
@@ -929,6 +938,32 @@ async def _pdf_bilder(session: AsyncSession, fields: list[FormField], values: di
     return bilder
 
 
+async def _submission_anlagen(
+    session: AsyncSession, submission: FormSubmission, vorgang: Vorgang, schema: FormSchema | None
+) -> SubmissionAnlagenRead:
+    snapshot = submission.values.get(form_modul_service.SCHLUESSEL_SNAPSHOT)
+    if isinstance(snapshot, list):
+        return SubmissionAnlagenRead(
+            festgeschrieben=True,
+            stand=submission.values.get(form_modul_service.SCHLUESSEL_STAND),
+            anlagen=[SubmissionAnlage(**eintrag) for eintrag in snapshot],
+        )
+    live = await form_modul_service.anlagen_live(session, vorgang, schema, submission.values)
+    return SubmissionAnlagenRead(festgeschrieben=False, stand=None, anlagen=[SubmissionAnlage(**e) for e in live])
+
+
+@submissions_router.get("/{submission_id}/anlagen", response_model=SubmissionAnlagenRead)
+async def submission_anlagen(
+    submission_id: UUID, auth: AuthContext = Depends(get_current_user), session: AsyncSession = Depends(get_db)
+) -> SubmissionAnlagenRead:
+    """Anlagen des Scheins: solange offen live aus dem Vorgang, nach dem Abschluss aus dem festgeschriebenen
+    Snapshot (spaetere Aenderungen an der Anlage aendern einen abgeschlossenen Schein nicht mehr)."""
+    submission = await _get_own_submission(session, auth, submission_id)
+    vorgang = await session.get(Vorgang, submission.vorgang_id)
+    schema = await session.get(FormSchema, submission.schema_id)
+    return await _submission_anlagen(session, submission, vorgang, schema)
+
+
 @submissions_router.get("/{submission_id}/pdf")
 async def submission_pdf(
     submission_id: UUID,
@@ -965,8 +1000,18 @@ async def submission_pdf(
     bilder = await _pdf_bilder(session, fields, submission.values)
 
     ist_vorschau = submission.status != "abgeschlossen"
+    anlagen, anlagen_stand = None, None
+    anlagen_kopf = None
+    if schema.anlagen_anhaengen:
+        anlagen_antwort = await _submission_anlagen(session, submission, vorgang, schema)
+        anlagen = [a.model_dump() for a in anlagen_antwort.anlagen]
+        anlagen_stand = anlagen_antwort.stand if anlagen_antwort.festgeschrieben else None
+        kunde = await session.get(Kunde, vorgang.kunde_id) if vorgang.kunde_id else None
+        standort = await session.get(Standort, vorgang.standort_id) if vorgang.standort_id else None
+        anlagen_kopf = " · ".join(t for t in (kunde.name if kunde else None, standort.bezeichnung if standort else None) if t) or None
     pdf_bytes = generate_form_submission_pdf(
-        mandant, vorgang, submission, schema.name, fields, groups, layouts, elements, bilder, ist_vorschau=ist_vorschau
+        mandant, vorgang, submission, schema.name, fields, groups, layouts, elements, bilder, ist_vorschau=ist_vorschau,
+        anlagen=anlagen, anlagen_kopf=anlagen_kopf, anlagen_stand=anlagen_stand,
     )
     praefix = "Vorschau-" if ist_vorschau else ""
     return Response(
@@ -991,9 +1036,20 @@ async def update_submission_values(
     if submission.status != "offen":
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Ausfüllung ist bereits abgeschlossen")
 
+    ausgeschlossen = body.values.get(form_modul_service.SCHLUESSEL_AUSGESCHLOSSEN)
+    if ausgeschlossen is not None and not (
+        isinstance(ausgeschlossen, list) and all(isinstance(i, str) for i in ausgeschlossen)
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"{form_modul_service.SCHLUESSEL_AUSGESCHLOSSEN} muss eine Liste von Anlagen-IDs sein",
+        )
     alte_werte = dict(submission.values)
     neue_werte = dict(alte_werte)
     for key, wert in body.values.items():
+        # Den Snapshot setzt nur der Server beim Abschliessen; ein Client darf ihn weder anlegen noch faelschen.
+        if key in form_modul_service.NUR_SERVER_SCHLUESSEL:
+            continue
         if alte_werte.get(key) == wert:
             continue
         session.add(
@@ -1156,6 +1212,9 @@ async def abschliessen_submission(
         )
 
     schema = await session.get(FormSchema, submission.schema_id)
+    vorgang = await session.get(Vorgang, submission.vorgang_id)
+    if vorgang is not None:
+        await form_modul_service.anlagen_festschreiben(session, submission, vorgang, schema)
     submission.status = "abgeschlossen"
     submission.abgeschlossen_am = datetime.now(timezone.utc)
 

@@ -4,7 +4,7 @@ from decimal import Decimal
 from io import BytesIO
 from uuid import UUID
 
-from fpdf import FPDF
+from fpdf import FPDF, FontFace
 from fpdf.enums import OutputIntentSubType, XPos, YPos
 from fpdf.output import PDFICCProfile
 from fpdf.util import builtin_srgb2014_bytes
@@ -1382,6 +1382,9 @@ def generate_form_submission_pdf(
     elements: list[FormPresentationElement],
     bilder: dict[str, bytes],
     ist_vorschau: bool = False,
+    anlagen: list[dict] | None = None,
+    anlagen_kopf: str | None = None,
+    anlagen_stand: str | None = None,
 ) -> bytes:
     """PDF fuer eine form_submission ueber eine print-View: Root-Felder frei
     positioniert nach x_mm/y_mm/breite_mm/hoehe_mm der form_view_field_
@@ -1492,7 +1495,58 @@ def generate_form_submission_pdf(
             if not group.repeatable:
                 break
 
+    sichtbare_anlagen = [a for a in (anlagen or []) if not a.get("ausgeschlossen")]
+    if sichtbare_anlagen:
+        _render_form_anlagen(pdf, sichtbare_anlagen, anlagen_kopf, anlagen_stand)
+
     return bytes(pdf.output())
+
+
+def _render_form_anlagen(pdf: FPDF, anlagen: list[dict], kopf: str | None, stand: str | None) -> None:
+    """Abschnitt "Anlagen" am Ende des Arbeitsscheins: eine Tabellenzeile je Anlage, darunter (falls vorhanden)
+    eine umbrechende Zeile mit den Typ-Feldern. Eine Tabelle statt fester Zellhoehen, weil Bezeichnungen und
+    Typ-Felder beliebig lang sein koennen."""
+    pdf.add_page()
+    pdf.set_xy(pdf.l_margin, _FORMULAR_RAND_OBEN_FOLGESEITE)
+    pdf.set_font("Helvetica", "B", 12)
+    pdf.cell(0, 8, "Anlagen", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+    if kopf:
+        pdf.set_font("Helvetica", "", 9)
+        pdf.set_text_color(110, 110, 110)
+        pdf.cell(0, 5, _pdf_safe_text(kopf), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+        pdf.set_text_color(0, 0, 0)
+    pdf.ln(2)
+    pdf.set_font("Helvetica", "", 9)
+    with pdf.table(
+        col_widths=(50, 35, 55, 40),
+        line_height=5,
+        text_align="LEFT",
+        first_row_as_headings=True,
+        headings_style=FontFace(emphasis="BOLD", fill_color=(235, 235, 235)),
+    ) as tabelle:
+        kopfzeile = tabelle.row()
+        for titel in ("Bezeichnung", "Typ", "Hersteller / Modell", "Seriennr."):
+            kopfzeile.cell(titel)
+        for anlage in anlagen:
+            zeile = tabelle.row()
+            hersteller_modell = " ".join(t for t in (anlage.get("hersteller"), anlage.get("modell")) if t)
+            for text in (anlage.get("bezeichnung"), anlage.get("anlagentyp"), hersteller_modell, anlage.get("seriennummer")):
+                zeile.cell(_pdf_safe_text(text or "-"))
+            typfelder = anlage.get("typfelder") or []
+            if typfelder:
+                detail = tabelle.row()
+                text = "; ".join(f"{t['label']}: {t.get('wert') or '-'}" for t in typfelder)
+                detail.cell(_pdf_safe_text(text), colspan=4)
+    if stand:
+        pdf.ln(3)
+        pdf.set_font("Helvetica", "", 8)
+        pdf.set_text_color(110, 110, 110)
+        try:
+            stand_text = in_lokal(datetime.fromisoformat(stand)).strftime("%d.%m.%Y %H:%M")
+        except ValueError:
+            stand_text = stand
+        pdf.cell(0, 5, _pdf_safe_text(f"Stand der Anlagendaten: {stand_text}"), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+        pdf.set_text_color(0, 0, 0)
 
 
 # --- Zeitplan (Gantt) ---------------------------------------------------------
