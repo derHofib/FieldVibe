@@ -14,6 +14,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { ApiError } from "../../api/client";
 import { formModulApi, formSubmissionsApi } from "../../api/endpoints";
 import { CaptureRenderer } from "../../components/formModul/CaptureRenderer";
+import { AnlagenAuswahl, useSubmissionAnlagen } from "../../components/formModul/AnlagenBloecke";
 import { SummaryRenderer } from "../../components/formModul/SummaryRenderer";
 import { EmptyState } from "../../components/EmptyState";
 import { openPdfBlob } from "../../utils/pdf";
@@ -67,6 +68,9 @@ export function FormSubmissionAusfuellenPage() {
     enabled: !!submission && !!summaryViewId,
   });
 
+  const anlagenAktiv = schema?.anlagen_anhaengen === true;
+  const { data: anlagen } = useSubmissionAnlagen(id, anlagenAktiv);
+
   useEffect(() => {
     if (submission) setValues(submission.values);
   }, [submission]);
@@ -91,6 +95,7 @@ export function FormSubmissionAusfuellenPage() {
     onSuccess: (result) => {
       setFehler(null);
       queryClient.invalidateQueries({ queryKey: ["form-submission", id] });
+      queryClient.invalidateQueries({ queryKey: ["form-submission-anlagen", id] });
       queryClient.invalidateQueries({ queryKey: ["form-submissions", result.vorgang_id] });
     },
     onError: (err) => setFehler(err instanceof ApiError ? err.message : "Formular konnte nicht abgeschlossen werden"),
@@ -165,8 +170,11 @@ export function FormSubmissionAusfuellenPage() {
           elements={summaryResolved?.elements ?? []}
           values={submission.values}
           viewId={summaryViewId}
+          anlagen={anlagenAktiv ? anlagen : null}
         />
       ) : (
+        <>
+        {anlagenAktiv && anlagen && <AnlagenAuswahl daten={anlagen} values={values} onChange={setValues} readOnly={readOnly} />}
         <CaptureRenderer
           fields={schema.fields}
           groups={schema.groups}
@@ -178,7 +186,9 @@ export function FormSubmissionAusfuellenPage() {
           viewId={captureViewId ?? null}
           onUpload={(fieldKey, file, filename) => uploadMutation.mutate({ fieldKey, file, filename })}
           hochladenPending={uploadMutation.isPending}
+          anlagen={anlagen?.anlagen}
         />
+        </>
       )}
 
       {fehler ? (

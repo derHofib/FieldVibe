@@ -444,6 +444,10 @@ export interface Anlage {
   updated_at: string;
 }
 
+export interface AuftragAnlage extends Anlage {
+  vorgaenge: { id: string; vorgangsnummer: string; titel: string }[];
+}
+
 export type AnlagenFeldTyp = "text" | "zahl" | "datum";
 
 export interface AnlagenFeldDefinition {
@@ -2353,6 +2357,8 @@ export interface FormGroup {
   max_items: number | null;
   reihenfolge: number;
 }
+  /** Eine Zeile je Anlage des Vorgangs (Felder mit Datenquelle anlage.* werden je Zeile vorbelegt). */
+  je_anlage?: boolean;
 
 export interface FormField {
   id: string;
@@ -2426,6 +2432,10 @@ export interface FormSchema {
   leistungstypen: { leistungstyp: Leistungstyp; pflicht_vor_abschluss: boolean }[];
   ausgefuellt_anzahl: number;
   created_at: string;
+  /** Anlagen des Vorgangs als Tabelle an Schein/Zusammenfassung anhängen (Bestand: false). */
+  anlagen_anhaengen?: boolean;
+  /** Typ-Felder der Anlagen als eigene Spalten ausgeben. */
+  anlagen_typfelder?: boolean;
   updated_at: string;
 }
 
@@ -2515,6 +2525,26 @@ export interface FormSubmission {
 }
 
 export interface FormSubmissionUebersicht {
+export interface SubmissionAnlage {
+  id: string;
+  bezeichnung: string;
+  anlagentyp: string | null;
+  hersteller: string | null;
+  modell: string | null;
+  seriennummer: string | null;
+  standort_bezeichnung: string | null;
+  standort_adresse: string | null;
+  typfelder: { label: string; wert: string | null }[];
+  ausgeschlossen: boolean;
+}
+
+/** Anlagen eines Arbeitsscheins: offen live aus dem Vorgang, abgeschlossen aus dem Snapshot (festgeschrieben). */
+export interface SubmissionAnlagen {
+  festgeschrieben: boolean;
+  stand: string | null;
+  anlagen: SubmissionAnlage[];
+}
+
   id: string;
   schema_id: string;
   schema_name: string;

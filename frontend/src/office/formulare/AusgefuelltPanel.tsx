@@ -7,6 +7,7 @@ import { formSubmissionsApi } from "../../api/endpoints";
 import { AktionsMenue } from "../../components/AktionsMenue";
 import { StatusPille } from "../../components/apple/StatusPille";
 import { FehlerZustand } from "../../components/FehlerZustand";
+import { useSubmissionAnlagen } from "../../components/formModul/AnlagenBloecke";
 import { SummaryRenderer } from "../../components/formModul/SummaryRenderer";
 import { DetailSkeleton } from "../../components/Skeleton";
 import type { FormSubmission, FormSubmissionUebersicht } from "../../types";
@@ -27,6 +28,8 @@ export function AusgefuelltPanel({ eintrag }: { eintrag: FormSubmissionUebersich
   // Nach dem Umschalten liefert die Ausfüllung den aktuellen Stand, die Listenzeile erst nach dem Refetch.
   const kundensichtbar = sub.data?.kundensichtbar ?? eintrag.kundensichtbar;
   const werte = useMemo(() => sub.data?.values ?? {}, [sub.data]);
+  const anlagenAktiv = s?.anlagen_anhaengen === true;
+  const anlagen = useSubmissionAnlagen(eintrag.id, anlagenAktiv);
 
   const pdf = useMutation({
     mutationFn: () => formSubmissionsApi.pdf(eintrag.id),
@@ -109,6 +112,7 @@ export function AusgefuelltPanel({ eintrag }: { eintrag: FormSubmissionUebersich
           elements={summary.data?.elements ?? []}
           values={werte}
           viewId={summaryId ?? null}
+          anlagen={anlagenAktiv ? anlagen.data : null}
         />
       )}
     </div>

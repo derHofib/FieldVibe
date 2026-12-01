@@ -5,10 +5,12 @@ export function Switch({
   checked,
   onChange,
   ariaLabel,
+  disabled = false,
 }: {
   checked: boolean;
   onChange: (wert: boolean) => void;
   ariaLabel: string;
+  disabled?: boolean;
 }) {
   return (
     <button
@@ -16,8 +18,9 @@ export function Switch({
       role="switch"
       aria-checked={checked}
       aria-label={ariaLabel}
+      disabled={disabled}
       onClick={() => onChange(!checked)}
-      className="relative inline-flex h-[31px] w-[51px] shrink-0 items-center rounded-[16px] p-0.5 transition-colors duration-200"
+      className="relative inline-flex h-[31px] w-[51px] shrink-0 items-center rounded-[16px] p-0.5 transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-50"
       style={{ backgroundColor: checked ? "var(--switch-on)" : "var(--switch-off)" }}
     >
       <span

@@ -12,7 +12,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { useMemo } from "react";
 
 import { applyRules } from "../../utils/formLogicEngine";
-import type { FormField, FormGroup, FormLogicRule, FormPresentationElement } from "../../types";
+import type { FormField, FormGroup, FormLogicRule, FormPresentationElement, SubmissionAnlage } from "../../types";
 import { FormFieldRenderer } from "./FormFieldRenderer";
 
 interface CaptureRendererProps {
@@ -26,6 +26,8 @@ interface CaptureRendererProps {
   viewId?: string | null;
   onUpload?: (fieldKey: string, file: Blob, filename: string) => void;
   hochladenPending?: boolean;
+  /** Anlagen des Scheins: Zeilen mit _anlage_id (je_anlage-Gruppen) tragen deren Bezeichnung als Titel. */
+  anlagen?: SubmissionAnlage[];
 }
 
 type Eintrag =
@@ -44,6 +46,7 @@ export function CaptureRenderer({
   viewId = null,
   onUpload,
   hochladenPending,
+  anlagen = [],
 }: CaptureRendererProps) {
   const { states } = useMemo(
     () =>
@@ -155,11 +158,17 @@ export function CaptureRenderer({
         return (
           <div key={eintrag.gruppe.id} className="space-y-2 border rounded-[var(--radius-ap-md)] border-sepstrong p-2">
             <h3 className="text-fliess font-semibold text-label">{label}</h3>
-            {zeilen.map((zeile, index) => (
+            {zeilen.map((zeile, index) => {
+              // Zeilen aus einer Anlage gehören zur Anlage und sind nicht löschbar.
+              const anlageId = typeof zeile._anlage_id === "string" ? zeile._anlage_id : null;
+              const zeilenTitel = anlageId
+                ? (anlagen.find((a) => a.id === anlageId)?.bezeichnung ?? "Anlage")
+                : `Eintrag ${index + 1}`;
+              return (
               <div key={index} className="space-y-2 border rounded-[var(--radius-ap-md)] border-sep bg-fill p-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-sekundaer font-medium text-label2">Eintrag {index + 1}</span>
-                  {!readOnly && (
+                  <span className="text-sekundaer font-medium text-label2">{zeilenTitel}</span>
+                  {!readOnly && !anlageId && (
                     <button
                       type="button"
                       onClick={() => zeileEntfernen(eintrag.gruppe.key, index)}
@@ -186,7 +195,8 @@ export function CaptureRenderer({
                   );
                 })}
               </div>
-            ))}
+              );
+            })}
             {!readOnly && (
               <button
                 type="button"
