@@ -9,6 +9,8 @@ import { useNavigate, useParams } from "react-router-dom";
 
 import { anlagenApi, standorteApi } from "../../api/endpoints";
 import { ApiError } from "../../api/client";
+import { DetailKopf } from "../../office/DetailKopf";
+import { istOfficeHost } from "../../office/hostname";
 import { EmptyState } from "../../components/EmptyState";
 import { useAuth } from "../../context/AuthContext";
 import type { Adresse } from "../../types";
@@ -309,13 +311,8 @@ export function StandortDetailPage() {
   if (isLoading || !profil) return <DetailSkeleton />;
 
 
-  return (
-    <div className="space-y-4 @container">
-      <div className="flex items-center justify-between">
-        <button onClick={() => navigate(-1)} className="text-sekundaer text-label2">
-          ← Zurück
-        </button>
-        {kannLoeschen && (
+  const office = istOfficeHost();
+  const loeschMenue = kannLoeschen && (
           <AktionsMenue
             label="Weitere Aktionen"
             touch
@@ -333,21 +330,153 @@ export function StandortDetailPage() {
               },
             ]}
           />
+  );
+  const aktivKnopf = kannVerwalten && (
+    <button
+      onClick={() => toggleAktivMutation.mutate()}
+      disabled={toggleAktivMutation.isPending}
+      className="btn-ap max-md:min-h-[44px] shrink-0 px-3 py-1.5 text-sekundaer font-semibold disabled:opacity-50"
+    >
+      {profil.aktiv ? "Deaktivieren" : "Aktivieren"}
+    </button>
+  );
+  const eckdaten = (
+      <div className="grid grid-cols-2 gap-2.5 @2xl:grid-cols-3">
+        <EckdatenKachel icon={Inbox} label="Vorgänge" wert={String(Object.values(profil.vorgaenge_nach_status).reduce((a, b) => a + b, 0))} zweiteZeile="an diesem Standort" />
+        <EckdatenKachel icon={Boxes} label="Anlagen" wert={String(profil.anlagen.length)} zweiteZeile="Betriebsmittel am Standort" />
+        <EckdatenKachel icon={Repeat} label="Status" wert={profil.aktiv ? "Aktiv" : "Inaktiv"} zweiteZeile={profil.aktiv ? "wird bedient" : "keine neuen Vorgänge"} />
+      </div>
+  );
+
+  if (office) {
+    return (
+      <div className="@container">
+        <DetailKopf
+          zurueckLabel={profil.kunde?.name ?? "Kunden"}
+          zurueckZiel={profil.kunde ? `/kunden/${profil.kunde.id}` : "/kunden"}
+          pfadEnde="Standort"
+          titel={profil.bezeichnung}
+          meta={
+            <>
+              {profil.kunde && (
+                <VerknuepfungsLink to={`/kunden/${profil.kunde.id}`} className="text-fliess">
+                  {profil.kunde.name}
+                </VerknuepfungsLink>
+              )}
+              {!profil.aktiv && <span className="rounded-full bg-fill px-2 py-0.5 text-meta font-medium text-label2">inaktiv</span>}
+              <AdresseBearbeiten standortId={id!} adresse={profil.adresse} kannVerwalten={kannVerwalten} />
+            </>
+          }
+          aktionen={
+            <>
+              {aktivKnopf}
+              {loeschMenue}
+            </>
+          }
+        />
+        <div className="space-y-4">
+          {eckdaten}
+          <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+            <div className="space-y-4">
+      <Karte titel="Anlagen an diesem Standort">
+        {profil.anlagen.length === 0 ? (
+          <EmptyState icon={Boxes} text="Keine Anlagen an diesem Standort." className="py-4" />
+        ) : (
+          <div className="mb-3 divide-y-[0.5px] divide-sep">
+            {profil.anlagen.map((a) => (
+              <button
+                key={a.id}
+                onClick={() => navigate(`/anlagen/${a.id}`)}
+                className={`btn-touch flex w-full items-center justify-between gap-3 py-2.5 text-left hover:bg-fill ${
+                  a.aktiv ? "" : "opacity-60"
+                }`}
+              >
+                <div>
+                  <div className="text-fliess font-medium text-label">{a.bezeichnung}</div>
+                  {a.anlagentyp && <div className="text-sekundaer text-label2">{a.anlagentyp}</div>}
+                </div>
+                {!a.aktiv && (
+                  <span className="border rounded-[var(--radius-ap-pill)] border-sep px-2 py-0.5 text-meta text-label">
+                    inaktiv
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
         )}
+        <AnlagenVerwaltung
+          standortId={id!}
+          kundeId={profil.kunde_id}
+          vorhandeneAnlageIds={new Set(profil.anlagen.map((a) => a.id))}
+          kannVerwalten={kannVerwalten}
+        />
+      </Karte>
+
+            </div>
+            <div className="space-y-4">
+      <Karte titel="Auswertung">
+        {Object.keys(profil.vorgaenge_nach_status).length === 0 ? (
+          <p className="text-sekundaer text-label2">Noch keine Vorgänge an diesem Standort.</p>
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            {Object.entries(profil.vorgaenge_nach_status).map(([status, anzahl]) => (
+              <VorgangStatusPille key={status} status={status} anzahl={anzahl} />
+            ))}
+          </div>
+        )}
+      </Karte>
+
+      <Karte titel="Vorgänge an diesem Standort">
+        {profil.vorgaenge.length === 0 ? (
+          <EmptyState icon={Inbox} text="Keine Vorgänge." className="py-4" />
+        ) : (
+          <div className="divide-y-[0.5px] divide-sep">
+            {profil.vorgaenge.map((v) => (
+              <button
+                key={v.id}
+                onClick={() => navigate(`/vorgaenge/${v.id}`)}
+                className={`btn-touch flex w-full items-center justify-between gap-3 py-2.5 text-left hover:bg-fill ${
+                  v.status === "storniert" ? "opacity-60 grayscale" : ""
+                }`}
+              >
+                <div>
+                  <div className="text-meta text-label2">
+                    {v.vorgangsnummer}
+                    {v.dauerauftrag_id && (
+                      <>
+                        {" · "}
+                        <Repeat size={11} strokeWidth={2} className="inline text-st-arbeit" />
+                      </>
+                    )}
+                  </div>
+                  <div className="text-fliess font-medium text-label">{v.titel}</div>
+                </div>
+                <VorgangStatusPille status={v.status} />
+              </button>
+            ))}
+          </div>
+        )}
+      </Karte>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4 @container">
+      <div className="flex items-center justify-between">
+        <button onClick={() => navigate(-1)} className="text-sekundaer text-label2">
+          ← Zurück
+        </button>
+        {loeschMenue}
       </div>
 
       <div className="card-ap p-4">
         <div className="flex items-start justify-between">
           <h1 className="font-heading text-titel-desktop font-semibold text-label">{profil.bezeichnung}</h1>
-          {kannVerwalten && (
-            <button
-              onClick={() => toggleAktivMutation.mutate()}
-              disabled={toggleAktivMutation.isPending}
-              className="btn-ap max-md:min-h-[44px] shrink-0 px-3 py-1.5 text-sekundaer font-semibold disabled:opacity-50"
-            >
-              {profil.aktiv ? "Deaktivieren" : "Aktivieren"}
-            </button>
-          )}
+          {aktivKnopf}
         </div>
         {!profil.aktiv && (
           <span className="mt-1 inline-block border rounded-[var(--radius-ap-pill)] border-sep px-2 py-0.5 text-meta text-label">
@@ -364,11 +493,7 @@ export function StandortDetailPage() {
         <AdresseBearbeiten standortId={id!} adresse={profil.adresse} kannVerwalten={kannVerwalten} />
       </div>
 
-      <div className="grid grid-cols-2 gap-2.5 @2xl:grid-cols-3">
-        <EckdatenKachel icon={Inbox} label="Vorgänge" wert={String(Object.values(profil.vorgaenge_nach_status).reduce((a, b) => a + b, 0))} zweiteZeile="an diesem Standort" />
-        <EckdatenKachel icon={Boxes} label="Anlagen" wert={String(profil.anlagen.length)} zweiteZeile="Betriebsmittel am Standort" />
-        <EckdatenKachel icon={Repeat} label="Status" wert={profil.aktiv ? "Aktiv" : "Inaktiv"} zweiteZeile={profil.aktiv ? "wird bedient" : "keine neuen Vorgänge"} />
-      </div>
+      {eckdaten}
 
       <Karte titel="Auswertung">
         {Object.keys(profil.vorgaenge_nach_status).length === 0 ? (
@@ -386,12 +511,12 @@ export function StandortDetailPage() {
         {profil.anlagen.length === 0 ? (
           <EmptyState icon={Boxes} text="Keine Anlagen an diesem Standort." className="py-4" />
         ) : (
-          <div className="mb-2 space-y-2">
+          <div className="mb-3 divide-y-[0.5px] divide-sep">
             {profil.anlagen.map((a) => (
               <button
                 key={a.id}
                 onClick={() => navigate(`/anlagen/${a.id}`)}
-                className={`card-interactive btn-touch flex w-full items-center justify-between card-ap p-3 text-left ${
+                className={`btn-touch flex w-full items-center justify-between gap-3 py-2.5 text-left hover:bg-fill ${
                   a.aktiv ? "" : "opacity-60"
                 }`}
               >
@@ -420,12 +545,12 @@ export function StandortDetailPage() {
         {profil.vorgaenge.length === 0 ? (
           <EmptyState icon={Inbox} text="Keine Vorgänge." className="py-4" />
         ) : (
-          <div className="space-y-2">
+          <div className="divide-y-[0.5px] divide-sep">
             {profil.vorgaenge.map((v) => (
               <button
                 key={v.id}
                 onClick={() => navigate(`/vorgaenge/${v.id}`)}
-                className={`card-interactive btn-touch flex w-full items-center justify-between card-ap p-3 text-left ${
+                className={`btn-touch flex w-full items-center justify-between gap-3 py-2.5 text-left hover:bg-fill ${
                   v.status === "storniert" ? "opacity-60 grayscale" : ""
                 }`}
               >

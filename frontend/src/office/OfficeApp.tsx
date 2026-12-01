@@ -161,6 +161,9 @@ export function OfficeApp() {
           />
 
           {/* Operativ-Seiten in Desktop-Breite statt der schmalen Lesespalte. */}
+          <Route path="/anlagen/:id" element={<div className="max-w-[1400px]"><AnlageProfilePage /></div>} />
+          <Route path="/standorte/:id" element={<div className="max-w-[1400px]"><StandortDetailPage /></div>} />
+          <Route path="/angebote/:id" element={<div className="max-w-[1400px]"><AngebotDetailPage /></div>} />
           <Route path="/dauerauftraege" element={<div className="max-w-[1400px]"><DauerauftraegePage /></div>} />
           <Route path="/dauerauftraege/:id" element={<div className="max-w-[1400px]"><DauerauftragDetailPage /></div>} />
           <Route path="/bestellungen/:id" element={<div className="max-w-[1400px]"><BestellungDetailPage /></div>} />
@@ -252,11 +255,8 @@ export function OfficeApp() {
           <Route path="/vorgaenge/:id" element={<VorgangDetailPage />} />
           <Route path="/ki-verbinden" element={<KiVerbindenPage layout="office" />} />
           <Route path="/suche" element={<SucheDeepLink startseite={startseite} />} />
-          <Route path="/anlagen/:id" element={<AnlageProfilePage />} />
-          <Route path="/standorte/:id" element={<StandortDetailPage />} />
           <Route path="/form-submissions/:id" element={<FormSubmissionAusfuellenPage />} />
           <Route path="/dauerauftraege/neu" element={<DauerauftragNeuPage />} />
-          <Route path="/angebote/:id" element={<AngebotDetailPage />} />
           <Route path="/rechnungen/:id" element={<RechnungDetailPage />} />
           <Route path="/accounts" element={<UsersPage />} />
           <Route path="/einstellungen" element={<SettingsPage />} />
