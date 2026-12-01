@@ -376,7 +376,7 @@ export function StandortDetailPage() {
         />
         <div className="space-y-4">
           {eckdaten}
-          <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <div className="grid items-start gap-4 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
             <div className="space-y-4">
       <Karte titel="Anlagen an diesem Standort">
         {profil.anlagen.length === 0 ? (

@@ -512,7 +512,7 @@ export function AnlageProfilePage() {
         {deleteError && <p className="mb-3 text-fliess text-st-fehlt">{deleteError}</p>}
         <div className="space-y-4">
           {eckdaten}
-          <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <div className="grid items-start gap-4 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
             <div className="space-y-4">
               <div className="card-ap p-4">
                 <DetailsBearbeiten profil={profil} kannVerwalten={kannVerwalten} />

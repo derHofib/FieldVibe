@@ -1,6 +1,6 @@
 import { type FormEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Ban, Building2, CircleDot, LogOut, Truck, Mail, Send, Shield, ShieldOff, Trash2, User as UserIcon, UserCheck, UserX, Users } from "lucide-react";
+import { Ban, Building2, CircleDot, LogOut, Plus, Truck, Mail, Send, Shield, ShieldOff, Trash2, User as UserIcon, UserCheck, UserX, Users } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { AktionsMenue, type AktionsMenueEintrag } from "../components/AktionsMenue";
@@ -26,6 +26,7 @@ import { MIN_PASSWORT_LAENGE } from "../utils/passwort";
 import { FehlerZustand } from "../components/FehlerZustand";
 import { useBestaetigung } from "../components/ConfirmDialog";
 import { SkeletonList } from "../components/Skeleton";
+import { Karte } from "../components/apple/Karte";
 import { Select } from "../components/apple/Select";
 
 export const ROLE_LABEL: Record<Role, string> = {
@@ -382,15 +383,27 @@ export function UsersPage() {
     e.rolle === "custom" ? accountTypNameById.get(e.account_typ_id ?? "") ?? "Account-Typ" : ROLE_LABEL[e.rolle ?? "mandant_admin"];
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        {istPlattform ? <span /> : <UsersTitel />}
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={anlegenOeffnen} className={NEU_BUTTON_KLASSE}>
-            {kannEingeladenWerden ? "+ Kollegen einladen" : "+ Neuer Account"}
-          </button>
+    <div className={istOfficeHost() && !istPlattform ? "space-y-4" : "space-y-8"}>
+      {istOfficeHost() && !istPlattform ? (
+        // Der versteckte Klick-Zugang zu den Löschansicht-Accounts hängt am Seitentitel.
+        <div onClick={(e) => (e.target as HTMLElement).closest("h1") && aufUeberschriftKlick()}>
+          <SeitenKopf titel="Accounts" anzahl={sichtbareUsers.length}>
+            <button type="button" onClick={anlegenOeffnen} className="btn-ap-primary px-3 text-sekundaer">
+              <Plus size={14} strokeWidth={1.75} aria-hidden="true" />
+              {kannEingeladenWerden ? "Kollegen einladen" : "Neuer Account"}
+            </button>
+          </SeitenKopf>
         </div>
-      </div>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {istPlattform ? <span /> : <UsersTitel />}
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={anlegenOeffnen} className={NEU_BUTTON_KLASSE}>
+              {kannEingeladenWerden ? "+ Kollegen einladen" : "+ Neuer Account"}
+            </button>
+          </div>
+        </div>
+      )}
 
       <AnlegenPanel
         offen={zeigeNeu}
@@ -519,11 +532,10 @@ export function UsersPage() {
       </AnlegenPanel>
 
       {einladungen && einladungen.length > 0 && (
-        <section>
-          <h2 className="mb-4 text-zeile font-bold text-label">Offene Einladungen</h2>
-          <div className="card-ap overflow-x-auto">
+        <Karte titel="Offene Einladungen" innen={false} className="overflow-hidden">
+          <div className="overflow-x-auto border-t border-sep">
           <table className="w-full text-left">
-            <thead className="text-sekundaer text-label2">
+            <thead className="text-meta font-semibold text-label3">
               <tr>
                 <th className="px-4 py-3">E-Mail</th>
                 <th className="px-4 py-3">Rolle</th>
@@ -576,13 +588,15 @@ export function UsersPage() {
             </tbody>
           </table>
           </div>
-        </section>
+        </Karte>
       )}
 
       <section>
-        <h2 className="mb-4 text-zeile font-bold text-label" onClick={aufUeberschriftKlick}>
-          Accounts
-        </h2>
+        {!(istOfficeHost() && !istPlattform) && (
+          <h2 className="mb-4 text-zeile font-bold text-label" onClick={aufUeberschriftKlick}>
+            Accounts
+          </h2>
+        )}
         <FilterLeiste
           felder={felder}
           zustand={zustand}
@@ -646,7 +660,7 @@ export function UsersPage() {
           <div className="hidden md:block">
           <div className="card-ap overflow-hidden">
           <table className="w-full text-left">
-            <thead className="text-sekundaer text-label2">
+            <thead className="text-meta font-semibold text-label3 [&_th]:font-semibold">
               <tr>
                 <th className={`px-4 py-3 ${wirkt("name") ? "text-tint-text" : ""}`}>Name</th>
                 <th className={`px-4 py-3 ${wirkt("email") ? "text-tint-text" : ""}`}>E-Mail</th>
@@ -732,7 +746,7 @@ export function UsersPage() {
                 value={loeschBestaetigung}
                 onChange={(e) => setLoeschBestaetigung(e.target.value)}
                 autoComplete="off"
-                className="btn-touch w-full border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-3 py-2 text-label"
+                className="field-ap"
               />
             </div>
             {deleteError && <p className="text-fliess text-st-fehlt">{deleteError}</p>}

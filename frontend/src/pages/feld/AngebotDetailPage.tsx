@@ -381,7 +381,7 @@ export function AngebotDetailPage({ id: idProp }: { id?: string } = {}) {
         />
         <div className="space-y-4">
           {eckdaten}
-          <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <div className="grid items-start gap-4 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,380px)]">
             <div className="space-y-4">
       {ablauf.art === "abgelaufen" && (
         <Hinweiskasten ton="warnung" titel="Angebot abgelaufen">

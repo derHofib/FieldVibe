@@ -14,6 +14,7 @@ import { AccountTypVorlageSheet } from "./AccountTypVorlageSheet";
 import { AktionsMenue } from "../components/AktionsMenue";
 import { AnlegenPanel } from "../components/AnlegenPanel";
 import { EmptyState } from "../components/EmptyState";
+import { IconBadge } from "../components/IconBadge";
 import { useBestaetigung } from "../components/ConfirmDialog";
 import { FehlerZustand } from "../components/FehlerZustand";
 import { SkeletonList } from "../components/Skeleton";
@@ -225,9 +226,12 @@ export function AccountTypenPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {istOfficeHost() ? (
-        <SeitenKopf titel="Account-Typen & Rechte">
+        <SeitenKopf
+          titel="Account-Typen & Rechte"
+          untertitel="Ein Account-Typ ist die Rechte-Vorlage für Positionen im Organigramm. Einzelne Positionen und Nutzer können davon abweichen; Mandanten-Administratoren haben immer vollen Zugriff."
+        >
           <button type="button" className="btn-ap flex items-center gap-1.5" onClick={() => setZeigeVorlage(true)}>
             <LayoutTemplate size={14} strokeWidth={2} aria-hidden="true" />
             Aus Vorlage
@@ -260,13 +264,6 @@ export function AccountTypenPage() {
           </button>
         </div>
       </div>
-      )}
-
-      {istOfficeHost() && (
-        <p className="-mt-3 max-w-3xl text-sekundaer text-label2">
-          Ein Account-Typ ist die Rechte-Vorlage für Positionen im Organigramm. Einzelne Positionen und Nutzer können davon abweichen;
-          Mandanten-Administratoren haben immer vollen Zugriff.
-        </p>
       )}
 
       <AnlegenPanel offen={zeigeNeu} titel="Neuer Account-Typ" onClose={() => setZeigeNeu(false)}>
@@ -310,7 +307,7 @@ export function AccountTypenPage() {
         )}
       </AnlegenPanel>
 
-      <section className="space-y-3">
+      <section className="space-y-4">
         {deleteError && (
           <p role="alert" className="text-fliess text-st-fehlt">
             {deleteError}
@@ -339,15 +336,9 @@ export function AccountTypenPage() {
                     aria-controls={`typ-${typ.id}`}
                     className="flex min-w-0 flex-1 items-center gap-3 text-left"
                   >
-                    {typ.icon ? (
-                      <span className="text-titel-mobil" aria-hidden="true">
-                        {typ.icon}
-                      </span>
-                    ) : (
-                      <UserCog size={20} strokeWidth={1.75} className="shrink-0 text-label2" aria-hidden="true" />
-                    )}
+                    <IconBadge icon={UserCog} tone="slate" />
                     <span className="min-w-0 flex-1">
-                      <span className="block font-semibold text-label">{typ.name}</span>
+                      <span className="block text-karte font-semibold text-label">{typ.name}</span>
                       <span className="block text-sekundaer text-label2">
                         {typ.anzahl_nutzer} Nutzer
                         {positionen && ` · von ${anzahlPositionen} ${anzahlPositionen === 1 ? "Position" : "Positionen"} genutzt`}

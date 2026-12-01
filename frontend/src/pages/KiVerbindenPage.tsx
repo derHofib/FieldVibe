@@ -97,7 +97,7 @@ export function KiVerbindenPage({ layout = "feld" }: { layout?: "feld" | "office
         <fieldset className="space-y-2">
           <legend className="mb-1 text-fliess font-medium text-label">Zugriff</legend>
           <label className="flex cursor-pointer items-start gap-3 rounded-[var(--radius-ap-md)] bg-cell p-3">
-            <input type="radio" name="ki-modus" className="mt-1" checked={modus === "lesen"} onChange={() => setModus("lesen")} />
+            <input type="radio" name="ki-modus" className="mt-1 accent-tint" checked={modus === "lesen"} onChange={() => setModus("lesen")} />
             <span>
               <span className="block text-fliess text-label">Nur lesen</span>
               <span className="block text-sekundaer text-label2">Auswerten und nachschlagen, nichts wird verändert.</span>
@@ -105,7 +105,7 @@ export function KiVerbindenPage({ layout = "feld" }: { layout?: "feld" | "office
           </label>
           {schreibenWaehlbar && (
             <label className="flex cursor-pointer items-start gap-3 rounded-[var(--radius-ap-md)] bg-cell p-3">
-              <input type="radio" name="ki-modus" className="mt-1" checked={modus === "schreiben"} onChange={() => setModus("schreiben")} />
+              <input type="radio" name="ki-modus" className="mt-1 accent-tint" checked={modus === "schreiben"} onChange={() => setModus("schreiben")} />
               <span>
                 <span className="block text-fliess text-label">Lesen und schreiben</span>
                 <span className="block text-sekundaer text-label2">

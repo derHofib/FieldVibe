@@ -32,6 +32,7 @@ vi.mock("../../api/endpoints", () => ({
   usersApi: { auswahl: () => Promise.resolve([]) },
   gespeicherteFilterApi: { list: () => Promise.resolve([]) },
 }));
+vi.mock("../../office/SeitenKopfSymbole", () => ({ SeitenKopfSymbole: () => null }));
 vi.mock("../../components/formModul/FormBuilderCanvas", () => ({ FormBuilderCanvas: () => <div data-testid="builder" /> }));
 vi.mock("../../components/formModul/CaptureRenderer", () => ({ CaptureRenderer: () => <div data-testid="capture" /> }));
 

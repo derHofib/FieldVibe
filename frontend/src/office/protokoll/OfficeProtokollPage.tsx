@@ -106,8 +106,12 @@ export function OfficeProtokollPage() {
   const ergebnis = pruefung.data;
 
   return (
-    <div className="mx-auto max-w-[1200px] space-y-4">
-      <SeitenKopf titel="Protokoll" anzahl={daten?.gesamt}>
+    <div className="space-y-4">
+      <SeitenKopf
+        titel="Protokoll"
+        anzahl={daten?.gesamt}
+        untertitel="Unveränderliches Protokoll aller GoBD-relevanten Vorgänge Ihres Betriebs. Einträge lassen sich weder ändern noch löschen und sind pro Betrieb in einer Hash-Kette verbunden."
+      >
         <button
           type="button"
           className="btn-ap inline-flex h-8 items-center gap-1.5 px-3 text-sekundaer"
@@ -125,11 +129,6 @@ export function OfficeProtokollPage() {
           {pruefung.isPending ? "Prüfe …" : "Integrität prüfen"}
         </button>
       </SeitenKopf>
-
-      <p className="text-sekundaer text-label2">
-        Unveränderliches Protokoll aller GoBD-relevanten Vorgänge Ihres Betriebs. Einträge lassen sich weder ändern noch
-        löschen und sind pro Betrieb in einer Hash-Kette verbunden.
-      </p>
 
       {fehler && (
         <Hinweiskasten ton="fehler">
@@ -194,7 +193,7 @@ export function OfficeProtokollPage() {
       <TabellenRahmen>
         <table className="w-full text-left text-fliess">
           <caption className="sr-only">Protokolleinträge, neueste zuerst</caption>
-          <thead className="bg-fill text-meta text-label2">
+          <thead className="border-b border-sep text-meta font-semibold text-label3">
             <tr>
               <th scope="col" className={`px-3 py-2 ${wirkt("zeit") ? "text-tint-text" : ""}`}>Zeit</th>
               <th scope="col" className={`px-3 py-2 ${wirkt("akteur") ? "text-tint-text" : ""}`}>Akteur</th>
