@@ -5,8 +5,9 @@ import { Link, Navigate, useParams } from "react-router-dom";
 
 import { ApiError } from "../../api/client";
 import { zeitplanApi } from "../../api/endpoints";
-import { AbschnittskopfA, AbschnittskopfB } from "../../components/apple/AbschnittsKopf";
-import { GroupedList, GroupedListRow } from "../../components/apple/GroupedList";
+import { GroupedListRow } from "../../components/apple/GroupedList";
+import { FeldAbschnitt, FeldKartenListe } from "../../components/feld/FeldListe";
+import { FeldSeitenkopf } from "../../components/feld/FeldSeitenkopf";
 import { StatusPille } from "../../components/apple/StatusPille";
 import { VORGANG_STATUS_LABEL, vorgangStatusZuToken } from "../../components/apple/status";
 import { useAuth } from "../../context/AuthContext";
@@ -92,9 +93,9 @@ export function ProjektZeitplanMobilPage() {
   }
 
   function symbol(e: ZeitplanElement): ReactNode {
-    if (e.typ === "meilenstein" && e.bestellung) return <Package size={18} strokeWidth={2} className="text-tone-amber" aria-label="Lieferung" role="img" />;
-    if (e.typ === "meilenstein") return <Diamond size={16} strokeWidth={2} className="text-tone-amber" aria-label="Meilenstein" role="img" />;
-    if (e.partner) return <Handshake size={18} strokeWidth={2} className="text-tone-violet" aria-label="Fremdgewerk" role="img" />;
+    if (e.typ === "meilenstein" && e.bestellung) return <Package size={18} strokeWidth={2} className="text-label2" aria-label="Lieferung" role="img" />;
+    if (e.typ === "meilenstein") return <Diamond size={16} strokeWidth={2} className="text-label2" aria-label="Meilenstein" role="img" />;
+    if (e.partner) return <Handshake size={18} strokeWidth={2} className="text-label2" aria-label="Fremdgewerk" role="img" />;
     return <span className="h-2.5 w-4 rounded-[3px] bg-tint-solid" aria-hidden="true" />;
   }
 
@@ -147,13 +148,13 @@ export function ProjektZeitplanMobilPage() {
   }
 
   return (
-    <div className="-mx-3 -mt-4 pb-8">
-      <Link to="/projekte" className="flex items-center gap-0.5 px-3 pt-3 text-zeile text-tint-text">
-        <ChevronLeft size={20} strokeWidth={2} aria-hidden="true" /> Projekte
+    <div className="space-y-2 pb-8">
+      <Link to="/projekte" className="flex items-center gap-0.5 text-sekundaer text-label2">
+        <ChevronLeft size={16} strokeWidth={1.75} aria-hidden="true" /> Projekte
       </Link>
-      <AbschnittskopfA titel="Zeitplan" />
+      <FeldSeitenkopf titel="Zeitplan" />
 
-      <div className="px-4">
+      <div>
         {isLoading ? (
           <SkeletonList count={4} />
         ) : error ? (
@@ -165,18 +166,20 @@ export function ProjektZeitplanMobilPage() {
             const phaseZ = g.phase ? pos.get(g.phase.id) : undefined;
             return (
               <section key={g.phase?.id ?? "lose"} aria-label={g.phase?.titel ?? "Ohne Phase"}>
-                <div className="flex items-baseline justify-between">
-                  <AbschnittskopfB titel={g.phase?.titel ?? "Ohne Phase"} />
-                  {g.phase && (
-                    <span className="pt-[22px] pr-4 text-sekundaer text-label2 tabular-nums">
-                      {phaseZ ? `${formatKurz(phaseZ.start)} – ${formatKurz(phaseZ.ende)}` : ""} · {g.phase.fortschritt} %
-                    </span>
-                  )}
-                </div>
+                <FeldAbschnitt
+                  titel={g.phase?.titel ?? "Ohne Phase"}
+                  rechts={
+                    g.phase ? (
+                      <span className="tabular-nums">
+                        {phaseZ ? `${formatKurz(phaseZ.start)} – ${formatKurz(phaseZ.ende)}` : ""} · {g.phase.fortschritt} %
+                      </span>
+                    ) : undefined
+                  }
+                />
                 {g.kinder.length === 0 ? (
-                  <p className="px-4 text-sekundaer text-label2">Noch keine Schritte.</p>
+                  <p className="px-1 text-sekundaer text-label2">Noch keine Schritte.</p>
                 ) : (
-                  <GroupedList>
+                  <FeldKartenListe>
                     {g.kinder.map((e, i) => {
                       const z = pos.get(e.id);
                       const aktiv = !e.erledigt && !!z && z.start <= heute && heute <= z.ende;
@@ -208,7 +211,7 @@ export function ProjektZeitplanMobilPage() {
                         </div>
                       );
                     })}
-                  </GroupedList>
+                  </FeldKartenListe>
                 )}
               </section>
             );

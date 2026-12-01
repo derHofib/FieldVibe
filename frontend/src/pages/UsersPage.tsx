@@ -1,6 +1,6 @@
-import { type FormEvent, useEffect, useId, useMemo, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Ban, Building2, CircleDot, LogOut, Truck, Mail, Send, Shield, ShieldOff, Trash2, User as UserIcon, UserCheck, UserX, Users } from "lucide-react";
+import { Ban, Building2, CircleDot, LogOut, Truck, Mail, Send, Shield, ShieldOff, Plus, Trash2, User as UserIcon, UserCheck, UserX, Users } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { AktionsMenue, type AktionsMenueEintrag } from "../components/AktionsMenue";
@@ -18,6 +18,8 @@ import { useFilterZustand } from "../components/filter/useFilterZustand";
 import { AnlegenPanel } from "../components/AnlegenPanel";
 import { EmptyState } from "../components/EmptyState";
 import { FELD_KLASSE, NEU_BUTTON_KLASSE } from "../components/FormularFeld";
+import { FeldSeitenkopf } from "../components/feld/FeldSeitenkopf";
+import { RundKnopf } from "../components/feld/RundKnopf";
 import { SeitenKopf } from "../office/OfficeUi";
 import { istOfficeHost } from "../office/hostname";
 import type { Einladung, EinladungRolle, Role, User } from "../types";
@@ -72,9 +74,13 @@ function LinkKopierenButton({ link }: { link: string }) {
 }
 
 // Unter dem Plattform-Layout liefert dessen Header das h1; Office und Feld-App brauchen ein eigenes.
-function UsersTitel() {
+function UsersTitel({ onTitelKlick, aktion }: { onTitelKlick: () => void; aktion: ReactNode }) {
   if (istOfficeHost()) return <SeitenKopf titel="Accounts" />;
-  return <h1 className="text-titel-mobil font-bold text-label">Accounts</h1>;
+  return (
+    <div className="w-full">
+      <FeldSeitenkopf titel={<span onClick={onTitelKlick}>Accounts</span>} aktionen={aktion} />
+    </div>
+  );
 }
 
 function rolleText(u: User): string {
@@ -381,15 +387,31 @@ export function UsersPage() {
   const einladungRolleLabel = (e: Einladung) =>
     e.rolle === "custom" ? accountTypNameById.get(e.account_typ_id ?? "") ?? "Account-Typ" : ROLE_LABEL[e.rolle ?? "mandant_admin"];
 
+  // Feld-App (Handy): weder Plattform noch Office-Shell.
+  const feldAnsicht = !istPlattform && !istOfficeHost();
+
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        {istPlattform ? <span /> : <UsersTitel />}
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={anlegenOeffnen} className={NEU_BUTTON_KLASSE}>
-            {kannEingeladenWerden ? "+ Kollegen einladen" : "+ Neuer Account"}
-          </button>
-        </div>
+        {istPlattform ? (
+          <span />
+        ) : (
+          <UsersTitel
+            onTitelKlick={aufUeberschriftKlick}
+            aktion={
+              feldAnsicht ? (
+                <RundKnopf icon={Plus} label={kannEingeladenWerden ? "Kollegen einladen" : "Neuer Account"} onClick={anlegenOeffnen} primaer />
+              ) : undefined
+            }
+          />
+        )}
+        {!feldAnsicht && (
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={anlegenOeffnen} className={NEU_BUTTON_KLASSE}>
+              {kannEingeladenWerden ? "+ Kollegen einladen" : "+ Neuer Account"}
+            </button>
+          </div>
+        )}
       </div>
 
       <AnlegenPanel
@@ -580,7 +602,7 @@ export function UsersPage() {
       )}
 
       <section>
-        <h2 className="mb-4 text-zeile font-bold text-label" onClick={aufUeberschriftKlick}>
+        <h2 className={feldAnsicht ? "sr-only" : "mb-4 text-zeile font-bold text-label"} onClick={aufUeberschriftKlick}>
           Accounts
         </h2>
         <FilterLeiste
@@ -629,7 +651,7 @@ export function UsersPage() {
           <>
           <ul className="space-y-2 md:hidden">
             {sichtbareUsers.map((u) => (
-              <li key={u.id} className="card-ap flex items-start justify-between gap-2 p-3">
+              <li key={u.id} className="card-ap card-feld flex items-start justify-between gap-2 p-3">
                 <div className="min-w-0">
                   <p className="truncate text-fliess font-medium text-label">{u.name}</p>
                   <p className="truncate text-sekundaer text-label2">{u.email}</p>

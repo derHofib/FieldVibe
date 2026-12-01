@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Building2, Mail, Plug, Trash2 } from "lucide-react";
+import { Building2, Mail, Trash2 } from "lucide-react";
+import { FeldDetailKopf } from "../../components/feld/FeldDetailKopf";
 import { useId, useState } from "react";
-import { useNavigate } from "react-router-dom";
 
 import { integrationenApi, mandantEinstellungenApi } from "../../api/endpoints";
 import { AktionsMenue } from "../../components/AktionsMenue";
@@ -889,7 +889,6 @@ function ImapZeile({ integration }: { integration: MandantIntegration }) {
 }
 
 export function IntegrationenPage() {
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
   const [host, setHost] = useState("");
@@ -1161,12 +1160,7 @@ export function IntegrationenPage() {
 
   return (
     <div className="space-y-4">
-      <button onClick={() => navigate(-1)} className="text-sekundaer text-label2">
-        ← Zurück
-      </button>
-      <h1 className="flex items-center gap-1.5 text-titel-mobil font-bold text-label">
-        <Plug size={19} strokeWidth={2} className="text-label2" /> Integrationen
-      </h1>
+      <FeldDetailKopf titel="Integrationen" />
 
       {einstellungen && <FirmenprofilSection einstellungen={einstellungen} />}
       {einstellungen && <MfaPflichtSection einstellungen={einstellungen} />}
