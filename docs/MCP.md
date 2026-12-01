@@ -90,6 +90,7 @@ Recht `ki_zugriff.bearbeiten` neu (`load_access_token` streicht den Scope bei en
 | `auftrag_speichern`, `projekt_speichern`, `aufgabe_speichern`, `termin_speichern` | Anlegen/Ändern (Aufgabe inkl. `erledigt`, Termin verschieben/umbesetzen, Status nur `geplant`/`bestaetigt`; Auftrag-Status nur `offen`/`in_arbeit`) |
 | `kunde_speichern(art=kunde\|standort\|kontakt_vor_ort)` | Stammdaten; keine Bank-, Portal- oder Rechtedaten. Ändern eines Kontakts vor Ort braucht `kunde_id` |
 | `verknuepfen(objekt_typ, objekt_ids, mit_typ, mit_id, loesen)` | bis 50 Datensätze zuordnen oder lösen: Vorgang → Auftrag/Projekt, Auftrag → Projekt, Vorgang → Anlage, Vorgang → Vorgang (blockiert von), Kontakt vor Ort → Vorgang/Auftrag/Projekt. Sequenziell; bei einem Fehler stoppt der Lauf, Erledigtes bleibt im Journal |
+| `anlage_speichern` | ohne `anlage_id`: Anlage im Vorgang anlegen (Pflicht `vorgang_id`, `bezeichnung`; Kunde und Standort kommen aus dem Vorgang, Zuordnung automatisch), mit `anlage_id`: Stammdaten einer zugeordneten Anlage ändern (Rechteregel wie in der App). Rückgängig löst die Zuordnung und legt die Anlage in den Papierkorb (braucht `kunden.loeschen`) |
 | `kommentar_anlegen` | interner Kommentar im Vorgangsverlauf, nicht kundensichtbar (nicht rückgängig zu machen) |
 | `mangel_erfassen` | Mangel im Status „offen“ |
 | `telefonat_erfassen` | Telefonat an Vorgang oder Kunde („via Claude“), optional Rückruf; ohne Arbeitszeit-Buchung, nicht kundensichtbar |
