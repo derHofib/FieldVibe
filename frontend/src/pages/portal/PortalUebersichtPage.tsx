@@ -59,7 +59,7 @@ function AuftragKarte({ vorgang }: { vorgang: PortalVorgang }) {
         status={vorgangStatusZuToken(vorgang.status)}
         ariaLabel="Fortschritt Ihres Auftrags"
       />
-      <div className="mt-[18px] flex items-center gap-2 border-t border-sep pt-4">
+      <div className="mt-[18px] flex flex-wrap items-center gap-2 border-t border-sep pt-4">
         <Link to={`/portal/vorgaenge/${vorgang.id}`} className="btn-ap inline-flex items-center gap-1.5 px-3">
           <MessageSquare size={15} strokeWidth={1.75} aria-hidden="true" />
           Verlauf ansehen
@@ -69,7 +69,7 @@ function AuftragKarte({ vorgang }: { vorgang: PortalVorgang }) {
           Angebote
         </Link>
         {vorgang.faelligkeit_am && (
-          <span className="ml-auto text-sekundaer text-label3">voraussichtlich fertig am {datum(vorgang.faelligkeit_am)}</span>
+          <span className="ml-auto basis-full text-sekundaer sm:basis-auto text-label3">voraussichtlich fertig am {datum(vorgang.faelligkeit_am)}</span>
         )}
       </div>
     </Karte>
@@ -118,7 +118,7 @@ export function PortalUebersichtPage() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-start gap-3">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-[14rem] flex-1">
           <h1 className="text-[28px] leading-[34px] font-semibold tracking-[-0.025em] text-label">
             Guten Tag{currentKunde?.name ? `, ${currentKunde.name}` : ""}
           </h1>

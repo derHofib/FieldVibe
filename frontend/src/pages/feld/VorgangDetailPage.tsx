@@ -1,3 +1,4 @@
+import { FeldDetailKopf } from "../../components/feld/FeldDetailKopf";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Ban } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -1559,14 +1560,12 @@ export function VorgangDetailPage({
   if (ansicht === "zeit" && layout !== "dicht") {
     return (
       <div className="space-y-4">
-        <button onClick={() => navigate(`/vorgaenge/${id}`)} className="text-sekundaer text-label2">
-          ← Zurück zum Vorgang
-        </button>
-        <div className="card-ap p-3">
-          <div className="text-meta text-label2">{vorgang.vorgangsnummer}</div>
-          <h1 className="font-heading text-zeile font-semibold text-label">{vorgang.titel}</h1>
-          {kunde && <p className="mt-0.5 text-sekundaer text-label2">{kunde.name}</p>}
-        </div>
+        <FeldDetailKopf
+          titel={vorgang.titel}
+          ueber={vorgang.vorgangsnummer}
+          unter={kunde?.name}
+          onZurueck={() => navigate(`/vorgaenge/${id}`)}
+        />
         <div className="card-ap p-3">{arbeitszeitInhalt}</div>
 
         {zeitSheetModus && (
@@ -1616,14 +1615,12 @@ export function VorgangDetailPage({
   if (ansicht === "verlauf" && layout !== "dicht") {
     return (
       <div className="space-y-4">
-        <button onClick={() => navigate(`/vorgaenge/${id}`)} className="text-sekundaer text-label2">
-          ← Zurück zum Vorgang
-        </button>
-        <div className="card-ap p-3">
-          <div className="text-meta text-label2">{vorgang.vorgangsnummer}</div>
-          <h1 className="font-heading text-zeile font-semibold text-label">{vorgang.titel}</h1>
-          {kunde && <p className="mt-0.5 text-sekundaer text-label2">{kunde.name}</p>}
-        </div>
+        <FeldDetailKopf
+          titel={vorgang.titel}
+          ueber={vorgang.vorgangsnummer}
+          unter={kunde?.name}
+          onZurueck={() => navigate(`/vorgaenge/${id}`)}
+        />
         <div className="card-ap p-3">{verlaufInhalt}</div>
       </div>
     );
@@ -1632,14 +1629,12 @@ export function VorgangDetailPage({
   if (ansicht === "positionen" && layout !== "dicht") {
     return (
       <div className="space-y-4">
-        <button onClick={() => navigate(`/vorgaenge/${id}`)} className="text-sekundaer text-label2">
-          ← Zurück zum Vorgang
-        </button>
-        <div className="card-ap p-3">
-          <div className="text-meta text-label2">{vorgang.vorgangsnummer}</div>
-          <h1 className="font-heading text-zeile font-semibold text-label">{vorgang.titel}</h1>
-          {kunde && <p className="mt-0.5 text-sekundaer text-label2">{kunde.name}</p>}
-        </div>
+        <FeldDetailKopf
+          titel={vorgang.titel}
+          ueber={vorgang.vorgangsnummer}
+          unter={kunde?.name}
+          onZurueck={() => navigate(`/vorgaenge/${id}`)}
+        />
         <div className="card-ap p-3">{positionenInhalt}</div>
       </div>
     );

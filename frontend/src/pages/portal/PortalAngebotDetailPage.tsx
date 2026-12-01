@@ -197,7 +197,7 @@ export function PortalAngebotDetailPage() {
         <div className="flex items-start justify-between">
           <div>
             <div className="text-meta text-label2">Angebot Nr. {angebot.angebotsnummer}</div>
-            <h1 className="text-titel-mobil font-bold text-label">Ihr Angebot</h1>
+            <h1 className="text-[28px] leading-[34px] font-semibold tracking-[-0.025em] text-label">Ihr Angebot</h1>
           </div>
           <span className={`px-2 py-1 text-sekundaer font-semibold ${ANGEBOT_STATUS_BADGE[angebot.status]}`}>
             {ANGEBOT_STATUS_LABEL[angebot.status]}

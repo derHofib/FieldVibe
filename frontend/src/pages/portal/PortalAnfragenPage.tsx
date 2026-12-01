@@ -417,7 +417,7 @@ export function PortalAnfragenPage() {
 
   return (
     <div className="space-y-3">
-      <h1 className="text-titel-mobil font-bold text-label">Ihre Anfragen</h1>
+      <h1 className="text-[28px] leading-[34px] font-semibold tracking-[-0.025em] text-label">Ihre Anfragen</h1>
       <NeueAnfrage />
 
       {isLoading ? (

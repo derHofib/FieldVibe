@@ -70,7 +70,7 @@ export function PortalVorgangDetailPage() {
 
       <div className="card-ap p-4">
         <div className="text-meta text-label2">Auftrag Nr. {vorgang.vorgangsnummer}</div>
-        <h1 className="text-titel-mobil font-bold text-label">{vorgang.titel}</h1>
+        <h1 className="text-[28px] leading-[34px] font-semibold tracking-[-0.025em] text-label">{vorgang.titel}</h1>
         {vorgang.beschreibung && (
           <p className="mt-2 text-fliess text-label">{vorgang.beschreibung}</p>
         )}
