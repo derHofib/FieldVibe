@@ -1,6 +1,9 @@
 import type { LucideIcon } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 
+import { Karte as KarteApple } from "../components/apple/Karte";
+import { SeitenKopfSymbole } from "./SeitenKopfSymbole";
+
 /** Kleine, geteilte Bausteine der Desktop-Oberflaeche (Abschnitt 5, Toolbar/
  * Werkzeugleiste). Bewusst hier gebuendelt statt in components/apple/: sie
  * setzen eine breite Flaeche voraus und waeren in der Handy-App fehl am
@@ -27,12 +30,17 @@ export function SeitenKopf({
       <div>
         <h1 className="ap-heading text-titel-desktop font-semibold text-label">
           {titel}
-          {anzahl !== undefined && <span className="ml-2 text-sekundaer font-medium text-label2">{anzahl}</span>}
-          {zusatz && <span className="ml-2 text-sekundaer font-medium text-label2">{zusatz}</span>}
+          {anzahl !== undefined && anzahl > 0 && <span className="ml-2 text-sekundaer font-medium text-label3">{anzahl}</span>}
+          {zusatz && <span className="ml-2 text-sekundaer font-medium text-label3">{zusatz}</span>}
         </h1>
-        {untertitel && <p className="mt-1 text-sekundaer text-label2">{untertitel}</p>}
+        {untertitel && <p className="mt-1 max-w-[720px] text-sekundaer text-label2">{untertitel}</p>}
       </div>
-      <div className="flex items-center gap-2">{children}</div>
+      {/* Reihenfolge rechts: Umschalter und Sonstiges, Glocke, Hell/Dunkel, dann die
+          eine gefuellte Hauptaktion (.btn-ap-primary) -- unabhaengig von der Kindreihenfolge. */}
+      <div className="flex items-center gap-2 [&>.btn-ap-primary]:order-3">
+        {children}
+        <SeitenKopfSymbole />
+      </div>
     </div>
   );
 }
@@ -52,7 +60,7 @@ export function AnsichtUmschalter<T extends string>({
   onWechsel: (wert: T) => void;
 }) {
   return (
-    <div role="group" aria-label="Ansicht" className="inline-flex rounded-[9px] bg-fill p-0.5">
+    <div role="group" aria-label="Ansicht" className="inline-flex gap-0.5 rounded-[10px] bg-fill2 p-[3px] dark:bg-fill">
       {optionen.map((option) => {
         const Icon = option.icon;
         const aktiv = option.wert === wert;
@@ -63,11 +71,8 @@ export function AnsichtUmschalter<T extends string>({
             onClick={() => onWechsel(option.wert)}
             aria-pressed={aktiv}
             title={option.label}
-            className={`flex h-6 items-center gap-1.5 rounded-[7px] px-2.5 text-sekundaer font-semibold transition-colors ${
-              // text-label statt text-label2: dasselbe Kontrast-Argument
-              // wie in components/apple/SegmentedControl.tsx (axe-core,
-              // Phase D, < 4.5:1 im dunklen Modus).
-              aktiv ? "bg-thumb text-label shadow-[0_1px_3px_rgba(0,0,0,.14)]" : "text-label"
+            className={`flex h-[26px] items-center gap-1.5 rounded-[7px] px-2.5 text-sekundaer transition-colors ${
+              aktiv ? "bg-thumb font-semibold text-label shadow-card" : "font-medium text-label2 hover:text-label"
             }`}
           >
             <Icon size={13} strokeWidth={2} aria-hidden="true" />
@@ -148,8 +153,8 @@ export function KennzahlKarte({
  * Tabelle die ganze Seite seitlich weg. */
 export function TabellenRahmen({ children }: { children: ReactNode }) {
   return (
-    <Karte className="overflow-hidden p-0">
+    <KarteApple innen={false} className="overflow-hidden">
       <div className="overflow-x-auto">{children}</div>
-    </Karte>
+    </KarteApple>
   );
 }

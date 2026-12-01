@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 
 import { useBestaetigung } from "../../components/ConfirmDialog";
+import { Karte } from "../../components/apple/Karte";
 import { Select } from "../../components/apple/Select";
 import { StatusPille } from "../../components/apple/StatusPille";
 import { KontaktListeKompakt } from "../../components/vorOrt/KontaktListeKompakt";
@@ -21,8 +22,8 @@ const LINK = "text-tint-text hover:underline";
 
 function Zeile({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex gap-3 py-1.5 text-fliess">
-      <dt className="w-28 shrink-0 text-label2">{label}</dt>
+    <div className="grid grid-cols-[110px_minmax(0,1fr)] gap-3 py-2 text-fliess first:pt-0 last:pb-0">
+      <dt className="text-label3">{label}</dt>
       <dd className="min-w-0 text-label">{children}</dd>
     </div>
   );
@@ -67,54 +68,17 @@ export function AnfragePanel({ anfrage, alle }: { anfrage: VorgangAnfrage; alle:
           )}
         </p>
         <h2 className="ap-heading mt-0.5 text-titel-mobil font-semibold text-label">{anfrage.titel}</h2>
-        <p className="mt-2 flex flex-wrap items-center gap-2 text-sekundaer text-label2">
-          <StatusPille status={status.ton} label={status.label} />
-          eingegangen {datumUhrzeit(anfrage.created_at)} · über das Kundenportal
-        </p>
       </div>
 
-      {anfrage.beschreibung && <p className="whitespace-pre-wrap text-fliess text-label">{anfrage.beschreibung}</p>}
-
-      <section aria-label="Angaben">
-        <h3 className="text-sekundaer font-semibold text-label2">Angaben</h3>
-        <dl className="mt-1">
-          <Zeile label="Art">{LEISTUNGSTYP_LABEL[anfrage.leistungstyp]}</Zeile>
-          <Zeile label="Standort">
-            {anfrage.standort_id ? (
-              <Link to={`/standorte/${anfrage.standort_id}`} className={LINK}>
-                {anfrage.standort_bezeichnung ?? "Standort"}
-              </Link>
-            ) : (
-              "–"
-            )}
-          </Zeile>
-          <Zeile label="Anlage">
-            {anfrage.anlage_id ? (
-              <Link to={`/anlagen/${anfrage.anlage_id}`} className={LINK}>
-                {anfrage.anlage_bezeichnung ?? "Anlage"}
-              </Link>
-            ) : (
-              "–"
-            )}
-          </Zeile>
-          <Zeile label="Einheit">{anfrage.einheit || "–"}</Zeile>
-          <Zeile label="Zeichen">{anfrage.kunden_referenz || "–"}</Zeile>
-          <Zeile label="Gestellt von">
-            {anfrage.gestellt_von_name ?? "–"}
-            {anfrage.gestellt_von_email && ` · ${anfrage.gestellt_von_email}`}
-          </Zeile>
-        </dl>
-      </section>
-
-      <KontaktListeKompakt
-        titel="Ansprechpartner vor Ort"
-        variante="inline"
-        kontakte={(anfrage.vor_ort_kontakte ?? []).map((k) => ({ ...k, name: k.name ?? null, einheit: null, telefon: k.telefon ?? null, erreichbarkeit: k.erreichbarkeit ?? null, hinweis: k.hinweis ?? null }))}
-      />
-
-      {anfrage.status === "offen" && kannBearbeiten && (
-        <section aria-label="Annehmen" className="space-y-3 rounded-[var(--radius-ap-card)] bg-fill p-3">
-          <h3 className="text-sekundaer font-semibold text-label2">Annehmen</h3>
+      <Karte
+        titel="Status"
+        aktion={<StatusPille status={status.ton} label={status.label} />}
+      >
+        <p className="text-sekundaer text-label2">
+          Eingegangen {datumUhrzeit(anfrage.created_at)} · über das Kundenportal
+        </p>
+        {anfrage.status === "offen" && kannBearbeiten && (
+        <section aria-label="Annehmen" className="mt-3 space-y-3 border-t-[0.5px] border-sep pt-3">
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label htmlFor="anfrage-abrechnungsart" className="mb-1 block text-sekundaer font-medium text-label2">
@@ -187,37 +151,77 @@ export function AnfragePanel({ anfrage, alle }: { anfrage: VorgangAnfrage; alle:
           </div>
         </section>
       )}
+        {anfrage.status === "angenommen" && (
+          <div className="mt-3 space-y-1 border-t-[0.5px] border-sep pt-3 text-fliess text-label">
+            <p>
+              Angenommen
+              {anfrage.bearbeitet_von_name && ` von ${anfrage.bearbeitet_von_name}`}
+              {anfrage.bearbeitet_am && ` am ${nurDatum(anfrage.bearbeitet_am)}`}
+            </p>
+            {anfrage.vorgang_id && (
+              <Link to={`/vorgaenge/${anfrage.vorgang_id}`} className={`inline-block font-medium ${LINK}`}>
+                Zum Vorgang {anfrage.vorgang_nummer ?? ""}
+              </Link>
+            )}
+          </div>
+        )}
+        {anfrage.status === "abgelehnt" && (
+          <div className="mt-3 space-y-1 border-t-[0.5px] border-sep pt-3 text-fliess text-label">
+            <p>
+              Abgelehnt
+              {anfrage.bearbeitet_von_name && ` von ${anfrage.bearbeitet_von_name}`}
+              {anfrage.bearbeitet_am && ` am ${nurDatum(anfrage.bearbeitet_am)}`}
+            </p>
+            {anfrage.ablehnungsgrund && <p className="text-label2">Grund: {anfrage.ablehnungsgrund}</p>}
+          </div>
+        )}
+      </Karte>
 
-      {anfrage.status === "angenommen" && (
-        <section aria-label="Bearbeitung" className="space-y-1 text-fliess text-label">
-          <p>
-            Angenommen
-            {anfrage.bearbeitet_von_name && ` von ${anfrage.bearbeitet_von_name}`}
-            {anfrage.bearbeitet_am && ` am ${nurDatum(anfrage.bearbeitet_am)}`}
-          </p>
-          {anfrage.vorgang_id && (
-            <Link to={`/vorgaenge/${anfrage.vorgang_id}`} className={`inline-block font-medium ${LINK}`}>
-              Zum Vorgang {anfrage.vorgang_nummer ?? ""}
-            </Link>
-          )}
-        </section>
+      {anfrage.beschreibung && (
+        <Karte titel="Beschreibung">
+          <p className="whitespace-pre-wrap text-fliess text-label">{anfrage.beschreibung}</p>
+        </Karte>
       )}
 
-      {anfrage.status === "abgelehnt" && (
-        <section aria-label="Bearbeitung" className="space-y-1 text-fliess text-label">
-          <p>
-            Abgelehnt
-            {anfrage.bearbeitet_von_name && ` von ${anfrage.bearbeitet_von_name}`}
-            {anfrage.bearbeitet_am && ` am ${nurDatum(anfrage.bearbeitet_am)}`}
-          </p>
-          {anfrage.ablehnungsgrund && <p className="text-label2">Grund: {anfrage.ablehnungsgrund}</p>}
-        </section>
-      )}
+      <Karte titel="Angaben">
+        <dl className="divide-y-[0.5px] divide-sep">
+          <Zeile label="Art">{LEISTUNGSTYP_LABEL[anfrage.leistungstyp]}</Zeile>
+          <Zeile label="Standort">
+            {anfrage.standort_id ? (
+              <Link to={`/standorte/${anfrage.standort_id}`} className={LINK}>
+                {anfrage.standort_bezeichnung ?? "Standort"}
+              </Link>
+            ) : (
+              "–"
+            )}
+          </Zeile>
+          <Zeile label="Anlage">
+            {anfrage.anlage_id ? (
+              <Link to={`/anlagen/${anfrage.anlage_id}`} className={LINK}>
+                {anfrage.anlage_bezeichnung ?? "Anlage"}
+              </Link>
+            ) : (
+              "–"
+            )}
+          </Zeile>
+          <Zeile label="Einheit">{anfrage.einheit || "–"}</Zeile>
+          <Zeile label="Zeichen">{anfrage.kunden_referenz || "–"}</Zeile>
+          <Zeile label="Gestellt von">
+            {anfrage.gestellt_von_name ?? "–"}
+            {anfrage.gestellt_von_email && ` · ${anfrage.gestellt_von_email}`}
+          </Zeile>
+        </dl>
+      </Karte>
+
+      <KontaktListeKompakt
+        titel="Ansprechpartner vor Ort"
+        variante="inline"
+        kontakte={(anfrage.vor_ort_kontakte ?? []).map((k) => ({ ...k, name: k.name ?? null, einheit: null, telefon: k.telefon ?? null, erreichbarkeit: k.erreichbarkeit ?? null, hinweis: k.hinweis ?? null }))}
+      />
 
       {weitere.length > 0 && (
-        <section aria-label="Weitere Anfragen dieses Kunden">
-          <h3 className="text-sekundaer font-semibold text-label2">Weitere Anfragen dieses Kunden</h3>
-          <ul className="mt-1 divide-y divide-sep">
+        <Karte titel="Weitere Anfragen dieses Kunden">
+          <ul className="divide-y-[0.5px] divide-sep">
             {weitere.map((a) => {
               const s = ANFRAGE_STATUS_PILLE[a.status];
               return (
@@ -233,7 +237,7 @@ export function AnfragePanel({ anfrage, alle }: { anfrage: VorgangAnfrage; alle:
               );
             })}
           </ul>
-        </section>
+        </Karte>
       )}
     </div>
   );

@@ -17,7 +17,7 @@ export function PortalAngebotePage() {
 
   return (
     <div className="space-y-3">
-      <h1 className="text-titel-mobil font-bold text-label">Ihre Angebote</h1>
+      <h1 className="text-[28px] leading-[34px] font-semibold tracking-[-0.025em] text-label">Ihre Angebote</h1>
       {isLoading ? (
         <SkeletonList count={3} />
       ) : ladeFehler && !angebote ? (

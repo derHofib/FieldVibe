@@ -5,6 +5,9 @@
 // Schema bedient mindestens zwei Views ohne Duplizierung".
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileText } from "lucide-react";
+import { StatusPille } from "../../components/apple/StatusPille";
+import { FeldDetailKopf } from "../../components/feld/FeldDetailKopf";
+import { istOfficeHost } from "../../office/hostname";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
@@ -126,23 +129,33 @@ export function FormSubmissionAusfuellenPage() {
   if (!submission || !schema) return <EmptyState icon={FileText} text="Formular nicht gefunden." />;
 
   const readOnly = submission.status === "abgeschlossen";
+  const office = istOfficeHost();
 
   return (
     <div className="space-y-3 pb-24">
-      <button onClick={() => navigate(-1)} className="text-sekundaer text-label2">
-        ← Zurück
-      </button>
+      {office ? (
+        <>
+          <button onClick={() => navigate(-1)} className="text-sekundaer text-label2">
+            ← Zurück
+          </button>
 
-      <div className="flex items-center justify-between">
-        <h1 className="text-titel-mobil font-bold text-label">{schema.name}</h1>
-        <span
-          className={`shrink-0 rounded-full px-2 py-0.5 text-meta font-medium ${
-            readOnly ? "bg-st-erledigt-bg text-st-erledigt  " : "bg-st-arbeit-bg text-st-arbeit  "
-          }`}
-        >
-          {readOnly ? "Abgeschlossen" : "Offen"}
-        </span>
-      </div>
+          <div className="flex items-center justify-between">
+            <h1 className="text-titel-mobil font-bold text-label">{schema.name}</h1>
+            <span
+              className={`shrink-0 rounded-full px-2 py-0.5 text-meta font-medium ${
+                readOnly ? "bg-st-erledigt-bg text-st-erledigt  " : "bg-st-arbeit-bg text-st-arbeit  "
+              }`}
+            >
+              {readOnly ? "Abgeschlossen" : "Offen"}
+            </span>
+          </div>
+        </>
+      ) : (
+        <FeldDetailKopf
+          titel={schema.name}
+          ueber={<StatusPille status={readOnly ? "erledigt" : "arbeit"} label={readOnly ? "Abgeschlossen" : "Offen"} />}
+        />
+      )}
 
       {readOnly && summaryViewId ? (
         <SummaryRenderer
@@ -187,7 +200,7 @@ export function FormSubmissionAusfuellenPage() {
           <button
             onClick={() => saveMutation.mutate()}
             disabled={saveMutation.isPending}
-            className="btn-touch flex-1 rounded-md bg-white py-2 text-sekundaer font-medium text-label shadow-md disabled:opacity-50 dark:bg-stone-800 "
+            className="btn-touch flex-1 rounded-md bg-card py-2 text-sekundaer font-medium text-label shadow-card disabled:opacity-50"
           >
             Speichern
           </button>

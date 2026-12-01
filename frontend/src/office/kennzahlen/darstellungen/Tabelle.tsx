@@ -2,7 +2,7 @@ import { TabellenRahmen } from "../../OfficeUi";
 import { abweichung, formatWert, KEIN_WERT } from "../format";
 import { hatVorperiode, type DarstellungProps } from "./gemeinsam";
 
-const KOPF = "px-3.5 py-2 text-meta font-bold tracking-wide text-label2 uppercase";
+const KOPF = "px-3.5 py-2 text-meta font-bold text-label2 ";
 
 /** Genaue Werte je Zeile; mit Vorperiode kommen zwei Spalten dazu (Vorperiode, Abweichung). Dient zugleich als
  * Text-Alternative zu jedem Diagramm ("Als Tabelle"). */

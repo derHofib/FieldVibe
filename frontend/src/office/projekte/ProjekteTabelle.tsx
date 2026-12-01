@@ -21,13 +21,9 @@ const SPALTEN = [
     header: "Status",
     cell: (info) =>
       info.getValue() ? (
-        <span className="rounded-[var(--radius-ap-pill)] border border-slate-300 px-2 py-0.5 text-meta font-semibold text-slate-400 dark:border-stone-700 dark:text-stone-500">
-          Archiviert
-        </span>
+        <StatusPille status="geplant" label="Archiviert" />
       ) : (
-        <span className="rounded-[var(--radius-ap-pill)] border border-blue-400 px-2 py-0.5 text-meta font-semibold text-blue-700 dark:border-blue-600 dark:text-blue-300">
-          Aktiv
-        </span>
+        <StatusPille status="neu" label="Aktiv" />
       ),
   }),
   spalten.accessor((p) => p.anzahl_vorgaenge ?? -1, {
@@ -96,7 +92,7 @@ export function ProjekteTabelle({
                   <th
                     key={header.id}
                     onClick={header.column.getToggleSortingHandler()}
-                    className={`cursor-pointer px-3 py-2 text-left text-meta font-medium tracking-wide uppercase select-none hover:text-label ${
+                    className={`cursor-pointer px-3 py-2 text-left text-meta font-medium select-none hover:text-label ${
                       hervorgehoben?.includes(header.column.id) ? "text-tint-text" : "text-label2"
                     }`}
                   >

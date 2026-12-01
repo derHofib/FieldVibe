@@ -135,14 +135,14 @@ export function PulldownMenu({
                   className={`group flex min-h-11 w-full items-center gap-2 rounded-[6px] px-2 text-left focus-visible:outline-none disabled:opacity-40 md:min-h-[30px] ${
                     item.destruktiv
                       ? "text-st-fehlt hover:bg-st-fehlt-bg focus-visible:bg-st-fehlt-bg"
-                      : "text-label hover:bg-tint-solid hover:text-white focus-visible:bg-tint-solid focus-visible:text-white"
+                      : "text-label hover:bg-tint-solid hover:text-tint-on focus-visible:bg-tint-solid focus-visible:text-tint-on"
                   }`}
                 >
                   {Icon && <Icon size={15} strokeWidth={2} className="shrink-0" />}
                   <span className="flex-1 text-sekundaer">{item.label}</span>
                   {item.aktiv && <Check size={14} strokeWidth={2.5} className="shrink-0" aria-hidden="true" />}
                   {item.kuerzel && (
-                    <span className="text-label2 group-hover:text-white/80">{item.kuerzel}</span>
+                    <span className="text-label2 group-hover:text-tint-on/80">{item.kuerzel}</span>
                   )}
                 </button>
               );

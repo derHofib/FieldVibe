@@ -1,6 +1,9 @@
 // Uebersicht der Formular-Modul-v2-Schemas, gegen /api/form-schemas.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ClipboardList, Shapes } from "lucide-react";
+import { ClipboardList, Plus, Shapes } from "lucide-react";
+import { FeldDetailKopf } from "../../components/feld/FeldDetailKopf";
+import { FeldKachel, FeldKartenListe, FeldZeile } from "../../components/feld/FeldListe";
+import { RundKnopf } from "../../components/feld/RundKnopf";
 import { type FormEvent, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -50,29 +53,19 @@ export function FormSchemasPage() {
 
   return (
     <div className="space-y-4">
-      <button onClick={() => navigate(-1)} className="text-sekundaer text-label2">
-        ← Zurück
-      </button>
-
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h1 className="text-titel-mobil font-bold text-label">Formular-Schemas</h1>
-          <p className="mt-1 text-sekundaer text-label2">
-            Datenerfassung getrennt von Ansicht: ein Schema kann mehrere Views (Erfassung, Zusammenfassung,
-            Ausdruck) bedienen.
-          </p>
-        </div>
-        <button
-          onClick={() => navigate("/plan-symbole")}
-          className="btn-touch flex shrink-0 items-center gap-1.5 btn-ap px-3 py-1.5 text-sekundaer font-medium"
-        >
-          <Shapes size={15} strokeWidth={1.5} /> Plan-Symbole
-        </button>
-      </div>
-
-      <button type="button" onClick={() => setFormOffen(true)} className={NEU_BUTTON_KLASSE}>
-        + Neues Schema
-      </button>
+      <FeldDetailKopf
+        titel="Formular-Schemas"
+        aktionen={
+          <>
+            <RundKnopf icon={Shapes} label="Plan-Symbole" to="/plan-symbole" />
+            <RundKnopf icon={Plus} label="Neues Schema" onClick={() => setFormOffen(true)} primaer />
+          </>
+        }
+      />
+      <p className="text-sekundaer text-label2">
+        Datenerfassung getrennt von Ansicht: ein Schema kann mehrere Views (Erfassung, Zusammenfassung,
+        Ausdruck) bedienen.
+      </p>
 
       <AnlegenPanel offen={formOffen} titel="Neues Schema" onClose={() => setFormOffen(false)}>
         <form onSubmit={submit} noValidate className="space-y-3 p-4">
@@ -114,20 +107,24 @@ export function FormSchemasPage() {
           }
         />
       ) : (
-        <div className="space-y-2">
-          {schemas.map((s) => (
-            <button key={s.id} onClick={() => navigate(`/form-schemas/${s.id}`)} className="btn-touch flex w-full items-center justify-between card-ap p-3 text-left">
-              <div>
-                <div className="flex items-center gap-2 text-fliess font-medium text-label">
+        <FeldKartenListe>
+          {schemas.map((s, i) => (
+            <FeldZeile
+              key={s.id}
+              kachel={<FeldKachel icon={ClipboardList} />}
+              titel={
+                <span className="flex items-center gap-2">
                   {s.name}
                   {s.erstellt_via === "ki" && <ClaudeMarke klein />}
-                </div>
-                <div className="text-sekundaer text-label2">Version {s.version}</div>
-              </div>
-              <span className="border rounded-[var(--radius-ap-pill)] border-sep px-2 py-1 text-sekundaer text-label">{STATUS_LABEL[s.status]}</span>
-            </button>
+                </span>
+              }
+              unter={`Version ${s.version}`}
+              rechts={<span className="rounded-[var(--radius-ap-pill)] border border-sep px-2 py-1 text-meta text-label">{STATUS_LABEL[s.status]}</span>}
+              to={`/form-schemas/${s.id}`}
+              last={i === schemas.length - 1}
+            />
           ))}
-        </div>
+        </FeldKartenListe>
       )}
     </div>
   );

@@ -39,7 +39,7 @@ export function DateiAnhangNode({ id, data, selected }: NodeProps<BoardNode>) {
         selected ? "ring-2 ring-tint" : ""
       }`}
     >
-      <Handle type="target" position={Position.Top} className="!h-2 !w-2 !border-none !bg-slate-300 dark:!bg-stone-600" />
+      <Handle type="target" position={Position.Top} className="!h-2 !w-2 !border-none !bg-sepstrong" />
       <input
         ref={inputRef}
         type="file"
@@ -52,7 +52,7 @@ export function DateiAnhangNode({ id, data, selected }: NodeProps<BoardNode>) {
       />
       {object_key ? (
         <div className="nodrag flex items-start gap-2">
-          <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-cyan-100 text-cyan-700 dark:bg-cyan-500/15 dark:text-cyan-300">
+          <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-fill text-label2">
             <FileText size={14} strokeWidth={2} />
           </span>
           <div className="min-w-0 flex-1">
@@ -90,7 +90,7 @@ export function DateiAnhangNode({ id, data, selected }: NodeProps<BoardNode>) {
           <X size={10} strokeWidth={2.5} /> Upload fehlgeschlagen
         </p>
       )}
-      <Handle type="source" position={Position.Bottom} className="!h-2 !w-2 !border-none !bg-slate-300 dark:!bg-stone-600" />
+      <Handle type="source" position={Position.Bottom} className="!h-2 !w-2 !border-none !bg-sepstrong" />
     </div>
   );
 }

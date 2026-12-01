@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { EckdatenKachel } from "../../components/apple/EckdatenKachel";
 import { useEffect, useId, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
@@ -9,7 +10,9 @@ import { useBestaetigung } from "../../components/ConfirmDialog";
 import { DetailSkeleton } from "../../components/Skeleton";
 import { Select } from "../../components/apple/Select";
 import { AktionsMenue } from "../../components/AktionsMenue";
-import { Trash2 } from "lucide-react";
+import { Karte } from "../../components/apple/Karte";
+import { FeldDetailKopf } from "../../components/feld/FeldDetailKopf";
+import { Boxes, Euro, Trash2, Warehouse } from "lucide-react";
 
 /** `id`/`eingebettet` nur für das Detailpanel der Office-Materialliste
  * (office/material): dort fehlt die Route, und "Zurück" ergibt keinen Sinn. */
@@ -120,7 +123,9 @@ export function MaterialDetailPage({
   const verfuegbareTags = (alleTags ?? []).filter((t) => !material.tag_ids.includes(t.id));
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 @container">
+      {eingebettet ? (
+        <>
       <div className="flex items-center justify-between">
         {eingebettet ? (
           <span />
@@ -151,10 +156,8 @@ export function MaterialDetailPage({
       </div>
 
       <div className="card-ap p-4">
-        <h1 className="text-titel-mobil font-bold text-label">{material.bezeichnung}</h1>
-        <p className="mt-1 text-meta text-label2">
-          Gesamtbestand: {material.bestand_gesamt} {material.einheit}
-        </p>
+        <h1 className="font-heading text-titel-desktop font-semibold text-label">{material.bezeichnung}</h1>
+        {material.artikelnummer && <p className="mt-1 text-sekundaer text-label2">Art.-Nr. {material.artikelnummer}</p>}
         {material.bestaende.length > 0 && (
           <div className="mt-2 space-y-1 border-t border-sep pt-2 text-sekundaer ">
             {material.bestaende.map((b) => (
@@ -167,6 +170,62 @@ export function MaterialDetailPage({
             ))}
           </div>
         )}
+      </div>
+
+        </>
+      ) : (
+        <>
+          <FeldDetailKopf
+            titel={material.bezeichnung}
+            unter={material.artikelnummer ? `Art.-Nr. ${material.artikelnummer}` : undefined}
+            menue={
+        kannLoeschen ? (
+          <AktionsMenue
+            label="Weitere Aktionen"
+            touch
+            eintraege={[
+              {
+                label: "Material löschen",
+                icon: Trash2,
+                destruktiv: true,
+                disabled: deleteMutation.isPending,
+                onClick: async () => {
+                  if (await bestaetigen({ titel: "Material löschen?", text: "Es wandert in den Papierkorb.", bestaetigenLabel: "Löschen" })) {
+                    deleteMutation.mutate();
+                  }
+                },
+              },
+            ]}
+          />
+        ) : undefined
+            }
+          />
+          {material.bestaende.length > 0 && (
+            <Karte titel="Lagerbestand">
+              <div className="divide-y divide-sep text-fliess">
+                {material.bestaende.map((b) => (
+                  <div key={b.lager_id} className="flex items-center justify-between py-2 text-label">
+                    <span>{b.lager_bezeichnung}</span>
+                    <span className="tabular-nums">
+                      {b.menge} {material.einheit}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </Karte>
+          )}
+        </>
+      )}
+
+      <div className="grid grid-cols-2 gap-2.5 @2xl:grid-cols-3">
+        <EckdatenKachel
+          icon={Boxes}
+          label="Gesamtbestand"
+          wert={`${material.bestand_gesamt} ${material.einheit}`}
+          zweiteZeile={`Mindestbestand ${material.mindestbestand} ${material.einheit}`}
+        />
+        <EckdatenKachel icon={Euro} label="Einzelpreis" wert={material.einzelpreis ? `${material.einzelpreis} €` : "–"} zweiteZeile={material.einzelpreis ? `je ${material.einheit}` : "nicht hinterlegt"} />
+        <EckdatenKachel icon={Warehouse} label="Lager" wert={String(material.bestaende.length)} zweiteZeile="mit Bestand" />
       </div>
 
       <div className="space-y-3 card-ap p-4">

@@ -107,7 +107,7 @@ export function VorgaengeRaster({ vorgaenge }: { vorgaenge: FeedCard[] }) {
         let laufindex = -1;
         return gruppen.map(({ gruppe, cards }) => (
           <div key={gruppe} className="mb-4 last:mb-0">
-            <p className="mb-1.5 flex items-center gap-1.5 text-meta font-bold tracking-wide text-label3 uppercase">
+            <p className="mb-1.5 flex items-center gap-1.5 text-meta font-bold text-label3">
               {GRUPPEN_LABEL[gruppe]}
               <span className="font-medium normal-case text-label2">{cards.length}</span>
             </p>
@@ -139,7 +139,7 @@ export function VorgaengeRaster({ vorgaenge }: { vorgaenge: FeedCard[] }) {
                       aria-label={gewaehlt ? "Abwählen" : "Auswählen"}
                       aria-pressed={gewaehlt}
                       className={`absolute top-2.5 right-2.5 flex h-4 w-4 items-center justify-center rounded border ${
-                        gewaehlt ? "border-tint bg-tint-solid text-white" : "border-sepstrong"
+                        gewaehlt ? "border-tint bg-tint-solid text-tint-on" : "border-sepstrong"
                       }`}
                     >
                       {gewaehlt && <Check size={11} strokeWidth={3} aria-hidden="true" />}

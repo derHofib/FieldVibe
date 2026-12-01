@@ -61,7 +61,7 @@ export function GanttLegende() {
           <Eintrag
             symbol={
               <span className="flex h-4 w-4 items-center justify-center rounded-[4px] bg-tone-amber">
-                <Package size={11} strokeWidth={2.2} color="#1c1c1e" />
+                <Package size={11} strokeWidth={2.2} color="black" />
               </span>
             }
             label="Lieferung (Datum aus Bestellung, nicht verschiebbar)"

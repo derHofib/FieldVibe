@@ -1,12 +1,13 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { Inbox, Paperclip } from "lucide-react";
+import { Inbox, Paperclip, Plus } from "lucide-react";
 import { useEffect } from "react";
-import { useNavigate } from "react-router-dom";
 
 import { mailApi } from "../../api/endpoints";
 import { EmptyState } from "../../components/EmptyState";
 import { FehlerZustand } from "../../components/FehlerZustand";
-import { NEU_BUTTON_KLASSE } from "../../components/FormularFeld";
+import { FeldKartenListe, FeldKachel, FeldZeile, initialenVon } from "../../components/feld/FeldListe";
+import { FeldSeitenkopf } from "../../components/feld/FeldSeitenkopf";
+import { RundKnopf } from "../../components/feld/RundKnopf";
 import { SkeletonList } from "../../components/Skeleton";
 import { PostfachEinrichten } from "../../office/postfach/PostfachEinrichten";
 
@@ -27,7 +28,6 @@ function relativesDatum(iso: string | null): string {
  * office.<domain>. Kontoeinrichtung nutzt dieselbe Komponente wie dort --
  * kein zweites Formular fuer dieselben zehn Felder. */
 export function PostfachPage() {
-  const navigate = useNavigate();
   const { data: accounts, isLoading: kontenLaden, error: kontenFehler, refetch: kontenNeu } = useQuery({
     queryKey: ["mail-accounts"],
     queryFn: () => mailApi.accounts.list(),
@@ -90,7 +90,7 @@ export function PostfachPage() {
   if (!accounts || accounts.length === 0) {
     return (
       <div className="space-y-4">
-        <h1 className="text-titel-mobil font-bold text-label">Postfach</h1>
+        <FeldSeitenkopf titel="Postfach" />
         <PostfachEinrichten layout="feld" onFertig={() => window.location.reload()} />
       </div>
     );
@@ -98,17 +98,10 @@ export function PostfachPage() {
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <h1 className="min-w-0 truncate text-titel-mobil font-bold text-label">
-          {posteingang?.anzeigename ?? "Postfach"}
-        </h1>
-        <button
-          onClick={() => navigate("/postfach/neu")}
-          className={`${NEU_BUTTON_KLASSE} shrink-0`}
-        >
-          + Neue Nachricht
-        </button>
-      </div>
+      <FeldSeitenkopf
+        titel={posteingang?.anzeigename ?? "Postfach"}
+        aktionen={<RundKnopf icon={Plus} label="Neue Nachricht" to="/postfach/neu" primaer />}
+      />
 
       {ordnerLaden || nachrichtenLaden ? (
         <SkeletonList count={5} />
@@ -119,34 +112,33 @@ export function PostfachPage() {
       ) : nachrichten.length === 0 ? (
         <EmptyState icon={Inbox} text="Keine Nachrichten im Posteingang. Neue E-Mails erscheinen hier automatisch." />
       ) : (
-        <div className="space-y-1.5">
-          {nachrichten.map((n) => (
-            <button
-              key={n.id}
-              onClick={() => navigate(`/postfach/${n.id}`)}
-              className="card-interactive card-ap block w-full p-3 text-left"
-            >
-              <div className="flex items-baseline justify-between gap-2">
-                <p
-                  className={`truncate text-fliess ${n.gelesen ? "font-medium text-label" : "font-bold text-label"}`}
-                >
-                  {n.von_name || n.von_adresse || "Unbekannt"}
-                </p>
-                <span className="shrink-0 text-meta text-label2">
-                  {relativesDatum(n.datum)}
-                </span>
-              </div>
-              <p
-                className={`truncate text-sekundaer ${n.gelesen ? "text-label2" : "font-semibold text-label"}`}
-              >
-                {n.betreff || "(kein Betreff)"}
-              </p>
-              <p className="mt-0.5 flex items-center gap-1 truncate text-sekundaer text-label2">
-                {n.hat_anhang && <Paperclip size={11} strokeWidth={2} />}
-                {n.ausschnitt}
-              </p>
-            </button>
-          ))}
+        <div className="space-y-3">
+          <FeldKartenListe>
+            {nachrichten.map((n, i) => (
+              <FeldZeile
+                key={n.id}
+                kachel={<FeldKachel initialen={initialenVon(n.von_name || n.von_adresse || "?")} />}
+                titel={<span className={n.gelesen ? "font-medium" : ""}>{n.von_name || n.von_adresse || "Unbekannt"}</span>}
+                unter={
+                  <span className={n.gelesen ? undefined : "font-semibold text-label"}>
+                    {n.betreff || "(kein Betreff)"}
+                    {n.ausschnitt ? ` – ${n.ausschnitt}` : ""}
+                  </span>
+                }
+                rechts={
+                  <span className="flex shrink-0 flex-col items-end gap-1 text-meta text-label3">
+                    <span className="flex items-center gap-1.5">
+                      {!n.gelesen && <span className="h-2.5 w-2.5 rounded-full bg-acc-line" aria-label="Ungelesen" />}
+                      {relativesDatum(n.datum)}
+                    </span>
+                    {n.hat_anhang && <Paperclip size={14} strokeWidth={1.75} aria-label="Anhang" />}
+                  </span>
+                }
+                to={`/postfach/${n.id}`}
+                last={i === nachrichten.length - 1}
+              />
+            ))}
+          </FeldKartenListe>
           {hasNextPage && (
             <button
               onClick={() => fetchNextPage()}

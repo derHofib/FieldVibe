@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { ApiError } from "../../api/client";
 import { kundenportalAuthApi } from "../../api/endpoints";
-import Blueprint from "../../components/Blueprint";
+import { AuthLayout } from "../../components/AuthLayout";
 import { useKundenAuth } from "../../context/KundenAuthContext";
 import { RechtlicheLinks } from "../../components/RechtlicheLinks";
 import { MIN_PASSWORT_LAENGE } from "../../utils/passwort";
@@ -34,10 +34,10 @@ export function PortalRegistrierenPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-card p-4">
-      <Blueprint className="w-full max-w-sm bg-card p-8">
-        <h1 className="mb-2 font-heading text-titel-mobil font-semibold text-label">
-          Kunden<span className="text-tint">portal</span> — Zugang einrichten
+    <AuthLayout variante="portal" fuss={<RechtlicheLinks className="mt-8" barrierefreiheit />}>
+      <div>
+        <h1 className="mb-2 text-titel-mobil font-semibold tracking-[-0.02em] text-label">
+          Kunden<span className="text-label2">portal</span> — Zugang einrichten
         </h1>
         <p className="mb-6 text-sekundaer text-label2">
           Mit diesem Zugang sehen Sie jederzeit den Status Ihrer Aufträge, Angebote und Rechnungen.
@@ -89,8 +89,7 @@ export function PortalRegistrierenPage() {
             {submitting ? "Registrieren…" : "Zugang einrichten"}
           </button>
         </form>
-      </Blueprint>
-      <RechtlicheLinks className="mt-6" barrierefreiheit />
-    </main>
+      </div>
+    </AuthLayout>
   );
 }

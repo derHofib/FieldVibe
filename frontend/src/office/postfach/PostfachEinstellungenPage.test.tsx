@@ -10,6 +10,7 @@ import type { MailAccount } from "../../types";
 import { PostfachEinstellungenPage } from "./PostfachEinstellungenPage";
 import { IONOS, STRATO } from "./testDaten";
 
+vi.mock("../SeitenKopfSymbole", () => ({ SeitenKopfSymbole: () => null }));
 vi.mock("../../api/endpoints", () => ({
   mailApi: {
     anbieter: vi.fn(),

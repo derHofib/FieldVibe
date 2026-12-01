@@ -123,7 +123,7 @@ export function VerlaufInhalt({
         <button
           onClick={() => setKundenansicht((v) => !v)}
           className={`btn-touch border rounded-[var(--radius-ap-md)] px-3 py-1 text-sekundaer font-semibold ${
-            kundenansicht ? "border-tint bg-tint-solid text-white" : "border-sep text-label hover:bg-fill"
+            kundenansicht ? "border-tint bg-tint-solid text-tint-on" : "border-sep text-label hover:bg-fill"
           }`}
         >
           Umschalten
@@ -137,7 +137,7 @@ export function VerlaufInhalt({
             onClick={() => setVerlaufFilter(f.wert)}
             className={`btn-touch border rounded-[var(--radius-ap-md)] px-2.5 py-1 font-medium ${
               verlaufFilter === f.wert
-                ? "border-tint bg-tint-solid text-white"
+                ? "border-tint bg-tint-solid text-tint-on"
                 : "border-sep text-label2 hover:bg-fill"
             }`}
           >
@@ -195,7 +195,7 @@ export function VerlaufInhalt({
       </div>
 
       {!kundenansicht && (
-        <div className="sticky bottom-[var(--klebe-abstand)] space-y-2 card-ap p-3">
+        <div className={`sticky bottom-[var(--klebe-abstand)] space-y-2 p-3 ${layout === "dicht" ? "rounded-[var(--radius-ap-card)] bg-fill" : "card-ap"}`}>
           <div className="relative">
             <textarea
               value={comment}

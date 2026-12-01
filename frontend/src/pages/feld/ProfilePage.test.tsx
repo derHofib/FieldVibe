@@ -9,6 +9,7 @@ import type { CurrentUser } from "../../types";
 import { ProfilePage } from "./ProfilePage";
 
 const vorgaengeKarte = vi.fn();
+vi.mock("../../office/SeitenKopfSymbole", () => ({ SeitenKopfSymbole: () => null }));
 vi.mock("../../api/endpoints", () => ({
   kiApi: { verbindungen: () => Promise.resolve([]), trennen: vi.fn() },
   authApi: {},

@@ -82,7 +82,7 @@ function UnterschriftCanvas({ onSave, onCancel }: { onSave: (blob: Blob) => void
           type="button"
           disabled={!hatUnterschrift}
           onClick={() => canvasRef.current?.toBlob((blob) => blob && onSave(blob), "image/png")}
-          className="btn-touch flex-1 rounded-md bg-slate-900 py-1.5 text-sekundaer font-medium text-white disabled:opacity-50 dark:bg-stone-700"
+          className="btn-touch flex-1 rounded-md bg-tint-solid py-1.5 text-sekundaer font-medium text-tint-on disabled:opacity-50"
         >
           Übernehmen
         </button>
@@ -590,7 +590,7 @@ export function FormFieldRenderer({
                 disabled={readOnly}
                 onClick={() => onChange(opt.wert)}
                 className={`btn-touch flex-1 rounded-md py-1.5 text-sekundaer font-medium disabled:opacity-60 ${
-                  value === opt.wert ? "bg-cyan-600 text-white" : "bg-fill text-label "
+                  value === opt.wert ? "bg-tint-solid text-tint-on" : "bg-fill text-label "
                 }`}
               >
                 {opt.text}
@@ -614,7 +614,7 @@ export function FormFieldRenderer({
                 disabled={readOnly}
                 onClick={() => onChange(n)}
                 className={`btn-touch flex-1 rounded-md text-sekundaer font-semibold disabled:opacity-60 ${
-                  value === n ? "bg-cyan-600 text-white" : "bg-fill text-label "
+                  value === n ? "bg-tint-solid text-tint-on" : "bg-fill text-label "
                 }`}
               >
                 {n}

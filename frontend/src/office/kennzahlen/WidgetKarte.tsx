@@ -139,12 +139,12 @@ export function WidgetKarte({
             }}
             aria-pressed={ausgewaehlt}
             aria-label={`${titel} bearbeiten`}
-            className="min-w-0 flex-1 truncate text-left text-fliess font-semibold text-label2"
+            className="min-w-0 flex-1 truncate text-left text-sekundaer font-medium text-label2"
           >
             {titel}
           </button>
         ) : (
-          <h2 className="min-w-0 flex-1 truncate text-fliess font-semibold text-label2" title={titel}>
+          <h2 className="min-w-0 flex-1 truncate text-sekundaer font-medium text-label2" title={titel}>
             {titel}
           </h2>
         )}

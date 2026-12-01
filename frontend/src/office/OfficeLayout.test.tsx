@@ -10,6 +10,8 @@ import { OfficeLayout } from "./OfficeLayout";
 vi.mock("../api/endpoints", () => ({
   searchApi: { search: vi.fn(async () => ({ treffer: [], anzahl: {} })) },
   tagsApi: { list: vi.fn(async () => []) },
+  notificationsApi: { list: vi.fn(async () => []) },
+  zeiterfassungApi: { laufend: vi.fn(async () => null) },
   navKategorienApi: { get: vi.fn(async () => ({ kategorien: [] })) },
   projekteApi: { list: vi.fn(async () => []) },
   statistikApi: {},
@@ -27,6 +29,7 @@ vi.mock("../hooks/useAppLiveDaten", () => ({ useAppLiveDaten: () => ({ outboxCou
 vi.mock("../hooks/useTelefonate", () => ({ useAnzahlOffeneRueckrufe: () => 0 }));
 vi.mock("../hooks/useVorgemerkteZeitenAnzahl", () => ({ useVorgemerkteZeitenAnzahl: () => 0 }));
 vi.mock("../components/ThemeToggle", () => ({ ThemeToggle: () => null }));
+vi.mock("../context/ThemeContext", () => ({ useTheme: () => ({ angewandtesTheme: "light", toggleTheme: () => {} }) }));
 vi.mock("../components/ImpersonationBanner", () => ({ ImpersonationBanner: () => null }));
 vi.mock("../components/ErrorBoundary", () => ({ SeitenGrenze: () => <p>Seiteninhalt</p> }));
 

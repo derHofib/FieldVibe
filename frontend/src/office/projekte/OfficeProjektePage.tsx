@@ -345,13 +345,12 @@ export function OfficeProjektePage() {
                   const aufgabeId = e.dataTransfer.getData("text/plain");
                   if (aufgabeId) handleDrop(spalte.id, aufgabeId);
                 }}
-                className="w-72 shrink-0 rounded-lg"
+                className="w-72 shrink-0 rounded-[14px] bg-fill/70 px-2 py-2.5"
               >
-                <div className="mb-2 flex items-center justify-between px-1">
-                  <span className="text-sekundaer font-bold text-label2">{spalte.name}</span>
-                  <span className="rounded-full bg-fill px-1.5 text-meta font-bold text-label3">
-                    {karten.length}
-                  </span>
+                <div className="mb-2.5 flex items-center gap-2 px-1">
+                  <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-st-geplant-dot" />
+                  <span className="min-w-0 truncate text-sekundaer font-semibold text-label">{spalte.name}</span>
+                  <span className="text-meta text-label3 tabular-nums">{karten.length}</span>
                 </div>
 
                 <div className="min-h-[64px] space-y-2">
@@ -375,7 +374,7 @@ export function OfficeProjektePage() {
                         <button type="button" onClick={() => setPanel({ aufgabe: a })} className="block w-full text-left">
                           <p className="text-sekundaer font-semibold text-label">{a.titel}</p>
                           {a.vorgang_vorgangsnummer && (
-                            <p className="mt-1 flex items-center gap-1 truncate text-meta text-tint">
+                            <p className="mt-1 flex items-center gap-1 truncate text-meta text-label2">
                               <Link2 size={11} strokeWidth={2} aria-hidden="true" />
                               {a.vorgang_vorgangsnummer}
                             </p>

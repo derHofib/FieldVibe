@@ -370,12 +370,12 @@ function OptionenWert<T>({ e, feld, variante, knopf }: WertProps<T>) {
         onMouseEnter={() => l.setAktiv(i)}
         onMouseMove={() => l.aktiv !== i && l.setAktiv(i)}
         className={`flex min-h-[30px] w-full items-center gap-2 rounded-[6px] px-2 text-left text-sekundaer ${
-          hervor ? (o.status ? "bg-fill2 text-label" : "bg-tint-solid text-white") : "text-label"
+          hervor ? (o.status ? "bg-fill2 text-label" : "bg-tint-solid text-tint-on") : "text-label"
         }`}
       >
         <span
           className={`flex h-4 w-4 shrink-0 items-center justify-center border-[1.5px] ${feld.einzelwert ? "rounded-full" : "rounded-[4px]"} ${
-            an ? "border-tint-solid bg-tint-solid text-white" : "border-sepstrong"
+            an ? "border-tint-solid bg-tint-solid text-tint-on" : "border-sepstrong"
           }`}
           aria-hidden="true"
         >

@@ -4,6 +4,7 @@ import { RotateCcw } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 import { usersApi } from "../api/endpoints";
+import { Karte } from "../components/apple/Karte";
 import { IconBadge } from "../components/IconBadge";
 import { useAuth } from "../context/AuthContext";
 import { NAV_KATEGORIE_REIHENFOLGE, sichtbareNavSeiten } from "../config/navSeiten";
@@ -73,61 +74,51 @@ export function OfficeNavSettingsPage() {
   })).filter((gruppe) => gruppe.seiten.length > 0);
 
   return (
-    <div className="max-w-2xl space-y-6">
-      <div>
-        <button
-          onClick={() => navigate(-1)}
-          className="mb-1 text-sekundaer text-label2"
-        >
-          ‹ Zurück
+    <div>
+      <SeitenKopf
+        titel="Seitenleiste anpassen"
+        untertitel="Wähle, welche Bereiche in deiner Office-Seitenleiste erscheinen sollen. Die Auswahl gilt nur für dich und ändert nichts an deinen eigentlichen Rechten."
+      >
+        <button type="button" onClick={() => navigate(-1)} className="btn-ap px-3 text-sekundaer">
+          Zurück
         </button>
-        <SeitenKopf titel="Seitenleiste anpassen" />
-        <p className="-mt-2 text-sekundaer text-label2">
-          Wähle, welche Bereiche in deiner Office-Seitenleiste erscheinen sollen. Die Auswahl
-          gilt nur für dich und ändert nichts an deinen eigentlichen Rechten.
-        </p>
+      </SeitenKopf>
+
+      <div className="max-w-[860px] space-y-4 pb-5">
+        {gruppen.map(({ kategorie, seiten }) => (
+          <Karte key={kategorie} titel={kategorie} innen={false} className="overflow-hidden">
+            <div className="pt-1">
+              {seiten.map((seite) => (
+                <label
+                  key={seite.key}
+                  className="flex cursor-pointer items-center gap-3 border-t border-sep px-4 py-2.5 first:border-t-0 hover:bg-fill"
+                >
+                  <input
+                    type="checkbox"
+                    checked={auswahl.has(seite.key)}
+                    onChange={() => toggle(seite.key)}
+                    className="size-4 accent-tint"
+                  />
+                  <IconBadge icon={seite.icon} tone={seite.tone} size="sm" />
+                  <span className="min-w-0 flex-1 truncate text-fliess font-medium text-label">{seite.label}</span>
+                </label>
+              ))}
+            </div>
+          </Karte>
+        ))}
       </div>
 
-      {gruppen.map(({ kategorie, seiten }) => (
-        <section key={kategorie} className="space-y-2">
-          <h2 className="px-1 text-meta font-semibold uppercase tracking-wide text-label2">
-            {kategorie}
-          </h2>
-          <div className="divide-y divide-sep rounded-lg bg-card shadow-xs dark:shadow-none dark:ring-1 ">
-            {seiten.map((seite) => (
-              <label
-                key={seite.key}
-                className="btn-touch flex cursor-pointer items-center gap-3 p-3"
-              >
-                <input
-                  type="checkbox"
-                  checked={auswahl.has(seite.key)}
-                  onChange={() => toggle(seite.key)}
-                  className="size-4 rounded border-sep text-cyan-600 focus:ring-cyan-500 dark:bg-stone-800"
-                />
-                <IconBadge icon={seite.icon} tone={seite.tone} size="sm" />
-                <span className="min-w-0 flex-1 truncate font-medium text-label">
-                  {seite.label}
-                </span>
-              </label>
-            ))}
-          </div>
-        </section>
-      ))}
-
-      <div className="flex flex-wrap gap-3">
-        <button
-          onClick={speichern}
-          disabled={speichernMutation.isPending}
-          className="btn-ap-primary flex-1"
-        >
-          {speichernMutation.isPending ? "Speichern…" : "Speichern"}
+      <div className="sticky bottom-0 -mx-5 -mb-5 flex items-center justify-end gap-2 border-t border-sep bg-panel px-5 py-3">
+        <button type="button" onClick={zuruecksetzen} className="btn-ap px-3 text-sekundaer">
+          <RotateCcw size={14} strokeWidth={1.75} aria-hidden="true" /> Alle anzeigen
         </button>
         <button
-          onClick={zuruecksetzen}
-          className="btn-touch flex items-center justify-center gap-2 rounded-lg bg-card px-4 py-2.5 text-sekundaer font-medium text-label shadow-xs dark:shadow-none dark:ring-1 "
+          type="button"
+          onClick={speichern}
+          disabled={speichernMutation.isPending}
+          className="btn-ap-primary px-3 text-sekundaer disabled:opacity-50"
         >
-          <RotateCcw size={16} /> Alle anzeigen
+          {speichernMutation.isPending ? "Speichern…" : "Speichern"}
         </button>
       </div>
     </div>

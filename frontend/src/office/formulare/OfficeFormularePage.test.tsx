@@ -21,6 +21,7 @@ const api = vi.hoisted(() => ({
   setKundensichtbar: vi.fn(),
 }));
 
+vi.mock("../SeitenKopfSymbole", () => ({ SeitenKopfSymbole: () => null }));
 vi.mock("../../api/endpoints", () => ({
   formModulApi: {
     listSchemas: api.listSchemas,

@@ -5,12 +5,14 @@ import { Download, FileUp, History, Undo2 } from "lucide-react";
 import { ApiError } from "../../api/client";
 import { datenimportApi } from "../../api/endpoints";
 import { FilterChip } from "../../components/apple/FilterChip";
+import { Karte as Karte2 } from "../../components/apple/Karte";
+import { StatusSchritte } from "../../components/apple/StatusSchritte";
 import { EmptyState } from "../../components/EmptyState";
 import { FehlerZustand } from "../../components/FehlerZustand";
 import { Hinweiskasten } from "../../components/Hinweiskasten";
 import { SkeletonList } from "../../components/Skeleton";
 import { downloadBlob } from "../../utils/download";
-import { KennzahlKarte, Karte, SeitenKopf, TabellenRahmen } from "../OfficeUi";
+import { KennzahlKarte, SeitenKopf, TabellenRahmen } from "../OfficeUi";
 import {
   AKTION_LABEL,
   ENTITAET_LABEL,
@@ -163,7 +165,7 @@ export function OfficeDatenimportPage() {
   const beschaeftigt = analyseMutation.isPending || probeMutation.isPending || ausfuehrenMutation.isPending;
 
   return (
-    <div className="mx-auto max-w-[1100px] space-y-5">
+    <div className="max-w-[1100px] space-y-4">
       <SeitenKopf titel="Datenimport">
         <button
           type="button"
@@ -174,28 +176,33 @@ export function OfficeDatenimportPage() {
         </button>
       </SeitenKopf>
 
-      <nav aria-label="Importschritte">
-        <ol className="flex flex-wrap gap-2">
-          {([1, 2, 3, 4] as Schritt[]).map((s) => {
-            const aktiv = s === schritt;
-            return (
-              <li key={s}>
+      <Karte2
+        titel="Fortschritt"
+        aktion={
+          <nav aria-label="Importschritte" className="flex flex-wrap gap-1">
+            {([1, 2, 3, 4] as Schritt[])
+              .filter((s) => s !== schritt && erreichbar(s))
+              .map((s) => (
                 <button
+                  key={s}
                   type="button"
-                  aria-current={aktiv ? "step" : undefined}
-                  disabled={!erreichbar(s) || beschaeftigt}
+                  disabled={beschaeftigt}
                   onClick={() => setSchritt(s)}
-                  className={`h-8 rounded-full px-3 text-sekundaer font-semibold disabled:opacity-50 ${
-                    aktiv ? "bg-tint-solid text-white" : "bg-fill text-label"
-                  }`}
+                  className="btn-ap-ghost h-7 px-2 text-sekundaer disabled:opacity-50"
                 >
-                  {s}. {SCHRITT_TITEL[s]}
+                  Zu {s}. {SCHRITT_TITEL[s]}
                 </button>
-              </li>
-            );
-          })}
-        </ol>
-      </nav>
+              ))}
+          </nav>
+        }
+      >
+        <StatusSchritte
+          ariaLabel="Fortschritt"
+          schritte={([1, 2, 3, 4] as Schritt[]).map((s) => `${s}. ${SCHRITT_TITEL[s]}`)}
+          aktuell={abgeschlossen ? 4 : schritt - 1}
+          status="arbeit"
+        />
+      </Karte2>
 
       {fehler && (
         <Hinweiskasten ton="fehler">
@@ -204,8 +211,8 @@ export function OfficeDatenimportPage() {
       )}
 
       {schritt === 1 && (
-        <Karte className="space-y-4 p-5">
-          <h2 className="ap-heading text-zeile font-semibold text-label">1. Datei und Typ wählen</h2>
+        <Karte2 titel="1. Datei und Typ wählen">
+          <div className="space-y-4">
           <fieldset>
             <legend className="mb-2 text-fliess font-semibold text-label">Was soll importiert werden?</legend>
             <div className="flex flex-wrap gap-2">
@@ -213,7 +220,7 @@ export function OfficeDatenimportPage() {
                 <label
                   key={key}
                   className={`flex cursor-pointer items-center gap-2 rounded-[var(--radius-ap-md)] px-3 py-2 text-fliess ${
-                    entitaet === key ? "bg-tint-solid text-white" : "bg-fill text-label"
+                    entitaet === key ? "bg-tint-solid text-tint-on" : "bg-fill text-label"
                   }`}
                 >
                   <input
@@ -258,12 +265,13 @@ export function OfficeDatenimportPage() {
             <FileUp size={15} aria-hidden="true" />
             {analyseMutation.isPending ? "Datei wird analysiert …" : "Datei analysieren"}
           </button>
-        </Karte>
+        </div>
+        </Karte2>
       )}
 
       {schritt === 2 && analyse && (
-        <Karte className="space-y-4 p-5">
-          <h2 className="ap-heading text-zeile font-semibold text-label">2. Spalten zuordnen</h2>
+        <Karte2 titel="2. Spalten zuordnen">
+          <div className="space-y-4">
           <p className="text-sekundaer text-label2">
             {analyse.dateiname} · {analyse.zeilen_gesamt.toLocaleString("de-DE")} Zeilen · {analyse.format.toUpperCase()}
             {analyse.kodierung ? ` · ${analyse.kodierung}` : ""}
@@ -407,12 +415,13 @@ export function OfficeDatenimportPage() {
               {probeMutation.isPending ? "Probelauf läuft …" : "Probelauf starten"}
             </button>
           </div>
-        </Karte>
+        </div>
+        </Karte2>
       )}
 
       {schritt === 3 && analyse && probe && (
-        <Karte className="space-y-4 p-5">
-          <h2 className="ap-heading text-zeile font-semibold text-label">3. Probelauf – es wurde noch nichts importiert</h2>
+        <Karte2 titel="3. Probelauf – es wurde noch nichts importiert">
+          <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             <KennzahlKarte label="Neu" wert={String(probe.zusammenfassung.neu)} />
             <KennzahlKarte label="Mit Warnung" wert={String(probe.zusammenfassung.warnung)} ton={probe.zusammenfassung.warnung ? "warnung" : "neutral"} />
@@ -501,12 +510,13 @@ export function OfficeDatenimportPage() {
               {ausfuehrenMutation.isPending ? "Import läuft …" : "Import ausführen"}
             </button>
           </div>
-        </Karte>
+        </div>
+        </Karte2>
       )}
 
       {schritt === 4 && analyse && ergebnis && (
-        <Karte className="space-y-4 p-5">
-          <h2 className="ap-heading text-zeile font-semibold text-label">4. Ergebnis</h2>
+        <Karte2 titel="4. Ergebnis">
+          <div className="space-y-4">
           {ergebnis.status === "abgeschlossen" ? (
             <Hinweiskasten ton="info" titel="Import abgeschlossen">
               <p>
@@ -560,26 +570,22 @@ export function OfficeDatenimportPage() {
               Weiteren Import starten
             </button>
           </div>
-        </Karte>
+        </div>
+        </Karte2>
       )}
 
-      <section aria-labelledby="import-laeufe-titel" className="space-y-2">
-        <h2 id="import-laeufe-titel" className="ap-heading text-zeile font-semibold text-label">
-          Bisherige Importe
-        </h2>
+      <Karte2 titel="Bisherige Importe" innen={false} className="overflow-hidden">
         {laeufe.isError ? (
           <FehlerZustand fehler={laeufe.error} was="Die Importläufe" onErneut={() => void laeufe.refetch()} />
         ) : laeufe.isPending ? (
           <SkeletonList count={3} />
         ) : laeufe.data.length === 0 ? (
-          <Karte className="p-4">
-            <EmptyState icon={History} text="Noch keine Importe. Importläufe erscheinen hier, sobald du oben eine Datei importiert hast." />
-          </Karte>
+          <EmptyState icon={History} text="Noch keine Importe. Importläufe erscheinen hier, sobald du oben eine Datei importiert hast." />
         ) : (
-        <TabellenRahmen>
+        <div className="overflow-x-auto">
           <table className="w-full text-left text-fliess">
             <caption className="sr-only">Liste der bisherigen Importläufe</caption>
-            <thead className="bg-fill text-meta text-label2">
+            <thead className="bg-fill text-meta font-semibold text-label3">
               <tr>
                 <th scope="col" className="px-3 py-2">Datum</th>
                 <th scope="col" className="px-3 py-2">Typ</th>
@@ -627,9 +633,9 @@ export function OfficeDatenimportPage() {
               ))}
             </tbody>
           </table>
-        </TabellenRahmen>
+        </div>
         )}
-      </section>
+      </Karte2>
     </div>
   );
 }

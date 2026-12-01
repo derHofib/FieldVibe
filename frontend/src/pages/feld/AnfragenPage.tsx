@@ -8,6 +8,7 @@ import type { VorgangAbrechnungsart, VorgangAnfrage } from "../../types";
 import { EmptyState } from "../../components/EmptyState";
 import { FehlerZustand } from "../../components/FehlerZustand";
 import { useAuth } from "../../context/AuthContext";
+import { FeldSeitenkopf } from "../../components/feld/FeldSeitenkopf";
 import { SkeletonList } from "../../components/Skeleton";
 import { Select } from "../../components/apple/Select";
 import { filterAnwenden, sucheAnwenden } from "../../components/filter/auswerten";
@@ -31,13 +32,13 @@ function AnfrageKarte({ anfrage }: { anfrage: VorgangAnfrage }) {
   const { annehmen, ablehnen, fehler: error } = useAnfrageAktionen(anfrage);
 
   return (
-    <div className="card-ap p-4">
+    <div className="card-ap card-feld p-4">
       <div className="flex items-start justify-between">
         <div>
-          <div className="text-meta text-label2">
+          <div className="text-meta text-label3">
             {anfrage.kunde_name ?? "–"} · {anfrage.standort_bezeichnung ?? "–"} · {anfrage.anlage_bezeichnung ?? "–"}
           </div>
-          <div className="text-fliess font-medium text-label">{anfrage.titel}</div>
+          <div className="text-zeile font-semibold text-label">{anfrage.titel}</div>
           <span className="mt-1 inline-block border rounded-[var(--radius-ap-pill)] border-sep px-2 py-0.5 text-meta text-label">
             {LEISTUNGSTYP_LABEL[anfrage.leistungstyp]}
           </span>
@@ -74,13 +75,13 @@ function AnfrageKarte({ anfrage }: { anfrage: VorgangAnfrage }) {
             <div className="flex gap-2">
               <button
                 onClick={() => setZeigeAnnehmen(true)}
-                className="btn-touch flex-1 rounded-md btn-ap-primary py-2 text-sekundaer font-medium"
+                className="btn-touch btn-ap-primary flex-1"
               >
                 Annehmen
               </button>
               <button
                 onClick={() => setZeigeAblehnen(true)}
-                className="btn-touch flex-1 rounded-md border border-sep py-2 text-sekundaer font-medium text-label "
+                className="btn-touch btn-ap flex-1"
               >
                 Ablehnen
               </button>
@@ -112,13 +113,13 @@ function AnfrageKarte({ anfrage }: { anfrage: VorgangAnfrage }) {
                 <button
                   onClick={() => annehmen.mutate({ abrechnungsart, prioritaet })}
                   disabled={annehmen.isPending}
-                  className="btn-touch flex-1 rounded-md btn-ap-primary py-2 text-sekundaer font-medium disabled:opacity-50"
+                  className="btn-touch btn-ap-primary flex-1 disabled:opacity-50"
                 >
                   Vorgang anlegen
                 </button>
                 <button
                   onClick={() => setZeigeAnnehmen(false)}
-                  className="btn-touch flex-1 rounded-md border border-sep py-2 text-sekundaer font-medium text-label "
+                  className="btn-touch btn-ap flex-1"
                 >
                   Abbrechen
                 </button>
@@ -145,7 +146,7 @@ function AnfrageKarte({ anfrage }: { anfrage: VorgangAnfrage }) {
                 </button>
                 <button
                   onClick={() => setZeigeAblehnen(false)}
-                  className="btn-touch flex-1 rounded-md border border-sep py-2 text-sekundaer font-medium text-label "
+                  className="btn-touch btn-ap flex-1"
                 >
                   Abbrechen
                 </button>
@@ -191,7 +192,7 @@ export function AnfragenPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-titel-mobil font-bold text-label">Vorgangsanfragen</h1>
+      <FeldSeitenkopf titel="Vorgangsanfragen" />
       {anfragen && anfragen.length > 0 && (
         <FilterLeiste felder={felder} zustand={zustand} suchPlatzhalter="Anfragen durchsuchen…" />
       )}

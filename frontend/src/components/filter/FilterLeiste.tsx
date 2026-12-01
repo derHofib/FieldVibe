@@ -1,8 +1,9 @@
-import { Bookmark, ChevronDown, Funnel, FunnelPlus, X } from "lucide-react";
+import { Bookmark, ChevronDown, Funnel, X } from "lucide-react";
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { istOfficeHost } from "../../office/hostname";
 import type { GespeicherterFilterEntitaet } from "../../types";
+import { FilterChip } from "../apple/FilterChip";
 import { SearchField } from "../apple/SearchField";
 import { Sheet } from "../apple/Sheet";
 import { AnsichtenListeFeld, AnsichtenMenue } from "./AnsichtenMenue";
@@ -34,6 +35,16 @@ export interface FilterLeisteProps<T> {
   vorne?: React.ReactNode;
   /** Office: Platz rechts außen (z. B. Trefferzahl). Feld: Knöpfe neben dem Filter-Knopf (z. B. Gruppieren). */
   hinten?: React.ReactNode;
+  /** Office: Schnellfilter als Pillen mit Zahl vor "Filter" (aktiv gefüllt); die Seite setzt dabei selbst die Bedingungen. */
+  schnellfilter?: SchnellFilter[];
+}
+
+export interface SchnellFilter {
+  key: string;
+  label: string;
+  anzahl?: number;
+  aktiv: boolean;
+  onClick: () => void;
 }
 
 interface PillenEintrag {
@@ -81,6 +92,7 @@ export function FilterLeiste<T>(props: FilterLeisteProps<T>) {
       {...{ felder, zustand, suchPlatzhalter, ansichten, ohneSuche, className, e, a, eintraege, anker, setAnker }}
       vorne={props.vorne}
       hinten={props.hinten}
+      schnellfilter={props.schnellfilter}
       live={live}
     />
   );
@@ -114,11 +126,13 @@ function OfficeLeiste<T>({
   setAnker,
   vorne,
   hinten,
+  schnellfilter,
 }: Gemeinsam<T> & {
   anker: HTMLElement | null;
   setAnker: (el: HTMLElement | null) => void;
   vorne?: React.ReactNode;
   hinten?: React.ReactNode;
+  schnellfilter?: SchnellFilter[];
 }) {
   const n = eintraege.length;
   const [alleOffen, setAlleOffen] = useState(false);
@@ -183,10 +197,10 @@ function OfficeLeiste<T>({
     e.bearbeiten(index, schritt);
   }
 
-  const mehrKlasse = "inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-fill px-2.5 text-sekundaer font-semibold text-label";
+  const mehrKlasse = "inline-flex h-[30px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-fill px-2.5 text-sekundaer font-semibold text-label";
 
   return (
-    <div className={`relative flex min-h-[42px] items-center gap-1.5 overflow-hidden rounded-[var(--radius-ap-md)] bg-card px-2 py-[7px] ${className}`}>
+    <div className={`relative flex min-h-[34px] items-center gap-2 overflow-hidden py-0.5 ${className}`}>
       {vorne && (
         <>
           <div className="shrink-0">{vorne}</div>
@@ -201,10 +215,18 @@ function OfficeLeiste<T>({
               if (ev.key === "Escape" && zustand.suche) zustand.setSuche("");
             }}
           >
-            <SearchField value={zustand.suche} onChange={zustand.setSuche} placeholder={suchPlatzhalter} className="w-[220px]" />
+            <SearchField value={zustand.suche} onChange={zustand.setSuche} placeholder={suchPlatzhalter} className="h-[34px] w-[260px]" />
           </div>
           <span className="mx-1 h-5 w-[0.5px] shrink-0 bg-sepstrong" aria-hidden="true" />
         </>
+      )}
+
+      {schnellfilter && schnellfilter.length > 0 && (
+        <div role="group" aria-label="Schnellfilter" className="flex shrink-0 items-center gap-2">
+          {schnellfilter.map((f) => (
+            <FilterChip key={f.key} label={f.label} anzahl={f.anzahl} aktiv={f.aktiv} onClick={f.onClick} />
+          ))}
+        </div>
       )}
 
       <div ref={bereichRef} className="flex min-w-0 flex-1 items-center gap-1.5">
@@ -256,11 +278,12 @@ function OfficeLeiste<T>({
             setAnker(ev.currentTarget);
             e.starten();
           }}
-          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] ${
-            e.entwurf && e.entwurf.index === null ? "bg-tintbg text-tint" : "text-label2 hover:bg-fill"
+          className={`flex h-[30px] shrink-0 items-center gap-1.5 rounded-[var(--radius-ap-pill)] px-2.5 text-sekundaer font-medium ${
+            e.entwurf && e.entwurf.index === null ? "bg-tintbg text-label" : "text-label2 hover:bg-fill hover:text-label"
           }`}
         >
-          <FunnelPlus size={16} strokeWidth={2} aria-hidden="true" />
+          <Funnel size={16} strokeWidth={1.75} aria-hidden="true" />
+          Filter
         </button>
       </div>
 
@@ -276,7 +299,7 @@ function OfficeLeiste<T>({
       </div>
 
       <div className="ml-auto flex shrink-0 items-center gap-2">
-        {hinten && <span className="text-sekundaer text-label2">{hinten}</span>}
+        {hinten && <span className="flex items-center gap-2 text-sekundaer text-label2">{hinten}</span>}
         {hatAktives && (
           <button type="button" onClick={zustand.zuruecksetzen} className="text-sekundaer font-medium text-tint-text">
             Zurücksetzen
@@ -335,7 +358,7 @@ function OfficeLeiste<T>({
               setAlleOffen(false);
               e.starten();
             }}
-            className="flex min-h-[30px] w-full items-center rounded-[6px] px-2 text-left text-sekundaer text-label hover:bg-tint-solid hover:text-white"
+            className="flex min-h-[30px] w-full items-center rounded-[6px] px-2 text-left text-sekundaer text-label hover:bg-tint-solid hover:text-tint-on"
           >
             Filter hinzufügen
           </button>
@@ -393,13 +416,13 @@ function FeldLeiste<T>({
 
   return (
     <div className={`space-y-2 ${className}`}>
-      {!ohneSuche && <SearchField groesse="mobil" value={zustand.suche} onChange={zustand.setSuche} placeholder={suchPlatzhalter} />}
-      <div className="scrollbar-none flex gap-2 overflow-x-auto">
+      {!ohneSuche && <SearchField groesse="feld" value={zustand.suche} onChange={zustand.setSuche} placeholder={suchPlatzhalter} />}
+      <div className="scrollbar-none -mx-3 flex gap-2 overflow-x-auto px-3 py-0.5">
         <button
           type="button"
           onClick={e.starten}
           aria-haspopup="dialog"
-          className="inline-flex h-[34px] shrink-0 items-center gap-1.5 rounded-full bg-tint-solid px-3.5 text-fliess font-semibold text-white"
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-card px-3.5 text-[14.5px] font-semibold text-label shadow-card"
         >
           <Funnel size={16} strokeWidth={2} aria-hidden="true" />
           Filter

@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import { ApiError } from "../../api/client";
 import { kundenportalAuthApi } from "../../api/endpoints";
-import Blueprint from "../../components/Blueprint";
+import { AuthLayout } from "../../components/AuthLayout";
 import { RechtlicheLinks } from "../../components/RechtlicheLinks";
 import { MIN_PASSWORT_LAENGE } from "../../utils/passwort";
 
@@ -31,9 +31,9 @@ export function PortalResetPasswordPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-card p-4">
-      <Blueprint className="w-full max-w-sm bg-card p-8">
-        <h1 className="mb-6 font-heading text-titel-mobil font-semibold text-label">
+    <AuthLayout variante="portal" fuss={<RechtlicheLinks className="mt-8" barrierefreiheit />}>
+      <div>
+        <h1 className="mb-6 text-titel-mobil font-semibold tracking-[-0.02em] text-label">
           Neues Passwort setzen
         </h1>
 
@@ -88,8 +88,7 @@ export function PortalResetPasswordPage() {
         <Link to="/portal/login" className="mt-4 block text-center text-sekundaer text-label2 hover:text-label">
           Zurück zur Anmeldung
         </Link>
-      </Blueprint>
-      <RechtlicheLinks className="mt-6" barrierefreiheit />
-    </main>
+      </div>
+    </AuthLayout>
   );
 }

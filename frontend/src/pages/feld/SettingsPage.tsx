@@ -12,9 +12,16 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
+import { ChevronRight } from "lucide-react";
+import { Children, cloneElement, isValidElement, type ReactElement, type ReactNode } from "react";
+
+import { Karte } from "../../components/apple/Karte";
+import { FeldAbschnitt, FeldKachel, FeldKartenListe, FeldZeile } from "../../components/feld/FeldListe";
+import { FeldSeitenkopf } from "../../components/feld/FeldSeitenkopf";
 import { IconBadge, type IconTone } from "../../components/IconBadge";
 import { useAuth } from "../../context/AuthContext";
 import { istOfficeHost } from "../../office/hostname";
+import { SeitenKopf } from "../../office/OfficeUi";
 import { istModulAktiv } from "../../utils/module";
 import { darfRechteVerwalten, istAdminRolle } from "../../utils/rollen";
 
@@ -24,25 +31,53 @@ function SettingsLink({
   label,
   beschreibung,
   onClick,
+  last = false,
 }: {
   icon: LucideIcon;
   tone: IconTone;
   label: string;
   beschreibung: string;
   onClick: () => void;
+  /** Nur Feld: letzte Zeile der Karte ohne Trennlinie (setzt `Block`). */
+  last?: boolean;
 }) {
+  if (istOfficeHost()) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        className="flex w-full items-center gap-3 border-t border-sep px-4 py-3 text-left first:border-t-0 hover:bg-fill"
+      >
+        <IconBadge icon={icon} tone={tone} />
+        <span className="min-w-0 flex-1">
+          <span className="block text-fliess font-medium text-label">{label}</span>
+          <span className="block text-sekundaer text-label2">{beschreibung}</span>
+        </span>
+        <ChevronRight size={14} strokeWidth={1.75} className="shrink-0 text-label3" aria-hidden="true" />
+      </button>
+    );
+  }
+  return <FeldZeile kachel={<FeldKachel icon={icon} />} titel={label} unter={beschreibung} onClick={onClick} last={last} />;
+}
+
+/** Themenblock: Office = Karte mit Zeilen, Feld = Überschrift plus einzelne Karten. */
+function Block({ titel, children }: { titel: string; children: ReactNode }) {
+  if (istOfficeHost()) {
+    return (
+      <Karte titel={titel} innen={false} className="overflow-hidden">
+        <div className="pt-1">{children}</div>
+      </Karte>
+    );
+  }
+  const eintraege = Children.toArray(children).filter((c): c is ReactElement<{ last?: boolean }> => isValidElement(c));
+  if (eintraege.length === 0) return null;
   return (
-    <button
-      onClick={onClick}
-      className="card-interactive btn-touch flex w-full items-center gap-3 card-ap p-4 text-left"
-    >
-      <IconBadge icon={icon} tone={tone} />
-      <span className="min-w-0 flex-1">
-        <span className="block font-medium text-label">{label}</span>
-        <span className="block text-sekundaer text-label2">{beschreibung}</span>
-      </span>
-      <span className="text-label2">›</span>
-    </button>
+    <section>
+      <FeldAbschnitt titel={titel} />
+      <FeldKartenListe>
+        {eintraege.map((c, i) => cloneElement(c, { last: i === eintraege.length - 1 }))}
+      </FeldKartenListe>
+    </section>
   );
 }
 
@@ -53,18 +88,20 @@ export function SettingsPage() {
   const zeigeBetrieb = hatRecht("kunden", "sehen") || hatRecht("formulare", "sehen") || zeigeKennzahlen;
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-titel-mobil font-bold text-label">Einstellungen</h1>
-        <p className="mt-1 text-sekundaer text-label2">
-          Verwaltung für {currentUser?.mandant_name ?? "diesen Mandanten"}.
-        </p>
-      </div>
+    <div className={istOfficeHost() ? "" : "space-y-6"}>
+      {istOfficeHost() ? (
+        <SeitenKopf titel="Einstellungen" untertitel={`Verwaltung für ${currentUser?.mandant_name ?? "diesen Mandanten"}.`} />
+      ) : (
+        <div>
+          <FeldSeitenkopf titel="Einstellungen" />
+          <p className="mt-1 text-fliess text-label2">
+            Verwaltung für {currentUser?.mandant_name ?? "diesen Mandanten"}.
+          </p>
+        </div>
+      )}
+      <div className={istOfficeHost() ? "max-w-[860px] space-y-4" : "space-y-1"}>
 
-      <section className="space-y-2">
-        <h2 className="px-1 text-meta font-semibold uppercase tracking-wide text-label2">
-          Team
-        </h2>
+      <Block titel="Team">
         {/* Custom-Rollen duerfen die Seite oeffnen, das Backend sperrt aber /api/users und
             die Integrationen fuer sie -- diese Links nur fuer Admin-Rollen. */}
         {istAdminRolle(currentUser) && (
@@ -103,13 +140,10 @@ export function SettingsPage() {
             onClick={() => navigate("/einstellungen/arbeitszeit")}
           />
         )}
-      </section>
+      </Block>
 
       {zeigeBetrieb && (
-        <section className="space-y-2">
-          <h2 className="px-1 text-meta font-semibold uppercase tracking-wide text-label2">
-            Betrieb
-          </h2>
+        <Block titel="Betrieb">
           {hatRecht("kunden", "sehen") && (
             <SettingsLink
               icon={Tags}
@@ -137,14 +171,11 @@ export function SettingsPage() {
               onClick={() => navigate("/insights")}
             />
           )}
-        </section>
+        </Block>
       )}
 
       {istAdminRolle(currentUser) && (
-        <section className="space-y-2">
-          <h2 className="px-1 text-meta font-semibold uppercase tracking-wide text-label2">
-            Unternehmen
-          </h2>
+        <Block titel="Unternehmen">
           {istAdminRolle(currentUser) && (
             <SettingsLink
               icon={Plug}
@@ -164,8 +195,9 @@ export function SettingsPage() {
               onClick={() => navigate("/einstellungen/export")}
             />
           )}
-        </section>
+        </Block>
       )}
+      </div>
     </div>
   );
 }

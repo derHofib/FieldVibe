@@ -67,7 +67,7 @@ export function EinheitZeile({ vorgang, darfBearbeiten }: { vorgang: Vorgang; da
   );
 }
 
-/** Gruppe "Vor Ort": nur die Kontakte (inkl. geerbter); Adresse und Einheit stehen im Einsatzort davor. */
+/** Kontakte vor Ort (inkl. geerbter) im unteren Teil der Karte "Ort und Kontakt". */
 export function VorgangKontakteGruppe({
   vorgang,
   darfBearbeiten,
@@ -80,7 +80,8 @@ export function VorgangKontakteGruppe({
   layout: "feld" | "office";
 }) {
   return (
-    <Abschnitt titel="Vor Ort">
+    <section aria-label="Kontakt vor Ort">
+      <h3 className="mb-1 text-sekundaer font-medium text-label2">Kontakt vor Ort</h3>
       <VorOrtKontakteAbschnitt
         eingebettet
         ziel="vorgang"
@@ -92,7 +93,7 @@ export function VorgangKontakteGruppe({
         layout={layout}
         kontakte={vorgang.vor_ort_kontakte ?? []}
       />
-    </Abschnitt>
+    </section>
   );
 }
 

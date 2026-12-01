@@ -13,7 +13,7 @@ import { useNavigate } from "react-router-dom";
 import { ClaudeMarke } from "../../components/formModul/ClaudeMarke";
 import { StatusPille } from "../../components/apple/StatusPille";
 import { vorgangStatusZuToken } from "../../components/apple/status";
-import { STATUS_LABEL, istUeberfaellig } from "../../config/vorgangDarstellung";
+import { STATUS_LABEL, istUeberfaellig, prioritaetText } from "../../config/vorgangDarstellung";
 import type { FeedCard } from "../../types";
 import { Karte } from "../OfficeUi";
 
@@ -47,7 +47,7 @@ const SPALTEN = [
     header: "Status",
     cell: (info) => <StatusPille status={vorgangStatusZuToken(info.getValue())} label={STATUS_LABEL[info.getValue()]} />,
   }),
-  spalten.accessor("prioritaet", { header: "Prio." }),
+  spalten.accessor("prioritaet", { header: "Prio.", cell: (info) => prioritaetText(info.getValue()) }),
   spalten.accessor("faelligkeit_am", {
     header: "Fällig",
     cell: (info) => {
@@ -93,7 +93,7 @@ export function VorgaengeTabelle({ vorgaenge }: { vorgaenge: FeedCard[] }) {
                   <th
                     key={header.id}
                     onClick={header.column.getToggleSortingHandler()}
-                    className="cursor-pointer px-3 py-2 text-left text-meta font-medium tracking-wide text-label2 uppercase select-none hover:text-label"
+                    className="cursor-pointer px-3 py-2 text-left text-meta font-medium text-label2 select-none hover:text-label"
                   >
                     <span className="flex items-center gap-1">
                       {flexRender(header.column.columnDef.header, header.getContext())}

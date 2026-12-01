@@ -1,6 +1,7 @@
 import { STATUS_KREIS_KLASSE, type StatusKey } from "./status";
 
-/** Filter-Chip (Abschnitt 4.2). Erneuter Klick auf einen aktiven Chip hebt
+/** Filter-Chip wie .chip im Mockup: rund, 30px, Rand --sepstrong; aktiv
+ * gefüllt in Aktionsfarbe. Erneuter Klick auf einen aktiven Chip hebt
  * den Filter wieder auf (Toggle-Verhalten liegt beim Aufrufer). */
 export function FilterChip({
   label,
@@ -8,30 +9,42 @@ export function FilterChip({
   status,
   aktiv,
   onClick,
+  groesse = "desktop",
 }: {
   label: string;
   anzahl?: number;
   status?: StatusKey;
   aktiv: boolean;
   onClick: () => void;
+  /** "feld": 36 px, Karte statt Rand, aktiv invertiert (Mockup `.feld .chip`). */
+  groesse?: "desktop" | "feld";
 }) {
+  const feld = groesse === "feld";
   return (
     <button
       type="button"
       aria-pressed={aktiv}
       onClick={onClick}
-      className={`inline-flex h-[26px] items-center gap-1.5 rounded-[13px] px-2.5 text-sekundaer font-medium ${
-        aktiv ? "bg-tint-solid text-white" : "bg-fill text-label"
+      className={`inline-flex items-center gap-1.5 rounded-[var(--radius-ap-pill)] font-medium whitespace-nowrap ${
+        feld ? "h-9 px-3.5 text-[14.5px]" : "h-[30px] px-[11px] text-sekundaer"
+      } ${
+        feld
+          ? aktiv
+            ? "bg-label text-gbg"
+            : "bg-card text-label2 shadow-card"
+          : aktiv
+            ? "bg-tint-solid text-tint-on"
+            : "text-label2 shadow-[inset_0_0_0_1px_var(--sepstrong)] hover:bg-fill"
       }`}
     >
       {status && (
         <span
-          className={`h-2.5 w-2.5 shrink-0 rounded-full ${aktiv ? "bg-white" : `bg-current ${STATUS_KREIS_KLASSE[status]}`}`}
+          className={`h-2.5 w-2.5 shrink-0 rounded-full ${aktiv ? "bg-tint-on" : `bg-current ${STATUS_KREIS_KLASSE[status]}`}`}
           aria-hidden="true"
         />
       )}
       {label}
-      {anzahl !== undefined && <span className={aktiv ? "opacity-80" : "opacity-70"}>{anzahl}</span>}
+      {anzahl !== undefined && <b className={`font-semibold ${aktiv ? "" : "text-label"}`}>{anzahl}</b>}
     </button>
   );
 }

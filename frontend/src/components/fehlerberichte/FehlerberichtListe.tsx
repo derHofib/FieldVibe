@@ -51,7 +51,7 @@ function Kachel({
       aria-pressed={aktiv}
       onClick={onClick}
       className={`flex flex-col items-start gap-1 rounded-[var(--radius-ap-card)] p-3 text-left transition-colors ${
-        aktiv ? "bg-tint-solid text-white" : "bg-cell text-label hover:bg-fill"
+        aktiv ? "bg-tint-solid text-tint-on" : "bg-cell text-label hover:bg-fill"
       }`}
     >
       <span className="text-titel-mobil font-bold leading-none tabular-nums">{anzahl ?? "–"}</span>

@@ -57,7 +57,7 @@ export function PortalAngebotWiderrufPage() {
       <div className="space-y-4">
         <div className="card-ap space-y-3 p-4">
           <CheckCircle2 size={28} strokeWidth={2} className="text-st-erledigt" aria-hidden="true" />
-          <h1 ref={ueberschrift} tabIndex={-1} className="text-titel-mobil font-bold text-label outline-none">
+          <h1 ref={ueberschrift} tabIndex={-1} className="text-[28px] leading-[34px] font-semibold tracking-[-0.025em] text-label outline-none">
             Ihr Widerruf ist eingegangen
           </h1>
           <p className="text-fliess text-label">
@@ -79,7 +79,7 @@ export function PortalAngebotWiderrufPage() {
   return (
     <div className="space-y-4">
       <div className="card-ap space-y-3 p-4">
-        <h1 ref={ueberschrift} className="text-titel-mobil font-bold text-label">
+        <h1 ref={ueberschrift} className="text-[28px] leading-[34px] font-semibold tracking-[-0.025em] text-label">
           Vertrag widerrufen
         </h1>
         <dl className="space-y-1 text-fliess">

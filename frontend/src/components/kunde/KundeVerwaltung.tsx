@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { kundenApi } from "../../api/endpoints";
 import type { KundeRefKurz } from "../../types";
 import { GroupedList, GroupedListRow } from "../apple/GroupedList";
+import { VerknuepfungsLink } from "../apple/VerknuepfungsLink";
 
 /** Beziehung Hausverwaltung/WEG im Kundenprofil: "Verwaltet von …" bzw. Liste der verwalteten Kunden. */
 export function KundeVerwaltung({ kundeId, verwaltetVon }: { kundeId: string; verwaltetVon: KundeRefKurz | null | undefined }) {
@@ -21,9 +22,9 @@ export function KundeVerwaltung({ kundeId, verwaltetVon }: { kundeId: string; ve
       {verwaltetVon && (
         <p className="text-fliess text-label2">
           Verwaltet von{" "}
-          <Link to={`/kunden/${verwaltetVon.id}`} className="font-medium text-tint-text hover:underline">
+          <VerknuepfungsLink to={`/kunden/${verwaltetVon.id}`}>
             {verwaltetVon.name}
-          </Link>
+          </VerknuepfungsLink>
         </p>
       )}
       {liste.length > 0 && (

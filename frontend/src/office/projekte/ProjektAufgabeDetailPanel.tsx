@@ -112,6 +112,7 @@ export function ProjektAufgabeDetailPanel({
   vorbelegterVorgangId,
   vorbelegterAuftragId,
   eingebettet = false,
+  ganzeSeite = false,
   onGanzeSeite,
   onClose,
 }: {
@@ -124,6 +125,8 @@ export function ProjektAufgabeDetailPanel({
   vorbelegterVorgangId?: string;
   vorbelegterAuftragId?: string;
   eingebettet?: boolean;
+  /** Ganze Seite: Rücksprung und Seitentitel liegen im DetailKopf der Seite, hier bleibt nur das Formular. */
+  ganzeSeite?: boolean;
   /** Nur eingebettet: zeigt "Ganze Seite" im Kopf. */
   onGanzeSeite?: () => void;
   onClose: () => void;
@@ -282,7 +285,7 @@ export function ProjektAufgabeDetailPanel({
 
   return rahmen(
     <>
-        {eingebettet && (
+        {eingebettet && !ganzeSeite && (
           <div className="flex items-center justify-between gap-2 px-4 py-2">
             <button type="button" onClick={onClose} className="flex items-center gap-1 text-sekundaer font-medium text-tint-text">
               <ChevronLeft size={16} strokeWidth={2} aria-hidden="true" />
@@ -313,7 +316,7 @@ export function ProjektAufgabeDetailPanel({
             </div>
           </div>
         )}
-        <div className="flex items-start justify-between gap-3 border-b-[0.5px] border-sep px-5 py-4">
+        <div className={`flex items-start justify-between gap-3 px-5 py-4 ${ganzeSeite ? "" : "border-b-[0.5px] border-sep"}`}>
           <div className="flex flex-1 items-start gap-2.5">
             {!istNeu && (
               <input
@@ -340,6 +343,21 @@ export function ProjektAufgabeDetailPanel({
             >
               <X size={16} strokeWidth={2} />
             </button>
+          )}
+          {ganzeSeite && !istNeu && (
+            <AktionsMenue
+              label="Weitere Aktionen"
+              eintraege={[
+                {
+                  label: "Aufgabe löschen",
+                  icon: Trash2,
+                  destruktiv: true,
+                  onClick: async () => {
+                    if (await bestaetigen({ titel: "Aufgabe löschen?", bestaetigenLabel: "Löschen" })) loeschen.mutate();
+                  },
+                },
+              ]}
+            />
           )}
         </div>
 

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Building2, Mail, Plug, Trash2 } from "lucide-react";
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Building2, Mail, Trash2 } from "lucide-react";
+import { FeldDetailKopf } from "../../components/feld/FeldDetailKopf";
+import { useId, useState } from "react";
 
 import { integrationenApi, mandantEinstellungenApi } from "../../api/endpoints";
 import { AktionsMenue } from "../../components/AktionsMenue";
@@ -16,6 +16,10 @@ import { FehlerZustand } from "../../components/FehlerZustand";
 import { useBestaetigung } from "../../components/ConfirmDialog";
 import { DetailSkeleton } from "../../components/Skeleton";
 import { Select } from "../../components/apple/Select";
+import { Karte } from "../../components/apple/Karte";
+import { istOfficeHost } from "../../office/hostname";
+import { SeitenKopf } from "../../office/OfficeUi";
+import { Reiter, reiterId } from "../../office/Reiter";
 
 function FirmenprofilSection({ einstellungen }: { einstellungen: MandantEinstellungen }) {
   const queryClient = useQueryClient();
@@ -95,46 +99,229 @@ function FirmenprofilSection({ einstellungen }: { einstellungen: MandantEinstell
   const inputClass =
     "border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-2 py-1.5 text-fliess text-label";
 
+  const office = istOfficeHost();
+  const feld = (
+    label: string,
+    wert: string,
+    setze: (v: string) => void,
+    opts: { platzhalter?: string; breit?: boolean; maxLength?: number; gross?: boolean } = {},
+  ) => (
+    <Eingabe
+      label={label}
+      wert={wert}
+      onChange={(v) => setze(opts.gross ? v.toUpperCase() : v)}
+      platzhalter={opts.platzhalter ?? label}
+      breit={opts.breit}
+      maxLength={opts.maxLength}
+    />
+  );
+
+  const logoBereich = (
+    <div className="flex items-center gap-3">
+      {logoUrl?.url ? (
+        <img src={logoUrl.url} alt="Firmenlogo" className="h-12 max-w-[160px] object-contain" />
+      ) : (
+        <span className="text-sekundaer text-label2">Kein Logo hinterlegt</span>
+      )}
+      <label className="btn-touch cursor-pointer btn-ap px-3 py-1.5 text-sekundaer font-medium">
+        Logo hochladen
+        <input
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) logoUploadMutation.mutate(file);
+            e.target.value = "";
+          }}
+        />
+      </label>
+      {einstellungen.logo_object_key && (
+        <button
+          onClick={() => logoRemoveMutation.mutate()}
+          disabled={logoRemoveMutation.isPending}
+          className="btn-touch text-sekundaer font-medium text-st-fehlt disabled:opacity-50 "
+        >
+          Entfernen
+        </button>
+      )}
+    </div>
+  );
+
+  const rechtstexte = (
+    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <div>
+        <label htmlFor="firma-impressum-url" className="mb-1 block text-sekundaer font-medium text-label2">
+          Impressum-URL
+        </label>
+        <input
+          id="firma-impressum-url"
+          type="url"
+          inputMode="url"
+          value={impressumUrl}
+          onChange={(e) => setImpressumUrl(e.target.value)}
+          placeholder="https://"
+          aria-invalid={impressumUrlFehlt}
+          aria-describedby="firma-rechtstext-hilfe"
+          className={`w-full ${inputClass}`}
+        />
+        {impressumUrlFehlt && (
+          <p role="alert" className="mt-1 text-sekundaer text-st-fehlt">
+            Bitte eine URL mit http:// oder https:// angeben.
+          </p>
+        )}
+      </div>
+      <div>
+        <label htmlFor="firma-datenschutz-url" className="mb-1 block text-sekundaer font-medium text-label2">
+          Datenschutz-URL
+        </label>
+        <input
+          id="firma-datenschutz-url"
+          type="url"
+          inputMode="url"
+          value={datenschutzUrl}
+          onChange={(e) => setDatenschutzUrl(e.target.value)}
+          placeholder="https://"
+          aria-invalid={datenschutzUrlFehlt}
+          aria-describedby="firma-rechtstext-hilfe"
+          className={`w-full ${inputClass}`}
+        />
+        {datenschutzUrlFehlt && (
+          <p role="alert" className="mt-1 text-sekundaer text-st-fehlt">
+            Bitte eine URL mit http:// oder https:// angeben.
+          </p>
+        )}
+      </div>
+      <p id="firma-rechtstext-hilfe" className="text-sekundaer text-label2 sm:col-span-2">
+        Leer lassen = automatische Platzhalter-Seite mit deinen Firmendaten
+      </p>
+    </div>
+  );
+
+  const rechnungsoptionen = (
+    <>
+      <label className="flex items-center gap-2 text-fliess text-label">
+        <input
+          type="checkbox"
+          checked={istKleinunternehmer}
+          onChange={(e) => setIstKleinunternehmer(e.target.checked)}
+        />
+        Kleinunternehmer nach § 19 UStG (keine Umsatzsteuer auf Rechnungen)
+      </label>
+
+      <fieldset className="space-y-1.5">
+        <legend className="text-fliess font-medium text-label">E-Rechnung (XRechnung / ZUGFeRD)</legend>
+        <p className="text-sekundaer text-label2">
+          Rechnungen werden beim Versand mit eingebetteter bzw. beiliegender E-Rechnungs-XML erzeugt, sobald alle
+          Pflichtangaben vorhanden sind. Fehlen Angaben, ist der Versand gesperrt und die Meldung nennt, was fehlt.
+          Kunden mit Leitweg-ID (Behörden) bekommen eine XRechnung, alle anderen ZUGFeRD.
+        </p>
+        {E_RECHNUNG_MODI.map((o) => (
+          <label key={o.wert} className="flex items-start gap-2 text-fliess text-label">
+            <input
+              type="radio"
+              name="e-rechnung-modus"
+              className="mt-0.5 accent-tint"
+              value={o.wert}
+              checked={eRechnungModusWahl === o.wert}
+              onChange={() => setERechnungModusWahl(o.wert)}
+            />
+            <span>
+              {o.label}
+              <span className="mt-0.5 block text-sekundaer text-label2">{o.hinweis}</span>
+            </span>
+          </label>
+        ))}
+        {eRechnungModusWahl !== "aus" && (
+          <p className="text-sekundaer text-label2">
+            Für die XRechnung zusätzlich nötig: Telefon, E-Mail und IBAN oben sowie die Leitweg-ID am Kunden.
+          </p>
+        )}
+      </fieldset>
+
+      <label className="flex items-start gap-2 text-fliess text-label">
+        <input
+          type="checkbox"
+          className="mt-0.5"
+          checked={privatkundenHinweise}
+          onChange={(e) => setPrivatkundenHinweise(e.target.checked)}
+        />
+        <span>
+          Hinweise für Privatkunden auf Rechnungen
+          <span className="mt-0.5 block text-sekundaer text-label2">
+            Aufbewahrungspflicht von zwei Jahren (§ 14 Abs. 4 Nr. 9 UStG) und – wenn die Positionen aus Zeiterfassung
+            und Material stammen – der Ausweis der Arbeitskosten für die Steuerermäßigung nach § 35a EStG.
+          </span>
+        </span>
+      </label>
+    </>
+  );
+
+  const speichern = (
+    <div className={`flex items-center gap-2 ${office ? "sticky bottom-0 -mx-5 -mb-5 justify-end border-t border-sep bg-panel px-5 py-3" : ""}`}>
+      <button
+        onClick={() => speichernMutation.mutate()}
+        disabled={speichernMutation.isPending || impressumUrlFehlt || datenschutzUrlFehlt}
+        className="btn-touch rounded-md btn-ap-primary px-3 py-1.5 text-sekundaer font-medium disabled:opacity-50"
+      >
+        Speichern
+      </button>
+      {speichernMutation.isSuccess && <span className="text-sekundaer text-st-erledigt ">Gespeichert.</span>}
+    </div>
+  );
+
+  // Office: eine Karte je Themenblock, zweispaltige Felder, Speichern-Leiste unten (Zielbild office-firmendaten).
+  if (office) {
+    return (
+      <div>
+        <div className="max-w-[860px] space-y-4 pb-5">
+        <Karte titel="Unternehmen">
+          <p className="mb-3 text-sekundaer text-label2">Erscheint auf Angeboten, Rechnungen und im Kundenportal.</p>
+          <div className="mb-4">{logoBereich}</div>
+          <div className="grid grid-cols-2 gap-x-4 gap-y-3.5">
+            {feld("Straße und Hausnummer", strasse, setStrasse, { platzhalter: "Straße, Nr.", breit: true })}
+            {feld("PLZ", plz, setPlz)}
+            {feld("Ort", ort, setOrt)}
+            {feld("Land", land, setLand, { platzhalter: "z. B. DE", maxLength: 2, gross: true })}
+            {feld("Geschäftsführung", geschaeftsfuehrung, setGeschaeftsfuehrung)}
+            {feld("Handelsregister", handelsregister, setHandelsregister)}
+            {feld("Telefon", telefon, setTelefon)}
+            {feld("E-Mail", email, setEmail)}
+            {feld("Website", website, setWebsite, { breit: true })}
+          </div>
+        </Karte>
+        <Karte titel="Steuer und Bank">
+          <p className="mb-3 text-sekundaer text-label2">Pflichtangaben für E-Rechnungen (XRechnung, ZUGFeRD).</p>
+          <div className="grid grid-cols-2 gap-x-4 gap-y-3.5">
+            {feld("USt-IdNr.", ustIdnr, setUstIdnr)}
+            {feld("Steuernummer", steuernummer, setSteuernummer, { platzhalter: "z. B. 215/5123/4567" })}
+            {feld("Bank", bankName, setBankName)}
+            {feld("IBAN", iban, setIban)}
+            {feld("BIC", bic, setBic)}
+          </div>
+        </Karte>
+        <Karte titel="Rechtstexte">{rechtstexte}</Karte>
+        <Karte titel="Rechnungsoptionen">
+          <div className="space-y-3">{rechnungsoptionen}</div>
+        </Karte>
+        </div>
+        {speichern}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-3 card-ap p-4">
       <div>
         <h2 className="flex items-center gap-1.5 text-fliess font-semibold text-label">
-          <Building2 size={15} strokeWidth={2} className="text-violet-500" /> Firmenprofil
+          <Building2 size={15} strokeWidth={2} className="text-label2" /> Firmenprofil
         </h2>
         <p className="mt-1 text-sekundaer text-label2">
           Diese Angaben erscheinen im Briefkopf und in der Fußzeile eurer Angebots-PDFs.
         </p>
       </div>
 
-      <div className="flex items-center gap-3">
-        {logoUrl?.url ? (
-          <img src={logoUrl.url} alt="Firmenlogo" className="h-12 max-w-[160px] object-contain" />
-        ) : (
-          <span className="text-sekundaer text-label2">Kein Logo hinterlegt</span>
-        )}
-        <label className="btn-touch cursor-pointer btn-ap px-3 py-1.5 text-sekundaer font-medium">
-          Logo hochladen
-          <input
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) logoUploadMutation.mutate(file);
-              e.target.value = "";
-            }}
-          />
-        </label>
-        {einstellungen.logo_object_key && (
-          <button
-            onClick={() => logoRemoveMutation.mutate()}
-            disabled={logoRemoveMutation.isPending}
-            className="btn-touch text-sekundaer font-medium text-st-fehlt disabled:opacity-50 "
-          >
-            Entfernen
-          </button>
-        )}
-      </div>
+      {logoBereich}
 
       <input
         value={strasse}
@@ -193,121 +380,43 @@ function FirmenprofilSection({ einstellungen }: { einstellungen: MandantEinstell
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <div>
-          <label htmlFor="firma-impressum-url" className="mb-1 block text-sekundaer font-medium text-label2">
-            Impressum-URL
-          </label>
-          <input
-            id="firma-impressum-url"
-            type="url"
-            inputMode="url"
-            value={impressumUrl}
-            onChange={(e) => setImpressumUrl(e.target.value)}
-            placeholder="https://"
-            aria-invalid={impressumUrlFehlt}
-            aria-describedby="firma-rechtstext-hilfe"
-            className={`w-full ${inputClass}`}
-          />
-          {impressumUrlFehlt && (
-            <p role="alert" className="mt-1 text-sekundaer text-st-fehlt">
-              Bitte eine URL mit http:// oder https:// angeben.
-            </p>
-          )}
-        </div>
-        <div>
-          <label htmlFor="firma-datenschutz-url" className="mb-1 block text-sekundaer font-medium text-label2">
-            Datenschutz-URL
-          </label>
-          <input
-            id="firma-datenschutz-url"
-            type="url"
-            inputMode="url"
-            value={datenschutzUrl}
-            onChange={(e) => setDatenschutzUrl(e.target.value)}
-            placeholder="https://"
-            aria-invalid={datenschutzUrlFehlt}
-            aria-describedby="firma-rechtstext-hilfe"
-            className={`w-full ${inputClass}`}
-          />
-          {datenschutzUrlFehlt && (
-            <p role="alert" className="mt-1 text-sekundaer text-st-fehlt">
-              Bitte eine URL mit http:// oder https:// angeben.
-            </p>
-          )}
-        </div>
-        <p id="firma-rechtstext-hilfe" className="text-sekundaer text-label2 sm:col-span-2">
-          Leer lassen = automatische Platzhalter-Seite mit deinen Firmendaten
-        </p>
-      </div>
+      {rechtstexte}
+      {rechnungsoptionen}
+      {speichern}
+    </div>
+  );
+}
 
-      <label className="flex items-center gap-2 text-fliess text-label">
-        <input
-          type="checkbox"
-          checked={istKleinunternehmer}
-          onChange={(e) => setIstKleinunternehmer(e.target.checked)}
-        />
-        Kleinunternehmer nach § 19 UStG (keine Umsatzsteuer auf Rechnungen)
+/** Beschriftetes Textfeld der Office-Firmendaten (Mockup `.fld`). Zweispaltig; `breit` belegt beide Spalten. */
+function Eingabe({
+  label,
+  wert,
+  onChange,
+  platzhalter,
+  breit = false,
+  maxLength,
+}: {
+  label: string;
+  wert: string;
+  onChange: (v: string) => void;
+  platzhalter?: string;
+  breit?: boolean;
+  maxLength?: number;
+}) {
+  const id = useId();
+  return (
+    <div className={breit ? "col-span-2" : ""}>
+      <label htmlFor={id} className="mb-1.5 block text-sekundaer font-medium text-label">
+        {label}
       </label>
-
-      <fieldset className="space-y-1.5">
-        <legend className="text-fliess font-medium text-label">E-Rechnung (XRechnung / ZUGFeRD)</legend>
-        <p className="text-sekundaer text-label2">
-          Rechnungen werden beim Versand mit eingebetteter bzw. beiliegender E-Rechnungs-XML erzeugt, sobald alle
-          Pflichtangaben vorhanden sind. Fehlen Angaben, ist der Versand gesperrt und die Meldung nennt, was fehlt.
-          Kunden mit Leitweg-ID (Behörden) bekommen eine XRechnung, alle anderen ZUGFeRD.
-        </p>
-        {E_RECHNUNG_MODI.map((o) => (
-          <label key={o.wert} className="flex items-start gap-2 text-fliess text-label">
-            <input
-              type="radio"
-              name="e-rechnung-modus"
-              className="mt-0.5"
-              value={o.wert}
-              checked={eRechnungModusWahl === o.wert}
-              onChange={() => setERechnungModusWahl(o.wert)}
-            />
-            <span>
-              {o.label}
-              <span className="mt-0.5 block text-sekundaer text-label2">{o.hinweis}</span>
-            </span>
-          </label>
-        ))}
-        {eRechnungModusWahl !== "aus" && (
-          <p className="text-sekundaer text-label2">
-            Für die XRechnung zusätzlich nötig: Telefon, E-Mail und IBAN oben sowie die Leitweg-ID am Kunden.
-          </p>
-        )}
-      </fieldset>
-
-      <label className="flex items-start gap-2 text-fliess text-label">
-        <input
-          type="checkbox"
-          className="mt-0.5"
-          checked={privatkundenHinweise}
-          onChange={(e) => setPrivatkundenHinweise(e.target.checked)}
-        />
-        <span>
-          Hinweise für Privatkunden auf Rechnungen
-          <span className="mt-0.5 block text-sekundaer text-label2">
-            Aufbewahrungspflicht von zwei Jahren (§ 14 Abs. 4 Nr. 9 UStG) und – wenn die Positionen aus Zeiterfassung
-            und Material stammen – der Ausweis der Arbeitskosten für die Steuerermäßigung nach § 35a EStG.
-          </span>
-        </span>
-      </label>
-
-      <div className="flex items-center gap-2">
-        <button
-          onClick={() => speichernMutation.mutate()}
-          disabled={speichernMutation.isPending || impressumUrlFehlt || datenschutzUrlFehlt}
-          className="btn-touch rounded-md btn-ap-primary px-3 py-1.5 text-sekundaer font-medium disabled:opacity-50"
-        >
-          Speichern
-        </button>
-        {speichernMutation.isSuccess && (
-          <span className="text-sekundaer text-st-erledigt ">Gespeichert.</span>
-        )}
-      </div>
+      <input
+        id={id}
+        value={wert}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={platzhalter}
+        maxLength={maxLength}
+        className="field-ap"
+      />
     </div>
   );
 }
@@ -780,7 +889,6 @@ function ImapZeile({ integration }: { integration: MandantIntegration }) {
 }
 
 export function IntegrationenPage() {
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
   const [host, setHost] = useState("");
@@ -805,6 +913,8 @@ export function IntegrationenPage() {
     queryKey: ["mandant-einstellungen"],
     queryFn: mandantEinstellungenApi.get,
   });
+
+  const [reiter, setReiter] = useState<"unternehmen" | "rechnung" | "integrationen" | "betrieb">("unternehmen");
 
   const schedulerMutation = useMutation({
     mutationFn: (stunde: number | null) => mandantEinstellungenApi.update({ scheduler_stunde_utc: stunde }),
@@ -855,14 +965,202 @@ export function IntegrationenPage() {
   const smtp = integrationen?.find((i) => i.typ === "smtp");
   const imap = integrationen?.find((i) => i.typ === "imap");
 
+  if (istOfficeHost()) {
+    const betriebsKarte = (
+      <div className="max-w-[860px] space-y-4">
+        {einstellungen && <MfaPflichtSection einstellungen={einstellungen} />}
+        {einstellungen && <PortalVerbraucherschutzSection einstellungen={einstellungen} />}
+      {einstellungen && (
+      <div className="card-ap p-4">
+        <h2 className="mb-1 text-fliess font-semibold text-label">
+          Prüfzyklen-/Mahnwesen-Uhrzeit
+        </h2>
+        <p className="mb-2 text-meta text-label2">
+          Uhrzeit (UTC), zu der der tägliche Hintergrund-Lauf für diesen Betrieb
+          geprüfte/überfällige Vorgänge und Rechnungen bearbeitet.
+        </p>
+        <div className="flex items-center gap-2">
+          <Select
+            className="w-auto"
+            value={einstellungen.scheduler_stunde_utc ?? ""}
+            onChange={(e) =>
+              schedulerMutation.mutate(e.target.value === "" ? null : Number(e.target.value))
+            }
+            groesse="kompakt"
+          >
+            <option value="">Standard ({einstellungen.effektive_scheduler_stunde_utc.toString().padStart(2, "0")}:00 UTC)</option>
+            {Array.from({ length: 24 }, (_, h) => (
+              <option key={h} value={h}>
+                {h.toString().padStart(2, "0")}:00 UTC
+              </option>
+            ))}
+          </Select>
+          {schedulerMutation.isPending && (
+            <span className="text-sekundaer text-label2">Speichert…</span>
+          )}
+        </div>
+      </div>
+    )}
+        {einstellungen && <WiedervorlageSection einstellungen={einstellungen} />}
+        {einstellungen && <VorOrtAnonymisierungSection einstellungen={einstellungen} />}
+        {einstellungen && <FahrzeitAbrechnungSection einstellungen={einstellungen} />}
+      </div>
+    );
+    return (
+      <div>
+        <SeitenKopf titel="Firmendaten & Integrationen" />
+        <Reiter
+          ariaLabel="Bereiche"
+          aktiv={reiter}
+          onWechsel={setReiter}
+          reiter={[
+            { key: "unternehmen", label: "Unternehmen" },
+            { key: "rechnung", label: "Rechnungsstellung" },
+            { key: "integrationen", label: "Integrationen", zaehler: integrationen?.length ?? 0 },
+            { key: "betrieb", label: "Betrieb und Sicherheit" },
+          ]}
+        />
+        <div role="tabpanel" aria-labelledby={reiterId(reiter)}>
+          {reiter === "unternehmen" && einstellungen && <FirmenprofilSection einstellungen={einstellungen} />}
+          {reiter === "rechnung" && einstellungen && (
+            <div className="max-w-[860px] space-y-4">
+              <ErloeskontenSection einstellungen={einstellungen} />
+              <DatevSection einstellungen={einstellungen} />
+              <MahnwesenSection einstellungen={einstellungen} />
+            </div>
+          )}
+          {reiter === "integrationen" && (
+            <div className="max-w-[860px] space-y-4">
+              <p className="text-sekundaer text-label2">
+                SMTP wird für den "Passwort vergessen"-Link im Kundenportal genutzt. Ohne
+                konfiguriertes SMTP kann ein Mitarbeiter das Passwort eines Kunden weiterhin
+                direkt über den Kunden setzen.
+              </p>
+
+              {smtp ? (
+                <SmtpZeile integration={smtp} />
+              ) : showForm ? (
+                <div className="space-y-2 card-ap p-4">
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      value={host}
+                      onChange={(e) => setHost(e.target.value)}
+                      placeholder="Host"
+                      className="border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-2 py-1.5 text-zeile text-label"
+                    />
+                    <input
+                      value={port}
+                      onChange={(e) => setPort(e.target.value)}
+                      placeholder="Port"
+                      className="border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-2 py-1.5 text-zeile text-label"
+                    />
+                    <input
+                      value={user}
+                      onChange={(e) => setUser(e.target.value)}
+                      placeholder="Benutzername"
+                      className="border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-2 py-1.5 text-zeile text-label"
+                    />
+                    <input
+                      value={fromAddress}
+                      onChange={(e) => setFromAddress(e.target.value)}
+                      placeholder="Absender-Adresse"
+                      className="border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-2 py-1.5 text-zeile text-label"
+                    />
+                  </div>
+                  <input
+                    type="password"
+                    value={secret}
+                    onChange={(e) => setSecret(e.target.value)}
+                    placeholder="Passwort"
+                    className="w-full border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-2 py-1.5 text-zeile text-label"
+                  />
+                  <button
+                    disabled={!host || !fromAddress || createMutation.isPending}
+                    onClick={() => createMutation.mutate()}
+                    className="btn-touch w-full rounded-md btn-ap-primary px-3 py-1.5 text-sekundaer font-medium disabled:opacity-50"
+                  >
+                    SMTP einrichten
+                  </button>
+                </div>
+              ) : (
+                <button
+                  onClick={() => setShowForm(true)}
+                  className="btn-touch w-full rounded-md bg-card py-2.5 text-sekundaer font-medium text-label shadow-xs dark:shadow-none dark:ring-1 "
+                >
+                  + SMTP einrichten
+                </button>
+              )}
+
+              <p className="text-sekundaer text-label2">
+                Mit einem IMAP-Postfach (z.B. rechnung@deine-domain.de) werden Rechnungs-E-Mails automatisch
+                abgeholt: jeder PDF-Anhang landet als Entwurf im Rechnungseingang, den ein Mitarbeiter dort
+                gegen den Beleg prüft und bestätigt.
+              </p>
+
+              {imap ? (
+                <ImapZeile integration={imap} />
+              ) : showImapForm ? (
+                <div className="space-y-2 card-ap p-4">
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      value={imapHost}
+                      onChange={(e) => setImapHost(e.target.value)}
+                      placeholder="Host"
+                      className="border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-2 py-1.5 text-zeile text-label"
+                    />
+                    <input
+                      value={imapPort}
+                      onChange={(e) => setImapPort(e.target.value)}
+                      placeholder="Port"
+                      className="border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-2 py-1.5 text-zeile text-label"
+                    />
+                    <input
+                      value={imapUser}
+                      onChange={(e) => setImapUser(e.target.value)}
+                      placeholder="Postfach-Adresse"
+                      className="border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-2 py-1.5 text-zeile text-label"
+                    />
+                    <input
+                      value={imapMailbox}
+                      onChange={(e) => setImapMailbox(e.target.value)}
+                      placeholder="Ordner (z.B. INBOX)"
+                      className="border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-2 py-1.5 text-zeile text-label"
+                    />
+                  </div>
+                  <input
+                    type="password"
+                    value={imapSecret}
+                    onChange={(e) => setImapSecret(e.target.value)}
+                    placeholder="Passwort"
+                    className="w-full border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-2 py-1.5 text-zeile text-label"
+                  />
+                  <button
+                    disabled={!imapHost || !imapUser || createImapMutation.isPending}
+                    onClick={() => createImapMutation.mutate()}
+                    className="btn-touch w-full rounded-md btn-ap-primary px-3 py-1.5 text-sekundaer font-medium disabled:opacity-50"
+                  >
+                    IMAP einrichten
+                  </button>
+                </div>
+              ) : (
+                <button
+                  onClick={() => setShowImapForm(true)}
+                  className="btn-touch w-full rounded-md bg-card py-2.5 text-sekundaer font-medium text-label shadow-xs dark:shadow-none dark:ring-1 "
+                >
+                  + IMAP einrichten
+                </button>
+              )}
+            </div>
+          )}
+          {reiter === "betrieb" && betriebsKarte}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
-      <button onClick={() => navigate(-1)} className="text-sekundaer text-label2">
-        ← Zurück
-      </button>
-      <h1 className="flex items-center gap-1.5 text-titel-mobil font-bold text-label">
-        <Plug size={19} strokeWidth={2} className="text-indigo-500" /> Integrationen
-      </h1>
+      <FeldDetailKopf titel="Integrationen" />
 
       {einstellungen && <FirmenprofilSection einstellungen={einstellungen} />}
       {einstellungen && <MfaPflichtSection einstellungen={einstellungen} />}

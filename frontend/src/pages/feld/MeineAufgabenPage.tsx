@@ -1,12 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
-import { Check, ChevronDown, ListChecks } from "lucide-react";
+import { Check, ChevronDown, ListChecks, Plus } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { projekteApi } from "../../api/endpoints";
 import { EmptyState } from "../../components/EmptyState";
 import { FehlerZustand } from "../../components/FehlerZustand";
-import { SegmentedControl } from "../../components/apple/SegmentedControl";
+import { FilterChip } from "../../components/apple/FilterChip";
+import { FeldSeitenkopf } from "../../components/feld/FeldSeitenkopf";
+import { RundKnopf } from "../../components/feld/RundKnopf";
 import { FilterLeiste } from "../../components/filter/FilterLeiste";
 import { GruppierenMenue } from "../../components/filter/GruppierenMenue";
 import { SkeletonList } from "../../components/Skeleton";
@@ -46,13 +48,8 @@ export function MeineAufgabenPage() {
   const gruppiertLabel = GRUPPIERUNGEN.find((g) => g.wert === z.wirksameGruppierung)?.label;
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-titel-mobil font-bold text-label">Meine Aufgaben</h1>
-        <button type="button" onClick={() => setPanelAufgabe(null)} className="btn-touch text-zeile font-medium text-tint-text">
-          + Neue Aufgabe
-        </button>
-      </div>
+    <div className="space-y-3 px-1">
+      <FeldSeitenkopf titel="Meine Aufgaben" aktionen={<RundKnopf icon={Plus} label="Neue Aufgabe" onClick={() => setPanelAufgabe(null)} primaer />} />
 
       <FilterLeiste
         felder={z.felder}
@@ -75,17 +72,18 @@ export function MeineAufgabenPage() {
         }
       />
 
-      <SegmentedControl
-        ariaLabel="Aufgaben"
-        groesse="mobil"
-        volleBreite
-        wert={z.segment}
-        onChange={z.setSegment}
-        optionen={SEGMENTE.map((s) => ({
-          wert: s.wert,
-          label: s.wert === "offen" ? `Offen ${z.zahlen.offen}` : `Erledigt${z.anzahlErledigt !== null ? ` ${z.anzahlErledigt}` : ""}`,
-        }))}
-      />
+      <div role="group" aria-label="Aufgaben" className="flex gap-2">
+        {SEGMENTE.map((seg) => (
+          <FilterChip
+            key={seg.wert}
+            groesse="feld"
+            label={seg.wert === "offen" ? "Offen" : "Erledigt"}
+            anzahl={seg.wert === "offen" ? z.zahlen.offen : (z.anzahlErledigt ?? undefined)}
+            aktiv={z.segment === seg.wert}
+            onClick={() => z.setSegment(seg.wert)}
+          />
+        ))}
+      </div>
 
       {gruppiertLabel && z.wirksameGruppierung !== "keine" && <p className="text-sekundaer text-label2">Gruppiert nach {gruppiertLabel}</p>}
 
@@ -123,8 +121,8 @@ export function MeineAufgabenPage() {
                   type="button"
                   aria-expanded={!zu}
                   onClick={() => z.gruppeUmschalten(g.key)}
-                  className={`flex w-full items-center gap-1 px-1 pt-2 text-left text-meta font-bold tracking-wide uppercase ${
-                    g.warnung ? "text-st-fehlt" : "text-label2"
+                  className={`mx-1 mt-3 flex w-full items-center gap-1 text-left text-sekundaer font-semibold ${
+                    g.warnung ? "text-st-fehlt" : "text-label3"
                   }`}
                 >
                   <ChevronDown size={13} strokeWidth={2} className={`shrink-0 transition-transform ${zu ? "-rotate-90" : ""}`} aria-hidden="true" />
@@ -145,7 +143,7 @@ export function MeineAufgabenPage() {
                       // .card-ap bringt Rand und Schatten unlayered mit; die gewinnen gegen Tailwind-Utilities
                       // (Cascade-Layer-Falle, siehe DESIGN.md). Der rote Rahmen der überfälligen Karte muss
                       // deshalb inline gesetzt werden.
-                      className="card-ap card-interactive flex cursor-pointer gap-2.5 p-3"
+                      className="card-ap card-feld card-interactive flex cursor-pointer gap-3 px-4 py-3.5"
                       style={ueberfaellig ? { borderColor: "var(--st-fehlt-dot)", borderWidth: 1 } : undefined}
                     >
                       <button

@@ -1,4 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { EckdatenKachel } from "../../components/apple/EckdatenKachel";
+import { Karte } from "../../components/apple/Karte";
+import { VerknuepfungsLink } from "../../components/apple/VerknuepfungsLink";
 import { VorgangStatusPille } from "../../components/VorgangStatusPille";
 import { Boxes, Inbox, Repeat, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
@@ -6,6 +9,8 @@ import { useNavigate, useParams } from "react-router-dom";
 
 import { anlagenApi, standorteApi } from "../../api/endpoints";
 import { ApiError } from "../../api/client";
+import { DetailKopf } from "../../office/DetailKopf";
+import { istOfficeHost } from "../../office/hostname";
 import { EmptyState } from "../../components/EmptyState";
 import { useAuth } from "../../context/AuthContext";
 import type { Adresse } from "../../types";
@@ -13,7 +18,9 @@ import { FehlerZustand } from "../../components/FehlerZustand";
 import { useBestaetigung } from "../../components/ConfirmDialog";
 import { DetailSkeleton } from "../../components/Skeleton";
 import { Select } from "../../components/apple/Select";
-import { AktionsMenue } from "../../components/AktionsMenue";
+import { AktionsMenue, type AktionsMenueEintrag } from "../../components/AktionsMenue";
+import { FeldDetailKopf } from "../../components/feld/FeldDetailKopf";
+import { FeldAbschnitt, FeldKachel, FeldKartenListe, FeldZeile } from "../../components/feld/FeldListe";
 
 function AdresseBearbeiten({
   standortId,
@@ -62,7 +69,7 @@ function AdresseBearbeiten({
               setForm({ strasse: adresse.strasse ?? "", plz: adresse.plz ?? "", ort: adresse.ort ?? "" });
               setBearbeiten(true);
             }}
-            className="btn-touch text-sekundaer font-medium text-tint "
+            className="btn-touch text-sekundaer font-medium text-label hover:underline"
           >
             Bearbeiten
           </button>
@@ -77,33 +84,33 @@ function AdresseBearbeiten({
         value={form.strasse}
         onChange={(e) => setForm({ ...form, strasse: e.target.value })}
         placeholder="Straße + Hausnr."
-        className="w-full border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-2 py-1.5 text-zeile text-label"
+        className="field-ap"
       />
       <div className="grid grid-cols-2 gap-2">
         <input
           value={form.plz}
           onChange={(e) => setForm({ ...form, plz: e.target.value })}
           placeholder="PLZ"
-          className="w-full border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-2 py-1.5 text-zeile text-label"
+          className="field-ap"
         />
         <input
           value={form.ort}
           onChange={(e) => setForm({ ...form, ort: e.target.value })}
           placeholder="Ort"
-          className="w-full border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-2 py-1.5 text-zeile text-label"
+          className="field-ap"
         />
       </div>
       <div className="flex gap-2">
         <button
           onClick={() => speichernMutation.mutate()}
           disabled={speichernMutation.isPending}
-          className="btn-touch flex-1 rounded-md btn-ap-primary py-1.5 text-sekundaer font-medium disabled:opacity-50"
+          className="btn-ap-primary max-md:min-h-[44px] flex-1 px-3 text-sekundaer font-semibold disabled:opacity-50"
         >
           Speichern
         </button>
         <button
           onClick={() => setBearbeiten(false)}
-          className="btn-touch flex-1 rounded-md border border-sep py-1.5 text-sekundaer font-medium text-label "
+          className="btn-ap max-md:min-h-[44px] flex-1 px-3 text-sekundaer font-semibold"
         >
           Abbrechen
         </button>
@@ -183,12 +190,12 @@ function AnlagenVerwaltung({
   if (modus === "keine") {
     return (
       <div className="flex gap-3">
-        <button onClick={() => setModus("neu")} className="btn-touch text-sekundaer font-medium text-tint ">
+        <button onClick={() => setModus("neu")} className="btn-ap max-md:min-h-[44px] px-3 py-1.5 text-sekundaer font-semibold">
           + Neue Anlage
         </button>
         <button
           onClick={() => setModus("zuordnen")}
-          className="btn-touch text-sekundaer font-medium text-tint "
+          className="btn-ap max-md:min-h-[44px] px-3 py-1.5 text-sekundaer font-semibold"
         >
           Bestehende Anlage zuordnen
         </button>
@@ -204,27 +211,27 @@ function AnlagenVerwaltung({
           value={bezeichnung}
           onChange={(e) => setBezeichnung(e.target.value)}
           placeholder="Bezeichnung"
-          className="btn-touch w-full border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-3 py-2 text-label"
+          className="field-ap"
         />
         <input
           value={anlagentyp}
           onChange={(e) => setAnlagentyp(e.target.value)}
           placeholder="Typ (optional)"
-          className="btn-touch w-full border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-3 py-2 text-label"
+          className="field-ap"
         />
         {error && <p className="text-fliess text-st-fehlt ">{error}</p>}
         <div className="flex gap-2">
           <button
             type="submit"
             disabled={neuMutation.isPending}
-            className="btn-touch flex-1 rounded-md btn-ap-primary py-2 text-sekundaer font-medium disabled:opacity-50"
+            className="btn-ap-primary max-md:min-h-[44px] flex-1 px-3 text-sekundaer font-semibold disabled:opacity-50"
           >
             Anlegen
           </button>
           <button
             type="button"
             onClick={reset}
-            className="btn-touch flex-1 rounded-md border border-sep py-2 text-sekundaer font-medium text-label "
+            className="btn-ap max-md:min-h-[44px] flex-1 px-3 text-sekundaer font-semibold"
           >
             Abbrechen
           </button>
@@ -257,14 +264,14 @@ function AnlagenVerwaltung({
         <button
           disabled={!zuordnenId || zuordnenMutation.isPending}
           onClick={() => zuordnenMutation.mutate()}
-          className="btn-touch flex-1 rounded-md btn-ap-primary py-2 text-sekundaer font-medium disabled:opacity-50"
+          className="btn-ap-primary max-md:min-h-[44px] flex-1 px-3 text-sekundaer font-semibold disabled:opacity-50"
         >
           Zuordnen
         </button>
         <button
           type="button"
           onClick={reset}
-          className="btn-touch flex-1 rounded-md border border-sep py-2 text-sekundaer font-medium text-label "
+          className="btn-ap max-md:min-h-[44px] flex-1 px-3 text-sekundaer font-semibold"
         >
           Abbrechen
         </button>
@@ -305,14 +312,142 @@ export function StandortDetailPage() {
   if (ladeFehler && !profil) return <FehlerZustand fehler={ladeFehler} was="Der Standort" zurueck onErneut={() => void neuLaden()} className="py-6" />;
   if (isLoading || !profil) return <DetailSkeleton />;
 
+  if (!istOfficeHost()) {
+    const menueEintraege: AktionsMenueEintrag[] = [
+      ...(kannVerwalten
+        ? [
+            {
+              label: profil.aktiv ? "Deaktivieren" : "Aktivieren",
+              icon: Repeat,
+              disabled: toggleAktivMutation.isPending,
+              onClick: () => toggleAktivMutation.mutate(),
+            },
+          ]
+        : []),
+      ...(kannLoeschen
+        ? [
+            {
+              label: "Standort löschen",
+              icon: Trash2,
+              destruktiv: true,
+              disabled: deleteMutation.isPending,
+              onClick: async () => {
+                if (await bestaetigen({ titel: "Standort löschen?", text: "Verknüpfte Daten wandern in den Papierkorb.", bestaetigenLabel: "Löschen" })) {
+                  deleteMutation.mutate();
+                }
+              },
+            },
+          ]
+        : []),
+    ];
+    return (
+      <div className="space-y-4 @container">
+        <FeldDetailKopf
+          titel={profil.bezeichnung}
+          ueber={
+            !profil.aktiv ? (
+              <span className="rounded-[var(--radius-ap-pill)] bg-fill px-2 py-0.5 text-meta font-medium text-label">inaktiv</span>
+            ) : undefined
+          }
+          unter={
+            <>
+              {profil.kunde && (
+                <VerknuepfungsLink to={`/kunden/${profil.kunde.id}`} className="text-fliess">
+                  {profil.kunde.name}
+                </VerknuepfungsLink>
+              )}
+              <AdresseBearbeiten standortId={id!} adresse={profil.adresse} kannVerwalten={kannVerwalten} />
+            </>
+          }
+          menue={
+            menueEintraege.length > 0 ? <AktionsMenue label="Weitere Aktionen" touch eintraege={menueEintraege} /> : undefined
+          }
+        />
 
-  return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <button onClick={() => navigate(-1)} className="text-sekundaer text-label2">
-          ← Zurück
-        </button>
-        {kannLoeschen && (
+        <div className="grid grid-cols-2 gap-2.5">
+          <EckdatenKachel icon={Inbox} label="Vorgänge" wert={String(Object.values(profil.vorgaenge_nach_status).reduce((a, b) => a + b, 0))} zweiteZeile="an diesem Standort" />
+          <EckdatenKachel icon={Boxes} label="Anlagen" wert={String(profil.anlagen.length)} zweiteZeile="Betriebsmittel am Standort" />
+          <EckdatenKachel icon={Repeat} label="Status" wert={profil.aktiv ? "Aktiv" : "Inaktiv"} zweiteZeile={profil.aktiv ? "wird bedient" : "keine neuen Vorgänge"} />
+        </div>
+
+        <Karte titel="Auswertung">
+          {Object.keys(profil.vorgaenge_nach_status).length === 0 ? (
+            <p className="text-sekundaer text-label3">Noch keine Vorgänge an diesem Standort.</p>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {Object.entries(profil.vorgaenge_nach_status).map(([status, anzahl]) => (
+                <VorgangStatusPille key={status} status={status} anzahl={anzahl} />
+              ))}
+            </div>
+          )}
+        </Karte>
+
+        <div>
+          <FeldAbschnitt titel="Anlagen am Standort" rechts={profil.anlagen.length} />
+          {profil.anlagen.length === 0 ? (
+            <EmptyState icon={Boxes} text="Keine Anlagen an diesem Standort." className="py-4" />
+          ) : (
+            <FeldKartenListe className="mb-3">
+              {profil.anlagen.map((a, i) => (
+                <FeldZeile
+                  key={a.id}
+                  kachel={<FeldKachel icon={Boxes} />}
+                  titel={a.bezeichnung}
+                  unter={a.anlagentyp ?? undefined}
+                  rechts={
+                    !a.aktiv ? (
+                      <span className="rounded-[var(--radius-ap-pill)] border border-sep px-2 py-0.5 text-meta text-label">inaktiv</span>
+                    ) : undefined
+                  }
+                  to={`/anlagen/${a.id}`}
+                  last={i === profil.anlagen.length - 1}
+                />
+              ))}
+            </FeldKartenListe>
+          )}
+          <AnlagenVerwaltung
+            standortId={id!}
+            kundeId={profil.kunde_id}
+            vorhandeneAnlageIds={new Set(profil.anlagen.map((a) => a.id))}
+            kannVerwalten={kannVerwalten}
+          />
+        </div>
+
+        <div>
+          <FeldAbschnitt titel="Vorgänge am Standort" rechts={profil.vorgaenge.length} />
+          {profil.vorgaenge.length === 0 ? (
+            <EmptyState icon={Inbox} text="Keine Vorgänge." className="py-4" />
+          ) : (
+            <FeldKartenListe>
+              {profil.vorgaenge.map((v, i) => (
+                <FeldZeile
+                  key={v.id}
+                  titel={v.titel}
+                  unter={
+                    <>
+                      {v.vorgangsnummer}
+                      {v.dauerauftrag_id && (
+                        <>
+                          {" · "}
+                          <Repeat size={12} strokeWidth={1.75} className="inline" aria-label="Dauerauftrag" />
+                        </>
+                      )}
+                    </>
+                  }
+                  rechts={<VorgangStatusPille status={v.status} />}
+                  to={`/vorgaenge/${v.id}`}
+                  last={i === profil.vorgaenge.length - 1}
+                />
+              ))}
+            </FeldKartenListe>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  const office = istOfficeHost();
+  const loeschMenue = kannLoeschen && (
           <AktionsMenue
             label="Weitere Aktionen"
             touch
@@ -330,62 +465,64 @@ export function StandortDetailPage() {
               },
             ]}
           />
-        )}
+  );
+  const aktivKnopf = kannVerwalten && (
+    <button
+      onClick={() => toggleAktivMutation.mutate()}
+      disabled={toggleAktivMutation.isPending}
+      className="btn-ap max-md:min-h-[44px] shrink-0 px-3 py-1.5 text-sekundaer font-semibold disabled:opacity-50"
+    >
+      {profil.aktiv ? "Deaktivieren" : "Aktivieren"}
+    </button>
+  );
+  const eckdaten = (
+      <div className="grid grid-cols-2 gap-2.5 @2xl:grid-cols-3">
+        <EckdatenKachel icon={Inbox} label="Vorgänge" wert={String(Object.values(profil.vorgaenge_nach_status).reduce((a, b) => a + b, 0))} zweiteZeile="an diesem Standort" />
+        <EckdatenKachel icon={Boxes} label="Anlagen" wert={String(profil.anlagen.length)} zweiteZeile="Betriebsmittel am Standort" />
+        <EckdatenKachel icon={Repeat} label="Status" wert={profil.aktiv ? "Aktiv" : "Inaktiv"} zweiteZeile={profil.aktiv ? "wird bedient" : "keine neuen Vorgänge"} />
       </div>
+  );
 
-      <div className="card-ap p-4">
-        <div className="flex items-start justify-between">
-          <h1 className="text-titel-mobil font-bold text-label">{profil.bezeichnung}</h1>
-          {kannVerwalten && (
-            <button
-              onClick={() => toggleAktivMutation.mutate()}
-              disabled={toggleAktivMutation.isPending}
-              className="btn-touch shrink-0 rounded-md bg-fill px-3 py-1.5 text-sekundaer font-semibold text-label disabled:opacity-50 "
-            >
-              {profil.aktiv ? "Deaktivieren" : "Aktivieren"}
-            </button>
-          )}
-        </div>
-        {!profil.aktiv && (
-          <span className="mt-1 inline-block border rounded-[var(--radius-ap-pill)] border-sep px-2 py-0.5 text-meta text-label">
-            inaktiv
-          </span>
-        )}
-        {profil.kunde && (
-          <button
-            onClick={() => navigate(`/kunden/${profil.kunde!.id}`)}
-            className="mt-1 block text-sekundaer text-tint underline-offset-2 hover:underline "
-          >
-            {profil.kunde.name}
-          </button>
-        )}
-        <AdresseBearbeiten standortId={id!} adresse={profil.adresse} kannVerwalten={kannVerwalten} />
-      </div>
-
-      <div className="card-ap p-4">
-        <h2 className="mb-2 text-fliess font-semibold text-label2">Auswertung</h2>
-        {Object.keys(profil.vorgaenge_nach_status).length === 0 ? (
-          <p className="text-sekundaer text-label2">Noch keine Vorgänge an diesem Standort.</p>
-        ) : (
-          <div className="flex flex-wrap gap-2">
-            {Object.entries(profil.vorgaenge_nach_status).map(([status, anzahl]) => (
-              <VorgangStatusPille key={status} status={status} anzahl={anzahl} />
-            ))}
-          </div>
-        )}
-      </div>
-
-      <div>
-        <h2 className="mb-2 text-fliess font-semibold text-label2">Assets an diesem Standort</h2>
+  if (office) {
+    return (
+      <div className="@container">
+        <DetailKopf
+          zurueckLabel={profil.kunde?.name ?? "Kunden"}
+          zurueckZiel={profil.kunde ? `/kunden/${profil.kunde.id}` : "/kunden"}
+          pfadEnde="Standort"
+          titel={profil.bezeichnung}
+          meta={
+            <>
+              {profil.kunde && (
+                <VerknuepfungsLink to={`/kunden/${profil.kunde.id}`} className="text-fliess">
+                  {profil.kunde.name}
+                </VerknuepfungsLink>
+              )}
+              {!profil.aktiv && <span className="rounded-full bg-fill px-2 py-0.5 text-meta font-medium text-label2">inaktiv</span>}
+              <AdresseBearbeiten standortId={id!} adresse={profil.adresse} kannVerwalten={kannVerwalten} />
+            </>
+          }
+          aktionen={
+            <>
+              {aktivKnopf}
+              {loeschMenue}
+            </>
+          }
+        />
+        <div className="space-y-4">
+          {eckdaten}
+          <div className="grid items-start gap-4 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+            <div className="space-y-4">
+      <Karte titel="Anlagen an diesem Standort">
         {profil.anlagen.length === 0 ? (
-          <EmptyState icon={Boxes} text="Keine Assets an diesem Standort." className="py-4" />
+          <EmptyState icon={Boxes} text="Keine Anlagen an diesem Standort." className="py-4" />
         ) : (
-          <div className="mb-2 space-y-2">
+          <div className="mb-3 divide-y-[0.5px] divide-sep">
             {profil.anlagen.map((a) => (
               <button
                 key={a.id}
                 onClick={() => navigate(`/anlagen/${a.id}`)}
-                className={`card-interactive btn-touch flex w-full items-center justify-between card-ap p-3 text-left ${
+                className={`btn-touch flex w-full items-center justify-between gap-3 py-2.5 text-left hover:bg-fill ${
                   a.aktiv ? "" : "opacity-60"
                 }`}
               >
@@ -408,19 +545,32 @@ export function StandortDetailPage() {
           vorhandeneAnlageIds={new Set(profil.anlagen.map((a) => a.id))}
           kannVerwalten={kannVerwalten}
         />
-      </div>
+      </Karte>
 
-      <div>
-        <h2 className="mb-2 text-fliess font-semibold text-label2">Vorgänge an diesem Standort</h2>
+            </div>
+            <div className="space-y-4">
+      <Karte titel="Auswertung">
+        {Object.keys(profil.vorgaenge_nach_status).length === 0 ? (
+          <p className="text-sekundaer text-label2">Noch keine Vorgänge an diesem Standort.</p>
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            {Object.entries(profil.vorgaenge_nach_status).map(([status, anzahl]) => (
+              <VorgangStatusPille key={status} status={status} anzahl={anzahl} />
+            ))}
+          </div>
+        )}
+      </Karte>
+
+      <Karte titel="Vorgänge an diesem Standort">
         {profil.vorgaenge.length === 0 ? (
           <EmptyState icon={Inbox} text="Keine Vorgänge." className="py-4" />
         ) : (
-          <div className="space-y-2">
+          <div className="divide-y-[0.5px] divide-sep">
             {profil.vorgaenge.map((v) => (
               <button
                 key={v.id}
                 onClick={() => navigate(`/vorgaenge/${v.id}`)}
-                className={`card-interactive btn-touch flex w-full items-center justify-between card-ap p-3 text-left ${
+                className={`btn-touch flex w-full items-center justify-between gap-3 py-2.5 text-left hover:bg-fill ${
                   v.status === "storniert" ? "opacity-60 grayscale" : ""
                 }`}
               >
@@ -441,7 +591,122 @@ export function StandortDetailPage() {
             ))}
           </div>
         )}
+      </Karte>
+            </div>
+          </div>
+        </div>
       </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4 @container">
+      <div className="flex items-center justify-between">
+        <button onClick={() => navigate(-1)} className="text-sekundaer text-label2">
+          ← Zurück
+        </button>
+        {loeschMenue}
+      </div>
+
+      <div className="card-ap p-4">
+        <div className="flex items-start justify-between">
+          <h1 className="font-heading text-titel-desktop font-semibold text-label">{profil.bezeichnung}</h1>
+          {aktivKnopf}
+        </div>
+        {!profil.aktiv && (
+          <span className="mt-1 inline-block border rounded-[var(--radius-ap-pill)] border-sep px-2 py-0.5 text-meta text-label">
+            inaktiv
+          </span>
+        )}
+        {profil.kunde && (
+          <div className="mt-1.5">
+            <VerknuepfungsLink to={`/kunden/${profil.kunde.id}`} className="text-fliess">
+              {profil.kunde.name}
+            </VerknuepfungsLink>
+          </div>
+        )}
+        <AdresseBearbeiten standortId={id!} adresse={profil.adresse} kannVerwalten={kannVerwalten} />
+      </div>
+
+      {eckdaten}
+
+      <Karte titel="Auswertung">
+        {Object.keys(profil.vorgaenge_nach_status).length === 0 ? (
+          <p className="text-sekundaer text-label2">Noch keine Vorgänge an diesem Standort.</p>
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            {Object.entries(profil.vorgaenge_nach_status).map(([status, anzahl]) => (
+              <VorgangStatusPille key={status} status={status} anzahl={anzahl} />
+            ))}
+          </div>
+        )}
+      </Karte>
+
+      <Karte titel="Anlagen an diesem Standort">
+        {profil.anlagen.length === 0 ? (
+          <EmptyState icon={Boxes} text="Keine Anlagen an diesem Standort." className="py-4" />
+        ) : (
+          <div className="mb-3 divide-y-[0.5px] divide-sep">
+            {profil.anlagen.map((a) => (
+              <button
+                key={a.id}
+                onClick={() => navigate(`/anlagen/${a.id}`)}
+                className={`btn-touch flex w-full items-center justify-between gap-3 py-2.5 text-left hover:bg-fill ${
+                  a.aktiv ? "" : "opacity-60"
+                }`}
+              >
+                <div>
+                  <div className="text-fliess font-medium text-label">{a.bezeichnung}</div>
+                  {a.anlagentyp && <div className="text-sekundaer text-label2">{a.anlagentyp}</div>}
+                </div>
+                {!a.aktiv && (
+                  <span className="border rounded-[var(--radius-ap-pill)] border-sep px-2 py-0.5 text-meta text-label">
+                    inaktiv
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+        )}
+        <AnlagenVerwaltung
+          standortId={id!}
+          kundeId={profil.kunde_id}
+          vorhandeneAnlageIds={new Set(profil.anlagen.map((a) => a.id))}
+          kannVerwalten={kannVerwalten}
+        />
+      </Karte>
+
+      <Karte titel="Vorgänge an diesem Standort">
+        {profil.vorgaenge.length === 0 ? (
+          <EmptyState icon={Inbox} text="Keine Vorgänge." className="py-4" />
+        ) : (
+          <div className="divide-y-[0.5px] divide-sep">
+            {profil.vorgaenge.map((v) => (
+              <button
+                key={v.id}
+                onClick={() => navigate(`/vorgaenge/${v.id}`)}
+                className={`btn-touch flex w-full items-center justify-between gap-3 py-2.5 text-left hover:bg-fill ${
+                  v.status === "storniert" ? "opacity-60 grayscale" : ""
+                }`}
+              >
+                <div>
+                  <div className="text-meta text-label2">
+                    {v.vorgangsnummer}
+                    {v.dauerauftrag_id && (
+                      <>
+                        {" · "}
+                        <Repeat size={11} strokeWidth={2} className="inline text-st-arbeit" />
+                      </>
+                    )}
+                  </div>
+                  <div className="text-fliess font-medium text-label">{v.titel}</div>
+                </div>
+                <VorgangStatusPille status={v.status} />
+              </button>
+            ))}
+          </div>
+        )}
+      </Karte>
     </div>
   );
 }

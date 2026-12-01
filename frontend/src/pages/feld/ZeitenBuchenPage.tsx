@@ -6,6 +6,7 @@ import { useNavigate } from "react-router-dom";
 import { ApiError } from "../../api/client";
 import { auftraegeApi, kundenApi, projekteApi, usersApi, zeiterfassungApi } from "../../api/endpoints";
 import { EmptyState } from "../../components/EmptyState";
+import { FeldSeitenkopf } from "../../components/feld/FeldSeitenkopf";
 import { SkeletonList } from "../../components/Skeleton";
 import { SearchableSelect } from "../../components/SearchableSelect";
 import { ZeiteintragSheet } from "../../components/ZeiteintragSheet";
@@ -349,12 +350,12 @@ export function ZeitenBuchenPage({ layout = "kompakt" }: { layout?: "kompakt" | 
         <th
           scope="col"
           aria-sort={aktiv ? (sortierung.absteigend ? "descending" : "ascending") : undefined}
-          className={`px-3 py-2 text-meta font-medium tracking-wide uppercase ${rechts ? "text-right" : "text-left"}`}
+          className={`px-3 py-2 text-meta font-medium ${rechts ? "text-right" : "text-left"}`}
         >
           {key ? (
             <button
               onClick={() => umschalten(key)}
-              className={`inline-flex items-center gap-1 rounded-sm tracking-wide uppercase hover:text-label ${aktiv ? "text-label" : ""}`}
+              className={`inline-flex items-center gap-1 rounded-sm hover:text-label ${aktiv ? "text-label" : ""}`}
             >
               {label}
               {aktiv ? (
@@ -487,7 +488,10 @@ export function ZeitenBuchenPage({ layout = "kompakt" }: { layout?: "kompakt" | 
         )}
 
         {ausgewaehlteIds.size > 0 && (
-          <div className="card-ap sticky bottom-0 z-10 p-3 shadow-[0_-2px_10px_rgba(0,0,0,.14)]">{aktionsleiste}</div>
+          // .card-ap setzt den Schatten außerhalb der Layer, daher inline statt shadow-float.
+          <div className="card-ap sticky bottom-3 z-10 p-3" style={{ boxShadow: "var(--float)" }}>
+            {aktionsleiste}
+          </div>
         )}
 
         <div className="card-ap p-3">
@@ -509,10 +513,7 @@ export function ZeitenBuchenPage({ layout = "kompakt" }: { layout?: "kompakt" | 
 
   return (
     <div className="space-y-4">
-      <h1 className="flex items-center gap-2 text-titel-mobil font-bold text-label">
-        <Hourglass size={19} strokeWidth={2} className="text-tint" />
-        Zeiten buchen
-      </h1>
+      <FeldSeitenkopf titel="Zeiten buchen" />
 
       {aktionsFehler && <p className="text-fliess text-st-fehlt">{aktionsFehler}</p>}
 
@@ -534,7 +535,7 @@ export function ZeitenBuchenPage({ layout = "kompakt" }: { layout?: "kompakt" | 
                     {gruppe.vorgangId ? (
                       <button
                         onClick={() => navigate(`/vorgaenge/${gruppe.vorgangId}`)}
-                        className="truncate text-sekundaer font-semibold text-tint hover:underline"
+                        className="link-fein truncate text-sekundaer font-semibold text-label"
                       >
                         {gruppe.vorgangsnummer ?? "Vorgang"}
                       </button>
@@ -915,10 +916,10 @@ function TimerTabelle({
       <table className="w-full border-collapse text-fliess">
         <thead className="border-b border-sepstrong text-sekundaer text-label2">
           <tr>
-            <th scope="col" className="px-3 py-2 text-left text-meta font-medium tracking-wide uppercase">Techniker</th>
-            <th scope="col" className="px-3 py-2 text-left text-meta font-medium tracking-wide uppercase">Vorgang</th>
-            <th scope="col" className="px-3 py-2 text-left text-meta font-medium tracking-wide uppercase">Seit</th>
-            <th scope="col" className="px-3 py-2 text-right text-meta font-medium tracking-wide uppercase">Laufzeit</th>
+            <th scope="col" className="px-3 py-2 text-left text-meta font-medium">Techniker</th>
+            <th scope="col" className="px-3 py-2 text-left text-meta font-medium">Vorgang</th>
+            <th scope="col" className="px-3 py-2 text-left text-meta font-medium">Seit</th>
+            <th scope="col" className="px-3 py-2 text-right text-meta font-medium">Laufzeit</th>
             <th scope="col" className="px-3 py-2 text-right"><span className="sr-only">Aktion</span></th>
           </tr>
         </thead>

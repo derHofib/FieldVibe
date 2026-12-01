@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarOff, ClockAlert, Trash2 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 import { ApiError } from "../../api/client";
 import { arbeitszeitApi, usersApi } from "../../api/endpoints";
@@ -14,6 +14,8 @@ import { SOLL_WOCHENTAG_FELDER, type ArbeitszeitSoll, type Bundesland, type Soll
 import { BUNDESLAND_LABEL, parseStunden, sollWochensumme, stundenFuerApi } from "../../utils/arbeitszeit";
 import { formatStundenAlsHHMM } from "../../utils/duration";
 import { toDateInput } from "../../utils/zeiterfassung";
+import { FeldDetailKopf } from "../../components/feld/FeldDetailKopf";
+import { istOfficeHost } from "../hostname";
 import { Karte, SeitenKopf } from "../OfficeUi";
 import { Select } from "../../components/apple/Select";
 import { useBestaetigung } from "../../components/ConfirmDialog";
@@ -41,12 +43,19 @@ function formatDatum(iso: string): string {
 }
 
 export function OfficeArbeitszeitEinstellungenPage() {
+  const navigate = useNavigate();
   return (
     <div className="space-y-4">
-      <Link to="/einstellungen" className="text-fliess font-medium text-tint-text hover:underline">
-        ← Zurück zu Einstellungen
-      </Link>
-      <SeitenKopf titel="Arbeitszeit" />
+      {istOfficeHost() ? (
+        <>
+          <Link to="/einstellungen" className="text-fliess font-medium text-tint-text hover:underline">
+            ← Zurück zu Einstellungen
+          </Link>
+          <SeitenKopf titel="Arbeitszeit" />
+        </>
+      ) : (
+        <FeldDetailKopf titel="Arbeitszeit" onZurueck={() => navigate("/einstellungen")} />
+      )}
       <BundeslandAbschnitt />
       <FeiertageAbschnitt />
       <SollAbschnitt />

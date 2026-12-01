@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 
 import { ApiError } from "../api/client";
 import { kundenApi, rechnungenApi } from "../api/endpoints";
+import { SegmentedControl } from "./apple/SegmentedControl";
 import { SearchableSelect } from "./SearchableSelect";
 
 type Modus = "pauschal" | "einzelposten";
@@ -44,21 +45,16 @@ export function NeueRechnungForm({
 
   return (
     <div className="space-y-3 p-4">
-      <div className="flex rounded-full bg-fill p-1">
-        {(["pauschal", "einzelposten"] as const).map((m) => (
-          <button
-            key={m}
-            onClick={() => setModus(m)}
-            className={`flex-1 rounded-full py-1.5 text-meta font-semibold ${
-              modus === m
-                ? "btn-ap-primary text-white"
-                : "text-label2"
-            }`}
-          >
-            {m === "pauschal" ? "Pauschalbetrag" : "Einzelposten"}
-          </button>
-        ))}
-      </div>
+      <SegmentedControl
+        ariaLabel="Art der Rechnung"
+        volleBreite
+        optionen={[
+          { wert: "pauschal", label: "Pauschalbetrag" },
+          { wert: "einzelposten", label: "Einzelposten" },
+        ]}
+        wert={modus}
+        onChange={setModus}
+      />
 
       <div>
         <label htmlFor={`${uid}-0`} className="mb-1 block text-sekundaer font-medium text-label2">Kunde</label>
@@ -82,7 +78,7 @@ export function NeueRechnungForm({
               min="0"
               value={betragNetto}
               onChange={(e) => setBetragNetto(e.target.value)}
-              className="w-full border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-2 py-1.5 text-zeile text-label"
+              className="field-ap"
             />
           </div>
           <div>
@@ -93,7 +89,7 @@ export function NeueRechnungForm({
               type="date"
               value={leistungsdatum}
               onChange={(e) => setLeistungsdatum(e.target.value)}
-              className="w-full border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-2 py-1.5 text-zeile text-label"
+              className="field-ap"
             />
             <p className="mt-1 text-meta text-label2">
               Nur nötig, wenn abweichend vom Rechnungsdatum.
@@ -102,9 +98,9 @@ export function NeueRechnungForm({
         </>
       ) : (
         <>
-          <div className="flex items-start gap-2 rounded-[var(--radius-ap-md)] bg-cyan-50/60 p-3 dark:bg-cyan-500/10">
-            <ListChecks size={16} strokeWidth={2} className="mt-0.5 shrink-0 text-cyan-700 dark:text-cyan-300" />
-            <p className="text-sekundaer text-cyan-800 dark:text-cyan-200">
+          <div className="flex items-start gap-2 rounded-[var(--radius-ap-input)] bg-fill p-3">
+            <ListChecks size={16} strokeWidth={2} className="mt-0.5 shrink-0 text-label2" />
+            <p className="text-sekundaer text-label">
               Nach dem Anlegen fügst du Vorgänge oder einzelne Positionen hinzu.
             </p>
           </div>
@@ -121,11 +117,11 @@ export function NeueRechnungForm({
         <button
           disabled={!kundeId || (modus === "pauschal" && !betragNetto) || erstellen.isPending}
           onClick={() => erstellen.mutate()}
-          className="btn-touch flex-1 rounded-md btn-ap-primary px-4 py-2 text-sekundaer font-medium disabled:opacity-50"
+          className="btn-touch btn-ap-primary flex-1 px-4 text-sekundaer disabled:opacity-50"
         >
           Rechnung anlegen
         </button>
-        <button onClick={onAbbrechen} className="btn-touch px-2 text-sekundaer font-medium text-label2">
+        <button onClick={onAbbrechen} className="btn-ap btn-touch px-3 text-sekundaer">
           Abbrechen
         </button>
       </div>

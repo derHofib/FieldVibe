@@ -96,11 +96,11 @@ export function AnsichtenMenue({ a, zustand }: { a: AnsichtenZustand; zustand: F
             onClick={toggeln}
             aria-haspopup="menu"
             aria-expanded={offen}
-            className="flex h-7 max-w-[220px] items-center gap-1.5 rounded-[7px] px-1.5 text-sekundaer font-medium text-label"
+            className="flex h-[30px] max-w-[220px] items-center gap-1.5 rounded-[var(--radius-ap-pill)] px-2.5 text-sekundaer font-medium text-label2 hover:bg-fill hover:text-label"
           >
-            <Bookmark size={15} strokeWidth={2} className="shrink-0" aria-hidden="true" />
+            <Bookmark size={16} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
             <span className="truncate">{name}</span>
-            <ChevronDown size={14} strokeWidth={2} className="shrink-0 text-label2" aria-hidden="true" />
+            <ChevronDown size={14} strokeWidth={2} className="shrink-0 text-label3" aria-hidden="true" />
           </button>
         )}
       />

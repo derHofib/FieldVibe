@@ -26,6 +26,17 @@ export const STATUS_PILLE_KLASSE: Record<StatusKey, string> = {
   wartet: "text-st-wartet bg-st-wartet-bg",
 };
 
+// Vollflaechige Status-Farbe (Fortschrittsbalken, Blockfarbe im Plan) als
+// Utility-Klasse.
+export const STATUS_ZUSTAND_FLAECHE: Record<StatusKey, string> = {
+  neu: "bg-st-neu-dot",
+  geplant: "bg-st-geplant-dot",
+  arbeit: "bg-st-arbeit-dot",
+  fehlt: "bg-st-fehlt-dot",
+  erledigt: "bg-st-erledigt-dot",
+  wartet: "bg-st-wartet-dot",
+};
+
 // Eigenstaendige Kreisfarbe (Abschnitt 3.2, Spalte "Kreis") -- bewusst eine
 // andere (kraeftigere) Farbe als der Pillen-Text.
 export const STATUS_KREIS_KLASSE: Record<StatusKey, string> = {

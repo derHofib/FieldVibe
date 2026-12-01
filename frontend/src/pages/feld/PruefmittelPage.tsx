@@ -1,8 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { heuteIso } from "../../utils/format";
 import { useId, useState } from "react";
-import { Gauge } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { Gauge, Plus } from "lucide-react";
 
 import { pruefmittelApi, usersApi } from "../../api/endpoints";
 import { useAuth } from "../../context/AuthContext";
@@ -14,7 +13,11 @@ import { FehlerZustand } from "../../components/FehlerZustand";
 import { NEU_BUTTON_KLASSE } from "../../components/FormularFeld";
 import { SkeletonList } from "../../components/Skeleton";
 import { AnlegenPanel } from "../../components/AnlegenPanel";
+import { SearchField } from "../../components/apple/SearchField";
 import { Select } from "../../components/apple/Select";
+import { FeldAbschnitt } from "../../components/feld/FeldListe";
+import { FeldSeitenkopf } from "../../components/feld/FeldSeitenkopf";
+import { RundKnopf } from "../../components/feld/RundKnopf";
 
 const STATUS_LABEL: Record<PruefmittelStatus, string> = {
   aktiv: "Aktiv",
@@ -44,7 +47,6 @@ export function PruefmittelPage() {
   const uid = useId();
   const bestaetigen = useBestaetigung();
   const { currentUser, hatRecht } = useAuth();
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState<NeuesForm>({
@@ -86,9 +88,16 @@ export function PruefmittelPage() {
 
   const kannLoeschen = currentUser?.role === "loesch_operativ";
 
-  const sortiert = [...(pruefmittel ?? [])].sort((a, b) =>
-    a.naechste_kalibrierung_am.localeCompare(b.naechste_kalibrierung_am),
-  );
+  const [suche, setSuche] = useState("");
+  const sortiert = [...(pruefmittel ?? [])]
+    .filter((m) => `${m.bezeichnung} ${m.seriennummer ?? ""}`.toLocaleLowerCase("de").includes(suche.trim().toLocaleLowerCase("de")))
+    .sort((a, b) => a.naechste_kalibrierung_am.localeCompare(b.naechste_kalibrierung_am));
+  // Gruppen wie in der Office-Liste nach Dringlichkeit der Kalibrierung.
+  const gruppen = [
+    { titel: "Überfällig", liste: sortiert.filter((m) => m.naechste_kalibrierung_am < heuteIso()) },
+    { titel: "Bald fällig", liste: sortiert.filter((m) => m.naechste_kalibrierung_am >= heuteIso() && m.naechste_kalibrierung_am <= heuteIso(7)) },
+    { titel: "Später", liste: sortiert.filter((m) => m.naechste_kalibrierung_am > heuteIso(7)) },
+  ].filter((g) => g.liste.length > 0);
 
   const nameFuer = (userId: string | null) => users?.find((u) => u.id === userId)?.name ?? "—";
 
@@ -100,18 +109,12 @@ export function PruefmittelPage() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4 p-4">
-      <div className="flex items-center justify-between">
-        <button onClick={() => navigate(-1)} className="text-sekundaer text-label2">
-          ← Zurück
-        </button>
-        <h1 className="text-titel-mobil font-bold text-label">Prüfmittelverwaltung</h1>
-        <span />
-      </div>
+    <div className="mx-auto max-w-3xl space-y-3 px-1">
+      <FeldSeitenkopf titel="Prüfmittel" aktionen={<RundKnopf icon={Plus} label="Neues Prüfmittel" onClick={() => setShowForm(true)} primaer />} />
 
-      <button onClick={() => setShowForm(true)} className={NEU_BUTTON_KLASSE}>
-        + Neues Prüfmittel
-      </button>
+      {(pruefmittel ?? []).length > 0 && (
+        <SearchField groesse="feld" value={suche} onChange={setSuche} placeholder="Bezeichnung oder Seriennummer" ariaLabel="Prüfmittel suchen" />
+      )}
 
       <AnlegenPanel offen={showForm} titel="Neues Prüfmittel" onClose={() => setShowForm(false)}>
         <div className="space-y-3 p-4">
@@ -197,10 +200,15 @@ export function PruefmittelPage() {
             }
           />
         ) : (
-          sortiert.map((mittel) => (
+          <div>
+            {gruppen.map((gruppe) => (
+              <div key={gruppe.titel}>
+                <FeldAbschnitt titel={gruppe.titel} rechts={String(gruppe.liste.length)} />
+                <div className="space-y-2.5">
+                  {gruppe.liste.map((mittel) => (
             <div
               key={mittel.id}
-              className="card-ap p-3"
+              className="card-ap card-feld p-4"
             >
               <div className="flex items-start justify-between">
                 <div>
@@ -215,7 +223,7 @@ export function PruefmittelPage() {
                   </div>
                 </div>
                 <div className="flex items-center gap-1">
-                  <span className="border rounded-[var(--radius-ap-pill)] border-sep px-2 py-0.5 text-meta text-label">
+                  <span className="inline-flex h-6 items-center rounded-full bg-fill px-2.5 text-[12.5px] font-semibold text-label">
                     {STATUS_LABEL[mittel.status]}
                   </span>
                   {kannLoeschen && (
@@ -244,13 +252,17 @@ export function PruefmittelPage() {
                 <button
                   onClick={() => markiereKalibriert(mittel)}
                   disabled={updateMutation.isPending}
-                  className="btn-touch rounded-md bg-fill px-3 py-1 text-sekundaer font-medium text-label disabled:opacity-50 "
+                  className="btn-touch rounded-[12px] bg-fill px-3.5 text-[14.5px] font-semibold text-label disabled:opacity-50"
                 >
                   Kalibrierung erfolgt (heute)
                 </button>
               </div>
             </div>
-          ))
+            ))}
+                </div>
+              </div>
+            ))}
+          </div>
         )}
       </div>
     </div>

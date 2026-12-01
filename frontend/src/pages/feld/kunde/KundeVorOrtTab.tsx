@@ -11,7 +11,6 @@ import { Select } from "../../../components/apple/Select";
 import { useBestaetigung } from "../../../components/ConfirmDialog";
 import { EmptyState } from "../../../components/EmptyState";
 import { FehlerZustand } from "../../../components/FehlerZustand";
-import { NEU_BUTTON_KLASSE } from "../../../components/FormularFeld";
 import { SkeletonList } from "../../../components/Skeleton";
 import { useDebouncedValue } from "../../../hooks/useDebouncedValue";
 import {
@@ -146,7 +145,7 @@ export function KundeVorOrtTab({
           ))}
         </Select>
         {kannVerwalten && (
-          <button type="button" onClick={() => setAnlegen(true)} className={`${NEU_BUTTON_KLASSE} text-sekundaer`}>
+          <button type="button" onClick={() => setAnlegen(true)} className="btn-ap px-3 py-1.5 text-sekundaer font-semibold max-md:min-h-[44px]">
             + Kontakt vor Ort
           </button>
         )}
@@ -168,7 +167,7 @@ export function KundeVorOrtTab({
       ) : (
         gruppen.map((g) => (
           <section key={g.standortId ?? "ohne"} aria-label={g.titel ?? `Ohne ${begriff}`} className="card-ap p-4">
-            <h2 className="mb-1 text-sekundaer font-semibold tracking-wide text-label2 uppercase">
+            <h2 className="mb-1 text-sekundaer font-semibold text-label2">
               {g.titel ? `${begriff}: ${g.titel}` : `Ohne ${begriff}`}
               <span className="ml-2 font-normal">{g.kontakte.length}</span>
             </h2>

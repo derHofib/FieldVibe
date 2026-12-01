@@ -164,7 +164,7 @@ export function MandantDetailPage() {
               disabled
               value={mandant.slug}
               title="Der Slug ist mit dem Kundenportal-Link verknüpft und kann nachträglich nicht geändert werden."
-              className="btn-touch w-full rounded-md border border-sep bg-slate-100 px-3 py-2 text-label2 dark:bg-stone-950"
+              className="btn-touch w-full rounded-md border border-sep bg-fill px-3 py-2 text-label2"
             />
           </div>
           <div>

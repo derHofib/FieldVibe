@@ -61,7 +61,7 @@ export function ExportPanel({
   const notizen = nodes.filter((n) => notizText(n) !== null);
 
   return (
-    <div className="absolute inset-0 z-20 flex justify-end bg-slate-900/40" onClick={onClose}>
+    <div className="absolute inset-0 z-20 flex justify-end bg-scrim" onClick={onClose}>
       <div
         onClick={(e) => e.stopPropagation()}
         className="flex h-full w-[420px] flex-col bg-card shadow-2xl"
@@ -96,13 +96,13 @@ export function ExportPanel({
                 onClick={() => setFormat(f.key)}
                 className={`rounded-xl p-3.5 text-center ${
                   format === f.key
-                    ? "btn-ap-primary text-white"
+                    ? "btn-ap-primary text-tint-on"
                     : "border border-sep text-label "
                 }`}
               >
                 <f.icon size={20} strokeWidth={2} className="mx-auto" />
                 <div className="mt-2 text-sekundaer font-bold">{f.label}</div>
-                <div className={`mt-0.5 text-meta ${format === f.key ? "text-white/85" : "text-label2"}`}>
+                <div className={`mt-0.5 text-meta ${format === f.key ? "text-tint-on/85" : "text-label2"}`}>
                   {f.sub}
                 </div>
               </button>
@@ -292,7 +292,7 @@ function MangelMeldenMiniform({
         <button
           onClick={() => melden.mutate()}
           disabled={!vorgangId || !beschreibung.trim() || melden.isPending}
-          className="rounded-md bg-st-arbeit-dot px-3 py-1.5 text-sekundaer font-semibold text-white disabled:opacity-40"
+          className="btn-ap-primary disabled:opacity-40"
         >
           Mangel melden
         </button>

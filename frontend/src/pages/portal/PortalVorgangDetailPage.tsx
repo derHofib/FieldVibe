@@ -5,22 +5,11 @@ import { kundenportalApi } from "../../api/endpoints";
 import { KontaktListeKompakt } from "../../components/vorOrt/KontaktListeKompakt";
 import { SkeletonCard } from "../../components/Skeleton";
 import { FehlerZustand } from "../../components/FehlerZustand";
-import { STATUS_BADGE, STATUS_LABEL } from "../../config/vorgangDarstellung";
-import type { PortalVorgangEvent, VorgangStatus } from "../../types";
-
-// Kurze, laienverstaendliche Erklaerung je Status -- die internen Labels
-// aus vorgangDarstellung.ts reichen fuer Technikerinnen, aber ein externer
-// Kunde ohne App-Vorwissen weiss bei "Wartet auf Kunde" sonst nicht, was
-// von ihm erwartet wird.
-const STATUS_ERKLAERUNG: Record<VorgangStatus, string> = {
-  neu: "Ihr Auftrag ist eingegangen und wird eingeplant.",
-  geplant: "Für Ihren Auftrag ist bereits ein Termin vorgesehen.",
-  in_arbeit: "Der Techniker arbeitet aktuell an diesem Auftrag.",
-  wartet_kunde: "Wir warten auf eine Rückmeldung von Ihnen — bitte im Verlauf unten nachsehen.",
-  abgeschlossen: "Die Arbeiten sind abgeschlossen.",
-  abgerechnet: "Der Auftrag ist abgeschlossen und wurde bereits abgerechnet.",
-  storniert: "Dieser Auftrag wurde storniert.",
-};
+import { STATUS_LABEL } from "../../config/vorgangDarstellung";
+import { STATUS_ERKLAERUNG, VORGANG_SCHRITTE, VORGANG_SCHRITT_INDEX, VORGANG_STATUS_BADGE } from "./status";
+import type { PortalVorgangEvent } from "../../types";
+import { StatusSchritte } from "../../components/apple/StatusSchritte";
+import { vorgangStatusZuToken } from "../../components/apple/status";
 
 function PortalEventBubble({ event }: { event: PortalVorgangEvent }) {
   if (event.is_system) {
@@ -81,14 +70,23 @@ export function PortalVorgangDetailPage() {
 
       <div className="card-ap p-4">
         <div className="text-meta text-label2">Auftrag Nr. {vorgang.vorgangsnummer}</div>
-        <h1 className="text-titel-mobil font-bold text-label">{vorgang.titel}</h1>
+        <h1 className="text-[28px] leading-[34px] font-semibold tracking-[-0.025em] text-label">{vorgang.titel}</h1>
         {vorgang.beschreibung && (
           <p className="mt-2 text-fliess text-label">{vorgang.beschreibung}</p>
         )}
-        <span className={`mt-2 inline-block px-2 py-1 text-sekundaer font-semibold ${STATUS_BADGE[vorgang.status]}`}>
+        <span className={`mt-2 inline-block px-2 py-1 text-sekundaer font-semibold ${VORGANG_STATUS_BADGE[vorgang.status]}`}>
           {STATUS_LABEL[vorgang.status]}
         </span>
         <p className="mt-1 text-sekundaer text-label2">{STATUS_ERKLAERUNG[vorgang.status]}</p>
+        {vorgang.status !== "storniert" && (
+          <StatusSchritte
+            className="mt-4"
+            schritte={VORGANG_SCHRITTE}
+            aktuell={VORGANG_SCHRITT_INDEX[vorgang.status]}
+            status={vorgangStatusZuToken(vorgang.status)}
+            ariaLabel="Fortschritt Ihres Auftrags"
+          />
+        )}
       </div>
 
       <KontaktListeKompakt titel="Ansprechpartner vor Ort" kontakte={vorgang.vor_ort_kontakte ?? []} />

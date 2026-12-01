@@ -17,6 +17,7 @@ import { useAuth } from "../../context/AuthContext";
 import { MaterialDetailPage } from "../../pages/feld/MaterialDetailPage";
 import { LagerorteVerwaltung, MaterialPage, MaterialZeile } from "../../pages/feld/MaterialPage";
 import type { Material } from "../../types";
+import { StatusPille } from "../../components/apple/StatusPille";
 import { istUnterbestand } from "../../utils/geschaeft";
 import { ListeMitPanel } from "../ListeMitPanel";
 import { AnsichtUmschalter, SeitenKopf } from "../OfficeUi";
@@ -97,13 +98,11 @@ export function OfficeMaterialPage() {
       label: "Bestand",
       align: "rechts",
       render: (m) => (
-        <span
-          className={
-            istUnterbestand(m) ? "font-semibold text-st-fehlt" : undefined
-          }
-        >
-          {m.bestand_gesamt} {m.einheit}
-          {istUnterbestand(m) && <span className="sr-only"> (Unterbestand)</span>}
+        <span className="inline-flex items-center justify-end gap-2">
+          {istUnterbestand(m) && <StatusPille status="fehlt" label="Unterbestand" />}
+          <span className={istUnterbestand(m) ? "font-semibold" : undefined}>
+            {m.bestand_gesamt} {m.einheit}
+          </span>
         </span>
       ),
       sortWert: (m) => Number(m.bestand_gesamt),
@@ -134,7 +133,7 @@ export function OfficeMaterialPage() {
       <MaterialDetailPage key={id} id={id} eingebettet />
       {gewaehltesMaterial && (
         <div>
-          <h3 className="mb-2 text-meta font-bold text-label2">
+          <h3 className="mb-2 text-sekundaer font-semibold text-label3">
             Bestände je Lager
           </h3>
           <MaterialZeile
@@ -167,7 +166,7 @@ export function OfficeMaterialPage() {
             type="button"
             onClick={() => setLagerorteZeigen((v) => !v)}
             aria-expanded={lagerorteZeigen}
-            className="text-sekundaer font-medium text-tint-text hover:underline"
+            className="btn-ap"
           >
             Lagerorte verwalten
           </button>

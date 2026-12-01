@@ -31,7 +31,10 @@ import { FormulaBuilder } from "../../components/formModul/FormulaBuilder";
 import { SeitenPanel } from "../../components/SeitenPanel";
 import type { FormLogicEffekt, FormLogicRule, FormSchemaDetail, FormView, Leistungstyp } from "../../types";
 import { StatusPille } from "../../components/apple/StatusPille";
+import { FeldDetailKopf } from "../../components/feld/FeldDetailKopf";
 import { AusgefuelltTab } from "../../office/formulare/AusgefuelltTab";
+import { SeitenKopf } from "../../office/OfficeUi";
+import { Reiter, reiterId } from "../../office/Reiter";
 import { FORM_SCHEMA_STATUS_LABEL, FORM_SCHEMA_STATUS_TOKEN, FORM_VIEW_TYP_LABEL, LEISTUNGSTYP_LABEL } from "../../utils/formular";
 import { describeCondition } from "../../utils/ruleConditionBuilder";
 import { FehlerZustand } from "../../components/FehlerZustand";
@@ -125,7 +128,7 @@ function RegelForm({
                     setWertModus("fest");
                     setValue("");
                   }}
-                  className={`px-2 py-0.5 ${wertModus === "fest" ? "bg-tint-solid text-white" : "text-label2 hover:bg-fill"}`}
+                  className={`px-2 py-0.5 ${wertModus === "fest" ? "bg-tint-solid text-tint-on" : "text-label2 hover:bg-fill"}`}
                 >
                   Fester Wert
                 </button>
@@ -135,7 +138,7 @@ function RegelForm({
                     setWertModus("formel");
                     setValue(null);
                   }}
-                  className={`px-2 py-0.5 ${wertModus === "formel" ? "bg-tint-solid text-white" : "text-label2 hover:bg-fill"}`}
+                  className={`px-2 py-0.5 ${wertModus === "formel" ? "bg-tint-solid text-tint-on" : "text-label2 hover:bg-fill"}`}
                 >
                   Formel
                 </button>
@@ -256,7 +259,7 @@ function RegelnPanelInhalt({
               {r.effect === "set_value" && <span className="text-label2"> = {JSON.stringify(r.value)}</span>}
             </span>
             <div className="flex shrink-0 items-center gap-2">
-              <button onClick={() => setEditingRuleId(r.id)} className="text-sekundaer text-cyan-700 dark:text-cyan-400">
+              <button onClick={() => setEditingRuleId(r.id)} className="text-sekundaer text-label underline">
                 Bearbeiten
               </button>
               <button onClick={() => deleteRuleMutation.mutate(r.id)} className="text-label2 hover:text-st-fehlt">
@@ -397,25 +400,51 @@ export function FormSchemaEditorPage({ layout = "feld" }: { layout?: "feld" | "o
 
   return (
     <div className="space-y-4 pb-8">
-      <button onClick={() => navigate("/form-schemas")} className="text-sekundaer text-label2">
-        {layout === "office" ? "‹ Formulare" : "← Zurück"}
-      </button>
-
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <h1 className="text-titel-mobil font-bold text-label">{schema.name}</h1>
-          <p className="mt-1 flex flex-wrap items-center gap-2 text-sekundaer text-label2">
+      {layout === "office" ? (
+        <>
+          <SeitenKopf titel={schema.name}>
+            <button type="button" onClick={() => navigate("/form-schemas")} className="btn-ap px-3 text-sekundaer">
+              Zurück zu Formularen
+            </button>
+            {schema.status === "draft" && (
+              <button type="button" onClick={() => publishMutation.mutate()} disabled={publishMutation.isPending} className="btn-ap-primary px-3 text-sekundaer disabled:opacity-50">
+                Veröffentlichen
+              </button>
+            )}
+          </SeitenKopf>
+          <p className="-mt-2 mb-4 flex flex-wrap items-center gap-2 text-sekundaer text-label2">
             <StatusPille status={FORM_SCHEMA_STATUS_TOKEN[schema.status]} label={FORM_SCHEMA_STATUS_LABEL[schema.status]} />
             <span>Version {schema.version}</span>
             {schema.erstellt_via === "ki" && <ClaudeMarke label="von Claude entworfen" klein />}
           </p>
-        </div>
-        {schema.status === "draft" && (
-          <button onClick={() => publishMutation.mutate()} disabled={publishMutation.isPending} className="btn-touch rounded-md btn-ap-primary px-3 py-1.5 text-sekundaer font-medium disabled:opacity-50">
-            Veröffentlichen
-          </button>
-        )}
-      </div>
+          {fehler && <p role="alert" className="text-fliess text-st-fehlt">{fehler}</p>}
+          <Reiter
+            ariaLabel="Bereiche der Vorlage"
+            aktiv={tab}
+            onWechsel={setTab}
+            reiter={tabs.map((t) => ({ key: t, label: TAB_LABEL[t], zaehler: zaehler[t] }))}
+          />
+        </>
+      ) : (
+        <>
+      <FeldDetailKopf
+        titel={schema.name}
+        onZurueck={() => navigate("/form-schemas")}
+        ueber={
+          <span className="inline-flex flex-wrap items-center gap-2">
+            <StatusPille status={FORM_SCHEMA_STATUS_TOKEN[schema.status]} label={FORM_SCHEMA_STATUS_LABEL[schema.status]} />
+            <span>Version {schema.version}</span>
+            {schema.erstellt_via === "ki" && <ClaudeMarke label="von Claude entworfen" klein />}
+          </span>
+        }
+        aktionen={
+          schema.status === "draft" ? (
+            <button onClick={() => publishMutation.mutate()} disabled={publishMutation.isPending} className="btn-touch btn-ap-primary px-4 disabled:opacity-50">
+              Veröffentlichen
+            </button>
+          ) : undefined
+        }
+      />
       {fehler && <p role="alert" className="text-fliess text-st-fehlt ">{fehler}</p>}
 
       <div role="tablist" aria-label="Bereiche der Vorlage" className="flex gap-5 border-b-[0.5px] border-sepstrong overflow-x-auto">
@@ -437,7 +466,10 @@ export function FormSchemaEditorPage({ layout = "feld" }: { layout?: "feld" | "o
         ))}
       </div>
 
-      <div role="tabpanel" id="tab-inhalt" aria-labelledby={`tab-${tab}`} className="space-y-4">
+        </>
+      )}
+
+      <div role="tabpanel" id="tab-inhalt" aria-labelledby={layout === "office" ? reiterId(tab) : `tab-${tab}`} className="space-y-4">
       {tab === "felder" && (
         <FormBuilderCanvas
           schemaId={id!}
@@ -447,6 +479,7 @@ export function FormSchemaEditorPage({ layout = "feld" }: { layout?: "feld" | "o
           regelnPanelOffen={regelnZiel !== null}
           invalidate={invalidate}
           setFehler={setFehler}
+          imOffice={layout === "office"}
         />
       )}
 

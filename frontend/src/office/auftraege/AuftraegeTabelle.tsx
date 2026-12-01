@@ -8,11 +8,13 @@ import {
 } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 
 import type { Auftrag, AuftragStatus } from "../../types";
 import { projektLink } from "../../utils/verknuepfung";
 import { Karte } from "../OfficeUi";
+import { StatusPille } from "../../components/apple/StatusPille";
+import type { StatusKey } from "../../components/apple/status";
+import { VerknuepfungsLink } from "../../components/apple/VerknuepfungsLink";
 
 // "Industry"-Design (siehe docs/DESIGN.md): Rahmen-Tag statt gefuellter
 // Pastell-Pille, gleiches Prinzip wie STATUS_BADGE in config/
@@ -25,11 +27,11 @@ export const AUFTRAG_STATUS_LABEL: Record<AuftragStatus, string> = {
   storniert: "Storniert",
 };
 
-const AUFTRAG_STATUS_BADGE: Record<AuftragStatus, string> = {
-  offen: "border rounded-[var(--radius-ap-pill)] border-blue-400 text-blue-700 dark:border-blue-600 dark:text-blue-300",
-  in_arbeit: "border rounded-[var(--radius-ap-pill)] border-amber-400 text-amber-700 dark:border-amber-600 dark:text-amber-300",
-  abgeschlossen: "border rounded-[var(--radius-ap-pill)] border-green-400 text-green-700 dark:border-green-600 dark:text-green-300",
-  storniert: "border rounded-[var(--radius-ap-pill)] border-slate-300 text-slate-400 dark:border-stone-700 dark:text-stone-500",
+const AUFTRAG_STATUS_TOKEN: Record<AuftragStatus, StatusKey> = {
+  offen: "neu",
+  in_arbeit: "arbeit",
+  abgeschlossen: "erledigt",
+  storniert: "geplant",
 };
 
 const spalten = createColumnHelper<Auftrag>();
@@ -63,18 +65,16 @@ function baueSpalten(projektNamen: Map<string, string> | undefined) {
         if (!name || !a.projekt_id) return "—";
         return (
           // Zeilenklick öffnet das Auftrag-Panel, der Link darf es nicht mitauslösen.
-          <Link to={projektLink(a.projekt_id)} onClick={(e) => e.stopPropagation()} className="text-tint-text hover:underline">
+          <VerknuepfungsLink to={projektLink(a.projekt_id)} onClick={(e) => e.stopPropagation()}>
             {name}
-          </Link>
+          </VerknuepfungsLink>
         );
       },
     }),
     spalten.accessor("status", {
       header: "Status",
       cell: (info) => (
-        <span className={`rounded-[var(--radius-ap-pill)] px-2 py-0.5 text-meta font-semibold ${AUFTRAG_STATUS_BADGE[info.getValue()]}`}>
-          {AUFTRAG_STATUS_LABEL[info.getValue()]}
-        </span>
+        <StatusPille status={AUFTRAG_STATUS_TOKEN[info.getValue()]} label={AUFTRAG_STATUS_LABEL[info.getValue()]} />
       ),
     }),
     spalten.accessor("vorgaenge_gesamt", {
@@ -130,7 +130,7 @@ export function AuftraegeTabelle({
                   <th
                     key={header.id}
                     onClick={header.column.getToggleSortingHandler()}
-                    className={`cursor-pointer px-3 py-2 text-left text-meta font-medium tracking-wide uppercase select-none hover:text-label ${
+                    className={`cursor-pointer px-3 py-2 text-left text-meta font-medium select-none hover:text-label ${
                       hervorgehoben?.includes(header.column.id) ? "text-tint-text" : "text-label2"
                     }`}
                   >

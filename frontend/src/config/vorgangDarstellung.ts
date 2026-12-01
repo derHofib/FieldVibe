@@ -1,3 +1,4 @@
+import { STATUS_PILLE_KLASSE, vorgangStatusZuToken } from "../components/apple/status";
 import type { FeedCard, VorgangStatus } from "../types";
 import { heuteIso } from "../utils/format";
 
@@ -15,17 +16,15 @@ export const STATUS_LABEL: Record<VorgangStatus, string> = {
   storniert: "Storniert",
 };
 
-// Rahmen-Pille: Aufrufer duerfen "rounded-*"/"bg-..." nicht selbst
-// ergaenzen, dieser Wert bringt Rahmen und Radius bereits mit.
-export const STATUS_BADGE: Record<VorgangStatus, string> = {
-  neu: "border rounded-[var(--radius-ap-pill)] border-blue-400 text-blue-700 dark:border-blue-600 dark:text-blue-300",
-  geplant: "border rounded-[var(--radius-ap-pill)] border-purple-400 text-purple-700 dark:border-purple-600 dark:text-purple-300",
-  in_arbeit: "border rounded-[var(--radius-ap-pill)] border-amber-400 text-amber-700 dark:border-amber-600 dark:text-amber-300",
-  wartet_kunde: "border rounded-[var(--radius-ap-pill)] border-orange-400 text-orange-700 dark:border-orange-600 dark:text-orange-300",
-  abgeschlossen: "border rounded-[var(--radius-ap-pill)] border-green-400 text-green-700 dark:border-green-600 dark:text-green-300",
-  abgerechnet: "border rounded-[var(--radius-ap-pill)] border-slate-400 text-slate-600 dark:border-stone-600 dark:text-stone-300",
-  storniert: "border rounded-[var(--radius-ap-pill)] border-slate-300 text-slate-400 dark:border-stone-700 dark:text-stone-500",
-};
+// Pille in Statusfarbe (Fläche + Text aus den Status-Tokens); Aufrufer ergänzen
+// nur Padding und Schrift. Der Radius ist enthalten, Farbe allein trägt den Status
+// nicht -- das Label steht immer daneben.
+export const STATUS_BADGE = Object.fromEntries(
+  (Object.keys(STATUS_LABEL) as VorgangStatus[]).map((s) => [
+    s,
+    `rounded-[var(--radius-ap-pill)] ${STATUS_PILLE_KLASSE[vorgangStatusZuToken(s)]}`,
+  ]),
+) as Record<VorgangStatus, string>;
 
 /** Für Stellen, die den Status nur als String kennen (z. B. Suchtreffer,
  * Auswertungen nach Status) -- unbekannte Werte werden unverändert gezeigt. */
@@ -98,3 +97,23 @@ export function gruppiereNachFaelligkeit<T extends Pick<FeedCard, "faelligkeit_a
   }
   return GRUPPEN_REIHENFOLGE.filter((g) => buckets.has(g)).map((gruppe) => ({ gruppe, cards: buckets.get(gruppe)! }));
 }
+
+/** Priorität eines Vorgangs: 1 (niedrig) bis 5 (hoch), wie im Backend (`ge=1, le=5`). */
+export const PRIORITAET_LABEL: Record<number, string> = {
+  1: "Niedrig",
+  2: "Eher niedrig",
+  3: "Normal",
+  4: "Erhöht",
+  5: "Dringend",
+};
+
+export const PRIORITAET_STUFEN = [1, 2, 3, 4, 5] as const;
+
+export const prioritaetLabel = (p: number): string => PRIORITAET_LABEL[p] ?? String(p);
+
+/** "4 · Erhöht" für Kacheln und Auswahllisten. */
+export const prioritaetText = (p: number): string => `${p} · ${prioritaetLabel(p)}`;
+
+/** Flaggenfarbe: ab Stufe 4 Statusfarbe (Erhöht = arbeit, Dringend = fehlt), sonst neutral. */
+export const prioritaetIconKlasse = (p: number): string | undefined =>
+  p >= 5 ? "text-st-fehlt" : p === 4 ? "text-st-arbeit" : undefined;

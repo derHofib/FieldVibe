@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Ban, ChevronDown, FileText, ListChecks, X, Trash2 } from "lucide-react";
+import { Ban, CalendarClock, CalendarDays, ChevronDown, Euro, FileText, ListChecks, Wallet, X, Trash2 } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
@@ -11,7 +11,7 @@ import {
   mandantEinstellungenApi,
   rechnungenApi,
 } from "../../api/endpoints";
-import type { RechnungPosition, RechnungPositionQuelle, RechnungPositionVorschlag } from "../../types";
+import type { RechnungPosition, RechnungPositionQuelle, RechnungPositionVorschlag, RechnungStatus } from "../../types";
 import { EmailSection } from "../../components/EmailSection";
 import { EmptyState } from "../../components/EmptyState";
 import { FehlerMeldung, Hinweiskasten } from "../../components/Hinweiskasten";
@@ -22,8 +22,12 @@ import { ZeichenLeistungsort } from "../../components/rechnung/ZeichenLeistungso
 import { VorgangHinzufuegen } from "../../components/rechnung/VorgangHinzufuegen";
 import { SearchableSelect } from "../../components/SearchableSelect";
 import { StatusBadge } from "../../components/StatusBadge";
+import { EckdatenKachel } from "../../components/apple/EckdatenKachel";
+import { Karte } from "../../components/apple/Karte";
+import { StatusPille } from "../../components/apple/StatusPille";
+import type { StatusKey } from "../../components/apple/status";
 import { useAuth } from "../../context/AuthContext";
-import { RECHNUNG_STATUS_LABEL } from "../../utils/buchhaltung";
+import { RECHNUNG_STATUS_LABEL, istRechnungUeberfaellig } from "../../utils/buchhaltung";
 import { downloadBlob } from "../../utils/download";
 import { eRechnungPruefHinweis } from "../../utils/eRechnungVersand";
 import { formatEuro, heuteIso } from "../../utils/format";
@@ -52,6 +56,7 @@ import { useBestaetigung } from "../../components/ConfirmDialog";
 import { DetailSkeleton } from "../../components/Skeleton";
 import { Select } from "../../components/apple/Select";
 import { AktionsMenue } from "../../components/AktionsMenue";
+import { VerknuepfungsLink } from "../../components/apple/VerknuepfungsLink";
 
 const VORSCHLAG_QUELLE_LABEL: Record<RechnungPositionQuelle, string> = {
   material: "Material",
@@ -109,10 +114,10 @@ function PositionsVorschlaege({ rechnungId, vorgangId }: { rechnungId: string; v
   if (!vorgangId || (vorschlaege && vorschlaege.length === 0)) return null;
 
   return (
-    <div className="mb-3 rounded-[var(--radius-ap-md)] bg-cyan-50/60 p-3 dark:bg-cyan-500/10">
+    <div className="mb-3 rounded-[var(--radius-ap-md)] bg-fill p-3">
       <div className="mb-2 flex items-center gap-1.5">
-        <ListChecks size={13} strokeWidth={2} className="text-cyan-700 dark:text-cyan-300" />
-        <p className="text-sekundaer font-bold text-cyan-800 dark:text-cyan-200">Vorschläge aus dem Vorgang</p>
+        <ListChecks size={13} strokeWidth={2} className="text-label2" />
+        <p className="text-sekundaer font-bold text-label">Vorschläge aus dem Vorgang</p>
       </div>
       <div className="space-y-1.5">
         {(vorschlaege ?? []).map((v: RechnungPositionVorschlag, i) => (
@@ -192,6 +197,15 @@ const ZAHLUNGSART_OPTIONEN: { value: RechnungZahlungsart; label: string }[] = [
 // id optional als Prop, damit die Office-Oberflaeche diese Seite in ihrem
 // Detail-Panel einbetten kann, ohne dass es einen zweiten, parallel zu
 // pflegenden Nachbau braucht. Ohne Prop verhaelt sie sich wie bisher.
+// Entwurf ist noch nichts Gebuchtes (grau), Überfälligkeit überschreibt das (siehe statusToken).
+const RECHNUNG_STATUS_TOKEN: Record<RechnungStatus, StatusKey> = {
+  entwurf: "geplant",
+  versendet: "neu",
+  teilweise_bezahlt: "arbeit",
+  bezahlt: "erledigt",
+  storniert: "fehlt",
+};
+
 export function RechnungDetailPage({ id: idProp }: { id?: string } = {}) {
   const uid = useId();
   const bestaetigen = useBestaetigung();
@@ -426,6 +440,8 @@ export function RechnungDetailPage({ id: idProp }: { id?: string } = {}) {
   if (!rechnung) return <DetailSkeleton />;
 
   const art = rechnungsartVon(rechnung);
+  const ueberfaellig = istRechnungUeberfaellig(rechnung);
+  const statusToken: StatusKey = ueberfaellig ? "fehlt" : RECHNUNG_STATUS_TOKEN[rechnung.status];
   const istGutschrift = art === "gutschrift";
   const angerechneteIds = new Set((rechnung.angerechnete_abschlaege ?? []).map((a) => a.rechnung_id));
   const hatAnrechenbare =
@@ -443,7 +459,7 @@ export function RechnungDetailPage({ id: idProp }: { id?: string } = {}) {
     const abzug = istAbzugsposition(p);
     return (
             <div key={p.id} className="space-y-1.5">
-              <div className="flex items-center justify-between rounded-md bg-fill p-2 text-fliess">
+              <div className="flex items-center justify-between border-b-[0.5px] border-sep py-2.5 text-fliess">
                 <div>
                   <div className="text-label">
                     {abzug && (
@@ -578,7 +594,7 @@ export function RechnungDetailPage({ id: idProp }: { id?: string } = {}) {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 @container">
       <div className="flex items-center justify-between">
         <button onClick={() => navigate(-1)} className="text-sekundaer text-label2">
           ← Zurück
@@ -605,7 +621,7 @@ export function RechnungDetailPage({ id: idProp }: { id?: string } = {}) {
       </div>
 
       {rechnung.ist_storno && (
-        <div className="rounded-lg bg-st-arbeit-bg p-3 text-fliess text-st-arbeit ">
+        <div className="rounded-lg bg-st-arbeit-bg p-3 text-fliess text-st-arbeit">
           Diese Rechnung storniert{" "}
           {storniertRechnung ? (
             <button
@@ -622,27 +638,75 @@ export function RechnungDetailPage({ id: idProp }: { id?: string } = {}) {
       )}
 
       {rechnung.xml_object_key && (
-        <div className="rounded-lg bg-st-erledigt-bg p-3 text-fliess text-st-erledigt ">
+        <div className="rounded-lg bg-st-erledigt-bg p-3 text-fliess text-st-erledigt">
           {eRechnungPruefHinweis(rechnung.e_rechnung_profil ?? "en16931", rechnung.leitweg_id)} Das PDF enthält die
           eingebettete E-Rechnungs-XML.
         </div>
       )}
 
-      <div className="card-ap p-4">
-        <div className="flex items-start justify-between">
-          <div>
-            <div className="text-meta text-label2">{rechnung.rechnungsnummer}</div>
-            <h1 className="text-titel-mobil font-bold text-label">{kunde?.name ?? "…"}</h1>
-          </div>
-          <div className="flex flex-wrap items-start justify-end gap-1.5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2 text-sekundaer text-label2">
+            <span className="tabular-nums">{rechnung.rechnungsnummer}</span>
+            <StatusPille status={statusToken} label={RECHNUNG_STATUS_LABEL[rechnung.status]} />
             {art !== "rechnung" && <StatusBadge label={RECHNUNGSART_LABEL[art]} tone={RECHNUNGSART_TONE[art]} />}
-            <span className="border rounded-[var(--radius-ap-pill)] border-sep px-2 py-1 text-sekundaer font-semibold text-label">
-              {RECHNUNG_STATUS_LABEL[rechnung.status]}
-            </span>
           </div>
+          <h1 className="mt-1 font-heading text-titel-desktop font-semibold text-label">
+            {kunde ? <VerknuepfungsLink to={`/kunden/${kunde.id}`}>{kunde.name}</VerknuepfungsLink> : "…"}
+          </h1>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button onClick={() => pdfMutation.mutate()} disabled={pdfMutation.isPending} className="btn-ap px-3 text-sekundaer">
+            <FileText size={14} strokeWidth={1.75} aria-hidden="true" /> PDF anzeigen
+          </button>
+          {rechnung.xml_object_key && (
+            <button onClick={() => xmlMutation.mutate()} disabled={xmlMutation.isPending} className="btn-ap px-3 text-sekundaer">
+              <FileText size={14} strokeWidth={1.75} aria-hidden="true" /> XML herunterladen
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2.5 @2xl:grid-cols-4">
+        <EckdatenKachel
+          icon={Euro}
+          label={istGutschrift ? "Gutschrift brutto" : "Brutto"}
+          wert={`${formatEuro(rechnung.betrag_brutto)}`}
+          zweiteZeile={`${formatEuro(rechnung.betrag_netto)} netto`}
+        />
+        <EckdatenKachel
+          icon={CalendarClock}
+          label="Fällig"
+          wert={rechnung.faellig_am ? new Date(rechnung.faellig_am).toLocaleDateString("de-DE") : "–"}
+          zweiteZeile={
+            ueberfaellig ? (
+              <span className="text-st-fehlt">überfällig</span>
+            ) : rechnung.mahnstufe > 0 ? (
+              <span className="text-st-fehlt">{rechnung.mahnstufe}. Mahnung</span>
+            ) : (
+              "Zahlungsziel"
+            )
+          }
+        />
+        <EckdatenKachel
+          icon={Wallet}
+          label={istGutschrift ? "Guthaben" : "Offen"}
+          wert={`${offenAnzeige(rechnung.offener_betrag)} EUR`}
+          zweiteZeile={`Bezahlt: ${rechnung.bezahlter_betrag} EUR`}
+        />
+        <EckdatenKachel
+          icon={CalendarDays}
+          label="Leistungsdatum"
+          wert={rechnung.leistungsdatum ? new Date(rechnung.leistungsdatum).toLocaleDateString("de-DE") : "–"}
+          zweiteZeile={rechnung.letzte_mahnung_am ? `Letzte Mahnung ${new Date(rechnung.letzte_mahnung_am).toLocaleDateString("de-DE")}` : "Leistung erbracht"}
+        />
+      </div>
+
+      <div className="grid items-start gap-4 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,380px)]">
+      <div className="min-w-0 space-y-4 @4xl:order-last">
+      <Karte titel="Beträge">
         {istGutschrift && (
-          <div className="mt-2 space-y-0.5 text-fliess">
+          <div className="mb-2 space-y-0.5 text-fliess">
             {rechnung.gutschrift_grund && (
               <p className="text-label">
                 <span className="text-label2">Grund: </span>
@@ -652,25 +716,15 @@ export function RechnungDetailPage({ id: idProp }: { id?: string } = {}) {
             {rechnung.bezug_rechnung_id && (
               <p className="text-label2">
                 Zu Rechnung{" "}
-                <Link to={`/rechnungen/${rechnung.bezug_rechnung_id}`} className="font-medium text-tint-text">
+                <VerknuepfungsLink to={`/rechnungen/${rechnung.bezug_rechnung_id}`}>
                   {bezugRechnung?.rechnungsnummer ?? "anzeigen"}
-                </Link>
+                </VerknuepfungsLink>
               </p>
             )}
           </div>
         )}
-        {rechnung.leistungsdatum && (
-          <p className="mt-1 text-meta text-label2">
-            Leistungsdatum {new Date(rechnung.leistungsdatum).toLocaleDateString("de-DE")}
-          </p>
-        )}
-        {rechnung.faellig_am && (
-          <p className="mt-1 text-meta text-label2">
-            Fällig am {new Date(rechnung.faellig_am).toLocaleDateString("de-DE")}
-          </p>
-        )}
         {rechnung.mahnstufe > 0 && (
-          <p className="mt-1 text-sekundaer font-semibold text-st-fehlt ">
+          <p className="mt-1 text-sekundaer font-semibold text-st-fehlt">
             {rechnung.mahnstufe}. Mahnung
             {rechnung.letzte_mahnung_am &&
               ` am ${new Date(rechnung.letzte_mahnung_am).toLocaleDateString("de-DE")}`}
@@ -693,25 +747,7 @@ export function RechnungDetailPage({ id: idProp }: { id?: string } = {}) {
           </div>
         )}
 
-        <div className="mt-3 flex items-center gap-2">
-          <button
-            onClick={() => pdfMutation.mutate()}
-            disabled={pdfMutation.isPending}
-            className="btn-touch flex items-center justify-center gap-1 rounded-md bg-fill px-3 py-1.5 text-sekundaer font-medium text-label disabled:opacity-50 "
-          >
-            <FileText size={14} strokeWidth={2} /> PDF anzeigen
-          </button>
-          {rechnung.xml_object_key && (
-            <button
-              onClick={() => xmlMutation.mutate()}
-              disabled={xmlMutation.isPending}
-              className="btn-touch flex items-center justify-center gap-1 rounded-md bg-fill px-3 py-1.5 text-sekundaer font-medium text-label disabled:opacity-50 "
-            >
-              <FileText size={14} strokeWidth={2} /> XML herunterladen
-            </button>
-          )}
-        </div>
-      </div>
+      </Karte>
 
       <ZeichenLeistungsort
         beleg="Rechnung"
@@ -765,10 +801,12 @@ export function RechnungDetailPage({ id: idProp }: { id?: string } = {}) {
         </div>
       )}
 
-      <div className="card-ap p-4">
-        <div className="mb-2 flex items-center justify-between">
-          <h2 className="text-fliess font-semibold text-label2">Positionen</h2>
-          {rechnung.status === "entwurf" && (
+      </div>
+      <div className="min-w-0 space-y-4">
+      <Karte
+        titel="Positionen"
+        aktion={
+          rechnung.status === "entwurf" ? (
             <div className="flex flex-wrap items-center justify-end gap-3">
               {hatAnrechenbare && kannAbrechnen && (
                 <button
@@ -796,9 +834,9 @@ export function RechnungDetailPage({ id: idProp }: { id?: string } = {}) {
                 {showForm ? "Abbrechen" : "+ Position"}
               </button>
             </div>
-          )}
-        </div>
-
+          ) : undefined
+        }
+      >
         {anrechnenMutation.isError && (
           <div className="mb-2">
             <FehlerMeldung
@@ -934,11 +972,11 @@ export function RechnungDetailPage({ id: idProp }: { id?: string } = {}) {
             Keine eigenen Positionen – Betrag wurde als Gesamtsumme angelegt.
           </p>
         ) : (
-          <div className="space-y-1.5">
+          <div className="space-y-0.5">
             {ohneVorgang.map(renderPosition)}
             {gruppen.map((g) => (
               <div key={g.vorgang.id} className="space-y-1.5 pt-2">
-                <p className="text-sekundaer font-semibold tracking-wide text-label2">
+                <p className="text-sekundaer font-semibold text-label2">
                   {g.vorgang.vorgangsnummer} · {g.vorgang.titel}
                 </p>
                 {g.positionen.map(renderPosition)}
@@ -947,7 +985,7 @@ export function RechnungDetailPage({ id: idProp }: { id?: string } = {}) {
             ))}
           </div>
         )}
-      </div>
+      </Karte>
 
       {!istGutschrift &&
         (rechnung.status === "versendet" ||
@@ -1000,7 +1038,7 @@ export function RechnungDetailPage({ id: idProp }: { id?: string } = {}) {
                 ))}
               </Select>
               {addZahlungMutation.isError && (
-                <p className="text-sekundaer text-st-fehlt ">
+                <p className="text-sekundaer text-st-fehlt">
                   Zahlung übersteigt den offenen Betrag oder ist ungültig.
                 </p>
               )}
@@ -1163,6 +1201,8 @@ export function RechnungDetailPage({ id: idProp }: { id?: string } = {}) {
           Stornieren
         </button>
       )}
+      </div>
+      </div>
 
       {gutschriftOffen && (
         <GutschriftSheet

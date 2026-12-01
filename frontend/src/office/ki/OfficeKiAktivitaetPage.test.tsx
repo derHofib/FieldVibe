@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   rueckgaengig: vi.fn(),
 }));
 
+vi.mock("../SeitenKopfSymbole", () => ({ SeitenKopfSymbole: () => null }));
 vi.mock("../../api/endpoints", () => ({
   kiApi: { aktionen: mocks.aktionen, aktion: mocks.aktion, rueckgaengig: mocks.rueckgaengig },
   usersApi: { auswahl: vi.fn(async () => [{ id: "u2", name: "Sabine Roth" }]) },

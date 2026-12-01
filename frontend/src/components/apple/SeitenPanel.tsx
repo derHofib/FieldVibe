@@ -86,14 +86,14 @@ export function SeitenPanel({
   if (!offen) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/40" onClick={onClose}>
+    <div className="panel-scrim fixed inset-0 z-50 flex justify-end" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"
         aria-label={titel}
         onClick={(e) => e.stopPropagation()}
         style={{ width: Math.max(breite, minBreite ?? 0) }}
-        className="ap-sheet-surface relative flex h-full max-w-full flex-col bg-gbg shadow-xl"
+        className="ap-sheet-surface office-flaechen relative m-2.5 flex h-[calc(100%-1.25rem)] max-w-[calc(100%-1.25rem)] flex-col rounded-[var(--radius-ap-blatt)] bg-gbg shadow-float"
       >
         {/* Ziehgriff: 6px breiter Hit-Bereich am linken Rand, damit er auch
             ohne Pixel-genaues Treffen der 1px-Trennlinie greifbar ist. */}
@@ -104,8 +104,8 @@ export function SeitenPanel({
           aria-label="Panel-Breite ändern"
           className="absolute top-0 bottom-0 left-0 z-10 -ml-[3px] w-[6px] cursor-col-resize hover:bg-tint/30"
         />
-        <div className="flex items-center border-b-[0.5px] border-sep px-4 py-3">
-          <h2 className="flex-1 truncate text-zeile font-semibold text-label">{titel}</h2>
+        <div className="flex items-center border-b border-sep px-5 py-3.5">
+          <h2 className="ap-heading flex-1 truncate text-zeile font-semibold text-label">{titel}</h2>
           <div className="flex items-center gap-2">
             {aktionen}
             <button
@@ -117,7 +117,7 @@ export function SeitenPanel({
             </button>
           </div>
         </div>
-        <div className="flex-1 overflow-y-auto">{children}</div>
+        <div className="flex-1 overflow-y-auto rounded-b-[var(--radius-ap-blatt)]">{children}</div>
       </div>
     </div>,
     document.body,

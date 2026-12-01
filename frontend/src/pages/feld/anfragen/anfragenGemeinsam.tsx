@@ -1,3 +1,4 @@
+import { PRIORITAET_STUFEN, prioritaetText } from "../../../config/vorgangDarstellung";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Building2, CalendarDays, CircleDot, Type, Wrench } from "lucide-react";
 import { useMemo } from "react";
@@ -25,13 +26,7 @@ export const ABRECHNUNGSARTEN: { value: VorgangAbrechnungsart; label: string }[]
 ];
 
 // Beschriftung wie im Formular "Neuer Vorgang"
-export const PRIORITAETEN = [
-  { value: 1, label: "1 – Niedrig" },
-  { value: 2, label: "2" },
-  { value: 3, label: "3 – Normal" },
-  { value: 4, label: "4" },
-  { value: 5, label: "5 – Hoch" },
-];
+export const PRIORITAETEN = PRIORITAET_STUFEN.map((value) => ({ value, label: prioritaetText(value) }));
 
 export const STATUS_LABEL = { offen: "Offen", angenommen: "Angenommen", abgelehnt: "Abgelehnt" } as const;
 

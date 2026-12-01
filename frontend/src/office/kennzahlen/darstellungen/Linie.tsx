@@ -59,7 +59,7 @@ export function Linie({ daten, groesse, vergleich, titel, vorLabel, zeitraumLabe
                 vectorEffect="non-scaling-stroke"
               />
             )}
-            <path d={`${linie} L100 100 L0 100 Z`} fill="var(--tintbg)" />
+            <path d={`${linie} L100 100 L0 100 Z`} fill="var(--chart)" fillOpacity={0.1} />
             <path
               d={linie}
               fill="none"

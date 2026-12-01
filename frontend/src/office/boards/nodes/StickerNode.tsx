@@ -72,7 +72,7 @@ export function StickerNode({ id, data, selected }: NodeProps<BoardNode>) {
     <div className="relative">
       <button
         onClick={() => setZeigeAuswahl((v) => !v)}
-        className={`flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-white bg-linear-to-br from-cyan-500 to-blue-600 text-white shadow-lg ${
+        className={`flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-card bg-tint-solid text-tint-on shadow-float ${
           selected ? "ring-2 ring-tint ring-offset-2" : ""
         }`}
       >

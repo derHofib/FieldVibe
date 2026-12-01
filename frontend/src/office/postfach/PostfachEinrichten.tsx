@@ -192,7 +192,7 @@ export function PostfachEinrichten({ layout, onFertig, onAbbrechen }: Props) {
   const kacheln = (
     <section aria-labelledby={`${feldId}-kacheln`} className="min-w-0">
       <div className="mb-2 flex items-baseline justify-between gap-2 px-1">
-        <h2 id={`${feldId}-kacheln`} className="text-meta font-semibold tracking-wide text-label2 uppercase">
+        <h2 id={`${feldId}-kacheln`} className="text-meta font-semibold text-label2">
           Oder Anbieter auswählen
         </h2>
         {office && <span className="text-meta text-label2">Passt keiner, „Anderer Anbieter“ wählen</span>}

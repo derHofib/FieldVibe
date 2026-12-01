@@ -1,3 +1,4 @@
+import { FeldDetailKopf } from "../../components/feld/FeldDetailKopf";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Ban } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -40,6 +41,8 @@ import {
   queueStatusChange,
 } from "../../offline/outbox";
 import { formatSekundenAlsHHMM } from "../../utils/duration";
+import { formatEuro } from "../../utils/format";
+import { telHref } from "../../utils/vorOrt";
 import { istModulAktiv } from "../../utils/module";
 import { istOfficeHost } from "../../office/hostname";
 import { openPdfBlob } from "../../utils/pdf";
@@ -64,6 +67,7 @@ import {
   sichtbareAnker,
   VORGANG_STATUS_GESCHLOSSEN,
   VORGANG_STATUS_ZEIT_GESPERRT,
+  adresseAlsZeile,
   leereAdresse,
 } from "./vorgang/konstanten";
 import { ArbeitszeitInhalt } from "./vorgang/ArbeitszeitInhalt";
@@ -77,6 +81,7 @@ import { TermineAbschnitt } from "./vorgang/TermineAbschnitt";
 import { UebersichtAbschnitt } from "./vorgang/UebersichtAbschnitt";
 import { EinheitZeile, VorgangAuftraggeber, VorgangKontakteGruppe } from "./vorgang/VorgangVorOrt";
 import { VerknuepfungTab } from "./vorgang/VerknuepfungTab";
+import { VorgangEckdaten } from "./vorgang/VorgangEckdaten";
 import { VorgangKopf } from "./vorgang/VorgangKopf";
 import { useZuletztGeoeffnetMerken } from "../../components/suche/zuletztGeoeffnet";
 import { KopfDialoge } from "./vorgang/KopfDialoge";
@@ -1042,6 +1047,16 @@ export function VorgangDetailPage({
     (materialBedarfe?.length ?? 0) + (materialVerwendungen?.length ?? 0) + (lvVerwendungen?.length ?? 0);
 
   const timerLaeuftHier = laufenderTimer && laufenderTimer.vorgang_id === id;
+  const gestartetAm = (zeiterfassungListe ?? []).map((e) => e.start_at).sort()[0];
+  const positionenNettoRoh = verknuepfung?.rueckmeldung.positionen_netto;
+  const positionenNettoText = positionenNettoRoh != null && positionenAnzahl > 0 ? formatEuro(positionenNettoRoh) : null;
+  const schnellTelefon =
+    vorgang.hauptkontakt_vor_ort?.telefon ??
+    vorgang.vor_ort_kontakte?.find((z) => z.kontakt.telefon)?.kontakt.telefon ??
+    kunde?.ansprechpartner?.find((a) => a.telefon)?.telefon ??
+    null;
+  const routeZiel = adresseAlsZeile(anzeigeAdresse);
+  const routeHref = routeZiel ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(routeZiel)}` : null;
   const timerLaeuftAnderswo = laufenderTimer && laufenderTimer.vorgang_id !== id;
 
   // Eine klare Primäraktion statt vieler gleich gewichteter Text-Links --
@@ -1366,7 +1381,26 @@ export function VorgangDetailPage({
       <UebersichtAbschnitt
         istAktiverTab={istAktiverTab}
         tabPanelProps={tabPanelProps}
-        zweispaltigMoeglich={layout === "dicht" && !verlaufSpalteBreit}
+        eckdaten={
+          <VorgangEckdaten
+            vorgang={vorgang}
+            currentUser={currentUser}
+            users={users}
+            kannDisponieren={kannDisponieren}
+            naechsterTermin={naechsterTermin}
+            gesamtStunden={gesamtStunden}
+            zeitEintraege={zeiterfassungListe?.length ?? 0}
+            timerLaeuft={!!timerLaeuftHier}
+            positionenAnzahl={positionenAnzahl}
+            positionenNetto={positionenNettoText}
+            onPrioritaet={(p) => prioritaetMutation.mutate(p)}
+            onZuweisen={(userId) => zuweisenMutation.mutate(userId)}
+            onUebernehmen={uebernehmen}
+            onFaelligkeit={(datum) => faelligkeitMutation.mutate(datum)}
+            onTerminOeffnen={zumTerminAbschnitt}
+          />
+        }
+        routeHref={routeHref}
         vorgang={vorgang}
         parentVorgang={parentVorgang}
         navigate={navigate}
@@ -1519,21 +1553,19 @@ export function VorgangDetailPage({
       className={verlaufSpalteBreit || istAktiverTab("abschnitt-verlauf") ? "" : "hidden"}
       {...tabPanelProps("abschnitt-verlauf")}
     >
-      {verlaufInhalt}
+      <div className="card-ap space-y-3 p-4">{verlaufInhalt}</div>
     </div>
   );
 
   if (ansicht === "zeit" && layout !== "dicht") {
     return (
       <div className="space-y-4">
-        <button onClick={() => navigate(`/vorgaenge/${id}`)} className="text-sekundaer text-label2">
-          ← Zurück zum Vorgang
-        </button>
-        <div className="card-ap p-3">
-          <div className="text-meta text-label2">{vorgang.vorgangsnummer}</div>
-          <h1 className="font-heading text-zeile font-semibold text-label">{vorgang.titel}</h1>
-          {kunde && <p className="mt-0.5 text-sekundaer text-label2">{kunde.name}</p>}
-        </div>
+        <FeldDetailKopf
+          titel={vorgang.titel}
+          ueber={vorgang.vorgangsnummer}
+          unter={kunde?.name}
+          onZurueck={() => navigate(`/vorgaenge/${id}`)}
+        />
         <div className="card-ap p-3">{arbeitszeitInhalt}</div>
 
         {zeitSheetModus && (
@@ -1583,14 +1615,12 @@ export function VorgangDetailPage({
   if (ansicht === "verlauf" && layout !== "dicht") {
     return (
       <div className="space-y-4">
-        <button onClick={() => navigate(`/vorgaenge/${id}`)} className="text-sekundaer text-label2">
-          ← Zurück zum Vorgang
-        </button>
-        <div className="card-ap p-3">
-          <div className="text-meta text-label2">{vorgang.vorgangsnummer}</div>
-          <h1 className="font-heading text-zeile font-semibold text-label">{vorgang.titel}</h1>
-          {kunde && <p className="mt-0.5 text-sekundaer text-label2">{kunde.name}</p>}
-        </div>
+        <FeldDetailKopf
+          titel={vorgang.titel}
+          ueber={vorgang.vorgangsnummer}
+          unter={kunde?.name}
+          onZurueck={() => navigate(`/vorgaenge/${id}`)}
+        />
         <div className="card-ap p-3">{verlaufInhalt}</div>
       </div>
     );
@@ -1599,14 +1629,12 @@ export function VorgangDetailPage({
   if (ansicht === "positionen" && layout !== "dicht") {
     return (
       <div className="space-y-4">
-        <button onClick={() => navigate(`/vorgaenge/${id}`)} className="text-sekundaer text-label2">
-          ← Zurück zum Vorgang
-        </button>
-        <div className="card-ap p-3">
-          <div className="text-meta text-label2">{vorgang.vorgangsnummer}</div>
-          <h1 className="font-heading text-zeile font-semibold text-label">{vorgang.titel}</h1>
-          {kunde && <p className="mt-0.5 text-sekundaer text-label2">{kunde.name}</p>}
-        </div>
+        <FeldDetailKopf
+          titel={vorgang.titel}
+          ueber={vorgang.vorgangsnummer}
+          unter={kunde?.name}
+          onZurueck={() => navigate(`/vorgaenge/${id}`)}
+        />
         <div className="card-ap p-3">{positionenInhalt}</div>
       </div>
     );
@@ -1614,7 +1642,7 @@ export function VorgangDetailPage({
 
   return (
     <div
-      className="space-y-4"
+      className="space-y-4 @container"
       // Leiste (44px) + Abstand zur Bottom-Nav + Safe-Area + Luft, damit die letzte Karte nie darunter liegt.
       style={
         primaerAktionKlebt
@@ -1625,27 +1653,27 @@ export function VorgangDetailPage({
       <VorgangKopf
         vorgang={vorgang}
         kunde={kunde}
-        anlage={anlage}
-        standort={standort}
-        anzeigeAdresse={anzeigeAdresse}
         layout={layout}
+        breit={verlaufSpalteBreit}
+        laeuft={!!timerLaeuftHier}
+        gestartetAm={gestartetAm}
+        schnell={{
+          telefon: schnellTelefon ? telHref(schnellTelefon) : null,
+          routeHref,
+          onFoto: () => navigate(`/vorgaenge/${id}/verlauf`),
+          onNotiz: () => navigate(`/vorgaenge/${id}/verlauf`),
+        }}
         primaerAktionKlebt={primaerAktionKlebt}
         kannDisponieren={kannDisponieren}
         kannLoeschen={kannLoeschen}
         pfadLinksAktiv={projektLinksAktiv}
         currentUser={currentUser}
-        users={users}
-        naechsterTermin={naechsterTermin}
         navigate={navigate}
         onZurueck={() => navigate(-1)}
         onGanzeSeite={layout === "dicht" ? onGanzeSeite : undefined}
         onLinkKopieren={linkKopieren}
-        onPrioritaet={(p) => prioritaetMutation.mutate(p)}
-        onZuweisen={(userId) => zuweisenMutation.mutate(userId)}
         onUebernehmen={uebernehmen}
         uebernehmenPending={uebernehmenMutation.isPending}
-        onFaelligkeit={(datum) => faelligkeitMutation.mutate(datum)}
-        onTerminOeffnen={zumTerminAbschnitt}
         statusPending={statusMutation.isPending}
         onStatusWaehle={statusWaehlen}
         rechnung={
@@ -1695,63 +1723,6 @@ export function VorgangDetailPage({
           </span>
           <button onClick={() => setAktionsFehler(null)} className="btn-touch text-sekundaer underline">
             Ausblenden
-          </button>
-        </div>
-      )}
-
-      {/* Kennzahlen-Zeile: auf einen Blick, ob in den anderen Abschnitten
-       * ueberhaupt etwas wartet, statt jeden einzeln aufklappen zu muessen
-       * -- Zeit/Positionen/Verlauf verlinken zur eigenen Unterseite,
-       * Termine/Maengel springen zum Abschnitt weiter unten. Nur im
-       * "kompakt"-Layout auf der Hauptseite (die eigenen Unterseiten
-       * brauchen sie nicht, "dicht" hat dafuer die echten Tabs). */}
-      {layout !== "dicht" && ansicht === "voll" && (
-        <div className="scrollbar-none -mx-3 flex gap-2 overflow-x-auto px-3 pb-1">
-          <button
-            type="button"
-            onClick={() => navigate(`/vorgaenge/${id}/zeit`)}
-            className="btn-touch flex shrink-0 flex-col items-start gap-0.5 rounded-[var(--radius-ap-card)] bg-card px-3 py-2 text-left active:bg-fill"
-          >
-            <span className="text-meta text-label2">Zeit</span>
-            <span className="text-fliess font-semibold text-label">
-              {gesamtStunden} Std.{gesamtKm > 0 && ` · ${gesamtKm.toFixed(1)} km`}
-            </span>
-          </button>
-          <a
-            href="#abschnitt-termine"
-            className="btn-touch flex shrink-0 flex-col items-start gap-0.5 rounded-[var(--radius-ap-card)] bg-card px-3 py-2 text-left active:bg-fill"
-          >
-            <span className="text-meta text-label2">Nächster Termin</span>
-            <span className="text-fliess font-semibold text-label">
-              {naechsterTermin
-                ? new Date(naechsterTermin.start_at).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" })
-                : "—"}
-            </span>
-          </a>
-          <a
-            href="#abschnitt-maengel"
-            className="btn-touch flex shrink-0 flex-col items-start gap-0.5 rounded-[var(--radius-ap-card)] bg-card px-3 py-2 text-left active:bg-fill"
-          >
-            <span className="text-meta text-label2">Mängel</span>
-            <span className={`text-fliess font-semibold ${offeneMaengelAnzahl > 0 ? "text-st-fehlt" : "text-label"}`}>
-              {offeneMaengelAnzahl} offen
-            </span>
-          </a>
-          <button
-            type="button"
-            onClick={() => navigate(`/vorgaenge/${id}/positionen`)}
-            className="btn-touch flex shrink-0 flex-col items-start gap-0.5 rounded-[var(--radius-ap-card)] bg-card px-3 py-2 text-left active:bg-fill"
-          >
-            <span className="text-meta text-label2">Positionen</span>
-            <span className="text-fliess font-semibold text-label">{positionenAnzahl}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate(`/vorgaenge/${id}/verlauf`)}
-            className="btn-touch flex shrink-0 flex-col items-start gap-0.5 rounded-[var(--radius-ap-card)] bg-card px-3 py-2 text-left active:bg-fill"
-          >
-            <span className="text-meta text-label2">Verlauf</span>
-            <span className="text-fliess font-semibold text-label">{verlaufEintraege.length} Einträge</span>
           </button>
         </div>
       )}

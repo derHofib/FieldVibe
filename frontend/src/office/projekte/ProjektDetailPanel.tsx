@@ -151,7 +151,7 @@ export function ProjektDetailPanel({
     >
       <div className="space-y-2 px-4 pt-4">
         <div className="flex items-center gap-2">
-          <span className="text-meta font-semibold tracking-wide text-label2 uppercase">Projekt</span>
+          <span className="text-meta font-semibold text-label2">Projekt</span>
           <StatusPille status={aktiv.archiviert ? "geplant" : "arbeit"} label={aktiv.archiviert ? "Archiviert" : "Aktiv"} />
           {aktiv.erstellt_via === "ki" && <ClaudeMarke label="per KI" klein />}
         </div>
@@ -178,7 +178,7 @@ export function ProjektDetailPanel({
       <div
         role="tablist"
         aria-label="Projekt-Abschnitte"
-        className="mt-3 mb-3 flex gap-1 overflow-x-auto border-b border-sep px-4 pt-3 pb-2 text-fliess"
+        className="scrollbar-none mx-4 mt-3 mb-3 flex gap-5 overflow-x-auto border-b-[0.5px] border-sep text-fliess"
       >
         {TABS.map((t) => (
           <button
@@ -189,8 +189,8 @@ export function ProjektDetailPanel({
             aria-selected={tab === t.key}
             aria-controls={`projekt-tabpanel-${t.key}`}
             onClick={() => setTab(t.key)}
-            className={`shrink-0 rounded-[7px] px-2.5 py-1 font-medium whitespace-nowrap ${
-              tab === t.key ? "bg-fill text-label" : "text-label2 hover:text-label"
+            className={`-mb-px shrink-0 border-b-2 py-2 font-medium whitespace-nowrap ${
+              tab === t.key ? "border-tint text-label" : "border-transparent text-label2 hover:text-label"
             }`}
           >
             {t.label}

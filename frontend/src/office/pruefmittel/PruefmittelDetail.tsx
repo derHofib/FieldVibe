@@ -5,12 +5,11 @@ import { pruefmittelApi } from "../../api/endpoints";
 import { Select } from "../../components/apple/Select";
 import { useBestaetigung } from "../../components/ConfirmDialog";
 import { FELD_KLASSE, Feld } from "../../components/FormularFeld";
-import { StatusBadge } from "../../components/StatusBadge";
+import { StatusPille } from "../../components/apple/StatusPille";
 import type { Pruefmittel, PruefmittelStatus, UserAuswahl } from "../../types";
 import { heuteIso } from "../../utils/format";
 import {
   FAELLIGKEIT_LABEL,
-  FAELLIGKEIT_TONE,
   PRUEFMITTEL_STATUS_LABEL,
   faelligkeitsStufe,
   BALD_FAELLIG_TAGE,
@@ -77,8 +76,10 @@ export function PruefmittelDetail({
       <div>
         <h2 className="text-titel-mobil font-bold text-label">{mittel.bezeichnung}</h2>
         <div className="mt-1 flex flex-wrap gap-2">
-          <StatusBadge label={PRUEFMITTEL_STATUS_LABEL[mittel.status]} tone={mittel.status === "aktiv" ? "slate" : "rose"} />
-          {mittel.status === "aktiv" && <StatusBadge label={FAELLIGKEIT_LABEL[stufe]} tone={FAELLIGKEIT_TONE[stufe]} />}
+          <StatusPille status={mittel.status === "aktiv" ? "erledigt" : "fehlt"} label={PRUEFMITTEL_STATUS_LABEL[mittel.status]} />
+          {mittel.status === "aktiv" && stufe !== "ok" && (
+            <StatusPille status={stufe === "ueberfaellig" ? "fehlt" : "arbeit"} label={FAELLIGKEIT_LABEL[stufe]} />
+          )}
         </div>
       </div>
 

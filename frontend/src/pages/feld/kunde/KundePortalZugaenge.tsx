@@ -8,7 +8,7 @@ import { AnlegenPanel } from "../../../components/AnlegenPanel";
 import { EmptyState } from "../../../components/EmptyState";
 import { FehlerZustand } from "../../../components/FehlerZustand";
 import { SkeletonList } from "../../../components/Skeleton";
-import { Feld, FELD_KLASSE, NEU_BUTTON_KLASSE } from "../../../components/FormularFeld";
+import { Feld, FELD_KLASSE } from "../../../components/FormularFeld";
 import { useAuth } from "../../../context/AuthContext";
 import type { Kunde, KundenportalZugang } from "../../../types";
 import { MIN_PASSWORT_LAENGE } from "../../../utils/passwort";
@@ -33,7 +33,7 @@ function PortalZugangZeile({ zugang, kundeId }: { zugang: KundenportalZugang; ku
       </div>
       <button
         onClick={() => toggleMutation.mutate()}
-        className="btn-touch shrink-0 btn-ap px-3 py-1.5 text-sekundaer font-semibold"
+        className="btn-ap max-md:min-h-[44px] shrink-0 px-3 py-1.5 text-sekundaer font-semibold"
       >
         {zugang.aktiv ? "Deaktivieren" : "Aktivieren"}
       </button>
@@ -111,7 +111,7 @@ export function KundenPortalLinkUndLogo({ kunde }: { kunde: Kunde }) {
                 className="h-12 w-12 rounded-md object-contain ring-1 ring-sep "
               />
             )}
-            <label className="btn-touch cursor-pointer btn-ap px-3 py-1.5 text-sekundaer font-semibold">
+            <label className="btn-ap max-md:min-h-[44px] cursor-pointer px-3 py-1.5 text-sekundaer font-semibold">
               {kunde.logo_object_key ? "Logo ersetzen" : "Logo hochladen"}
               <input
                 type="file"
@@ -183,7 +183,7 @@ function NeuerPortalZugang({ kundeId }: { kundeId: string }) {
 
   return (
     <>
-      <button onClick={() => setZeigen(true)} className={NEU_BUTTON_KLASSE}>
+      <button onClick={() => setZeigen(true)} className="btn-ap px-3 py-1.5 text-sekundaer font-semibold max-md:min-h-[44px]">
         + Neuer Zugang
       </button>
       <AnlegenPanel offen={zeigen} titel="Neuer Kundenportal-Zugang" onClose={() => setZeigen(false)}>
@@ -204,9 +204,10 @@ function NeuerPortalZugang({ kundeId }: { kundeId: string }) {
               {error}
             </p>
           )}
-          <button type="submit" disabled={createMutation.isPending} className="btn-touch btn-ap-primary w-full rounded-md py-2 text-sekundaer font-medium">
-            Anlegen
+          <div className="flex justify-end">
+            <button type="submit" disabled={createMutation.isPending} className="btn-ap-primary px-4 py-2 text-sekundaer font-semibold max-md:min-h-[44px] max-md:w-full">            Anlegen
           </button>
+          </div>
         </form>
       </AnlegenPanel>
     </>

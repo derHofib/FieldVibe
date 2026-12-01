@@ -1,10 +1,10 @@
 import type { LucideIcon } from "lucide-react";
 
-// Icons stecken in einer gefuellten Kachel (Form wie SymbolKachel), um fachlich unabhaengige Bereiche
-// (Kunden/Partner/Material/...) optisch zu unterscheiden -- reine
-// Kategorie-Farbe, kein Status/keine Herkunft (Abschnitt 3.3-Ausnahme wie
-// die Symbol-Kacheln: feste Bereichs-Toene, in beiden Modi identisch,
-// siehe --tone-* in index.css).
+// Kategorie-Icons sitzen in neutralen Kacheln (Fläche --fill, Icon --label2,
+// wie .ico im Mockup): Farbe trägt nur Status. Der Bereichs-Ton bleibt als
+// Prop erhalten, weil ihn viele Aufrufer setzen, und wird nicht mehr
+// dargestellt -- StatusBadge nutzt ihn weiterhin, um Tonnamen mit
+// Statusbedeutung (rose/emerald/amber) auf Statusfarben abzubilden.
 export type IconTone =
   | "sky"
   | "violet"
@@ -16,35 +16,9 @@ export type IconTone =
   | "slate"
   | "teal";
 
-// Weisses Icon braucht >=3:1 auf der Flaeche -- deshalb --tone-*-fill statt
-// der Rohtoene (amber/emerald/cyan/teal waeren zu hell).
-export const TONE_FILL: Record<IconTone, string> = {
-  sky: "bg-tone-sky-fill",
-  violet: "bg-tone-violet-fill",
-  amber: "bg-tone-amber-fill",
-  rose: "bg-tone-rose-fill",
-  emerald: "bg-tone-emerald-fill",
-  indigo: "bg-tone-indigo-fill",
-  cyan: "bg-tone-cyan-fill",
-  slate: "bg-tone-slate-fill",
-  teal: "bg-tone-teal-fill",
-};
-
-export const TONE_ROW_ACTIVE: Record<IconTone, string> = {
-  sky: "border-tone-sky bg-tone-sky/10 text-tone-sky",
-  violet: "border-tone-violet bg-tone-violet/10 text-tone-violet",
-  amber: "border-tone-amber bg-tone-amber/10 text-tone-amber",
-  rose: "border-tone-rose bg-tone-rose/10 text-tone-rose",
-  emerald: "border-tone-emerald bg-tone-emerald/10 text-tone-emerald",
-  indigo: "border-tone-indigo bg-tone-indigo/10 text-tone-indigo",
-  cyan: "border-tone-cyan bg-tone-cyan/10 text-tone-cyan",
-  slate: "border-sepstrong bg-fill text-label",
-  teal: "border-tone-teal bg-tone-teal/10 text-tone-teal",
-};
-
 const SIZE_BOX: Record<"sm" | "md", string> = {
-  sm: "h-7 w-7 rounded-[7px]",
-  md: "h-9 w-9 rounded-[7px]",
+  sm: "h-7 w-7 rounded-[var(--radius-ap-sm)]",
+  md: "h-9 w-9 rounded-[var(--radius-ap-sm)]",
 };
 
 const SIZE_ICON: Record<"sm" | "md", number> = {
@@ -52,30 +26,28 @@ const SIZE_ICON: Record<"sm" | "md", number> = {
   md: 18,
 };
 
-const MUTED = "bg-fill text-label2";
-
 export function IconBadge({
   icon: Icon,
-  tone,
+  tone: _tone,
   size = "md",
   active = true,
 }: {
   icon: LucideIcon;
   tone: IconTone;
   size?: "sm" | "md";
-  /** Bei active=false erscheint das Badge neutral/grau -- fuer Zustaende, in
-   * denen nur das gerade ausgewaehlte Element seine Farbe zeigen soll (z.B.
-   * die enge Bottom-Nav), statt permanent eine ganze Farbreihe zu zeigen. */
+  /** Bei active=false erscheint das Icon leiser (--label3) -- fuer Zustaende,
+   * in denen nur das gerade ausgewaehlte Element hervortreten soll (z.B. die
+   * enge Bottom-Nav). */
   active?: boolean;
 }) {
   return (
     <span
       aria-hidden
-      className={`flex shrink-0 items-center justify-center transition-colors duration-200 ${SIZE_BOX[size]} ${
-        active ? `${TONE_FILL[tone]} text-white` : MUTED
+      className={`flex shrink-0 items-center justify-center bg-fill transition-colors duration-200 ${SIZE_BOX[size]} ${
+        active ? "text-label2" : "text-label3"
       }`}
     >
-      <Icon size={SIZE_ICON[size]} strokeWidth={2} />
+      <Icon size={SIZE_ICON[size]} strokeWidth={1.75} />
     </span>
   );
 }

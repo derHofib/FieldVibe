@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { CalendarDays, ChevronLeft, ChevronRight, Sparkles, Undo2, User as UserIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 
 import { usersApi } from "../../api/endpoints";
 import { SegmentedControl } from "../../components/apple/SegmentedControl";
@@ -25,6 +25,7 @@ import { datumServerParameter } from "../../utils/datumFilterParameter";
 import { ListeMitPanel } from "../ListeMitPanel";
 import { Karte, SeitenKopf, TabellenRahmen } from "../OfficeUi";
 import { seitenText } from "../protokoll/protokollUtils";
+import { VerknuepfungsLink } from "../../components/apple/VerknuepfungsLink";
 import {
   datumUhrzeit,
   gruppiereAenderungen,
@@ -63,9 +64,9 @@ function StufeAbzeichen({ stufe }: { stufe: 1 | 2 | 3 }) {
 function ObjektLink({ typ, id, label }: { typ: string; id: string; label: string }) {
   const ziel = objektLink({ typ, id, label });
   return ziel ? (
-    <Link to={ziel} className="text-tint-text hover:underline">
+    <VerknuepfungsLink to={ziel}>
       {label}
-    </Link>
+    </VerknuepfungsLink>
   ) : (
     <span>{label}</span>
   );
@@ -117,7 +118,7 @@ function AktionPanel({ aktion }: { aktion: KiAktion }) {
 
       {gruppen.length > 0 && (
         <section aria-label="Änderungen" className="space-y-2">
-          <h3 className="text-meta font-semibold tracking-wide text-label2 uppercase">Änderungen</h3>
+          <h3 className="text-meta font-semibold text-label2">Änderungen</h3>
           {gruppen.map((g) => (
             <div key={g.schluessel} className="rounded-[var(--radius-ap-md)] bg-fill p-3 text-fliess">
               <p className="mb-1 font-semibold text-label">
@@ -140,7 +141,7 @@ function AktionPanel({ aktion }: { aktion: KiAktion }) {
 
       {aktion.erzeugt.length > 0 && (
         <section aria-label="Angelegt" className="space-y-1">
-          <h3 className="text-meta font-semibold tracking-wide text-label2 uppercase">Angelegt</h3>
+          <h3 className="text-meta font-semibold text-label2">Angelegt</h3>
           <ul className="space-y-0.5 text-fliess">
             {aktion.erzeugt.map((r) => (
               <li key={`${r.typ}:${r.id}`}>
@@ -153,7 +154,7 @@ function AktionPanel({ aktion }: { aktion: KiAktion }) {
 
       {aktion.ziele.length > 0 && (
         <section aria-label="Betrifft" className="space-y-1">
-          <h3 className="text-meta font-semibold tracking-wide text-label2 uppercase">Betrifft</h3>
+          <h3 className="text-meta font-semibold text-label2">Betrifft</h3>
           <ul className="space-y-0.5 text-fliess">
             {aktion.ziele.map((r) => (
               <li key={`${r.typ}:${r.id}`}>
@@ -310,7 +311,7 @@ export function OfficeKiAktivitaetPage() {
     <TabellenRahmen>
       <table className="w-full text-left text-fliess">
         <caption className="sr-only">KI-Aktionen, neueste zuerst</caption>
-        <thead className="bg-fill text-meta tracking-wide text-label2 uppercase">
+        <thead className="border-b border-sep text-meta font-semibold text-label3">
           <tr>
             <th scope="col" className="px-3 py-2">Zeit</th>
             <th scope="col" className="px-3 py-2">Mitarbeiter</th>
@@ -386,7 +387,7 @@ export function OfficeKiAktivitaetPage() {
   );
 
   return (
-    <div className="mx-auto max-w-[1400px]">
+    <div>
       <SeitenKopf titel="KI-Aktivität" untertitel="Alles, was Claude im Namen von Mitarbeitern getan hat" />
       <div className="mb-3 space-y-2">
         <SegmentedControl ariaLabel="Status" optionen={STATUS_OPTIONEN} wert={status} onChange={statusSetzen} />

@@ -16,14 +16,17 @@ import { SearchableSelect } from "../../components/SearchableSelect";
 import { EmptyState } from "../../components/EmptyState";
 import { AngebotDetailPage } from "../../pages/feld/AngebotDetailPage";
 import { RechnungDetailPage } from "../../pages/feld/RechnungDetailPage";
-import { StatusBadge } from "../../components/StatusBadge";
-import type { AngebotStatus, RechnungenFilter, RechnungStatus } from "../../types";
+import { KpiKachel } from "../../components/apple/KpiKachel";
+import { StatusPille } from "../../components/apple/StatusPille";
+import type { StatusKey } from "../../components/apple/status";
+import type { AngebotStatus, RechnungenFilter, Rechnungsart, RechnungStatus } from "../../types";
 import {
   RECHNUNGSART_LABEL,
-  RECHNUNGSART_TONE,
   rechnungsartVon,
 } from "../../utils/rechnungsart";
-import { AnsichtUmschalter, Karte, SeitenKopf } from "../OfficeUi";
+import { ListeMitPanel } from "../ListeMitPanel";
+import { AnsichtUmschalter, SeitenKopf } from "../OfficeUi";
+import { SortierbareTabelle, type Spalte } from "../SortierbareTabelle";
 import { FehlerZustand } from "../../components/FehlerZustand";
 import { SkeletonList } from "../../components/Skeleton";
 
@@ -36,12 +39,12 @@ const UMSCHALTER = [
   { wert: "angebote" as const, label: "Angebote", icon: FileCheck2 },
 ];
 
-const RECHNUNG_STATUS_BADGE: Record<RechnungStatus, string> = {
-  entwurf: "border rounded-[var(--radius-ap-pill)] border-sep text-label2 ",
-  versendet: "border rounded-[var(--radius-ap-pill)] border-tint text-tint ",
-  teilweise_bezahlt: "border rounded-[var(--radius-ap-pill)] border-st-arbeit text-st-arbeit ",
-  bezahlt: "border rounded-[var(--radius-ap-pill)] border-st-erledigt text-st-erledigt ",
-  storniert: "border rounded-[var(--radius-ap-pill)] border-sep text-label2",
+const RECHNUNG_STATUS_TON: Record<RechnungStatus, StatusKey> = {
+  entwurf: "geplant",
+  versendet: "neu",
+  teilweise_bezahlt: "arbeit",
+  bezahlt: "erledigt",
+  storniert: "geplant",
 };
 
 const RECHNUNG_STATUS_LABEL: Record<RechnungStatus, string> = {
@@ -52,12 +55,12 @@ const RECHNUNG_STATUS_LABEL: Record<RechnungStatus, string> = {
   storniert: "Storniert",
 };
 
-const ANGEBOT_STATUS_BADGE: Record<AngebotStatus, string> = {
-  entwurf: "border rounded-[var(--radius-ap-pill)] border-sep text-label2 ",
-  versendet: "border rounded-[var(--radius-ap-pill)] border-tint text-tint ",
-  angenommen: "border rounded-[var(--radius-ap-pill)] border-st-erledigt text-st-erledigt ",
-  abgelehnt: "border rounded-[var(--radius-ap-pill)] border-st-fehlt text-st-fehlt ",
-  widerrufen: "border rounded-[var(--radius-ap-pill)] border-st-arbeit text-st-arbeit ",
+const ANGEBOT_STATUS_TON: Record<AngebotStatus, StatusKey> = {
+  entwurf: "geplant",
+  versendet: "neu",
+  angenommen: "erledigt",
+  abgelehnt: "fehlt",
+  widerrufen: "arbeit",
 };
 
 const ANGEBOT_STATUS_LABEL: Record<AngebotStatus, string> = {
@@ -114,6 +117,61 @@ function euro(betrag: string): string {
   return zahl.toLocaleString("de-DE", { style: "currency", currency: "EUR" });
 }
 
+interface ZeilenEintrag {
+  id: string;
+  nummer: string;
+  kunde: string;
+  datum: string;
+  faellig: string | null;
+  warnung: boolean;
+  negativ: boolean;
+  art: Rechnungsart | null;
+  ton: StatusKey;
+  label: string;
+  netto: number;
+  brutto: number;
+}
+
+const deDatum = (iso: string | null) => (iso ? iso.slice(0, 10).split("-").reverse().join(".") : "–");
+
+const spalten: Spalte<ZeilenEintrag>[] = [
+  {
+    key: "nummer",
+    label: "Nummer",
+    haupt: true,
+    sortWert: (e) => e.nummer,
+    render: (e) => (
+      <span className="whitespace-nowrap tabular-nums">
+        {e.nummer}
+        {e.art && <span className="ml-2 text-meta font-normal text-label3">{RECHNUNGSART_LABEL[e.art]}</span>}
+      </span>
+    ),
+  },
+  { key: "kunde", label: "Kunde", sortWert: (e) => e.kunde, render: (e) => e.kunde },
+  { key: "datum", label: "Datum", sortWert: (e) => e.datum, render: (e) => <span className="text-label2 tabular-nums">{deDatum(e.datum)}</span> },
+  {
+    key: "faellig",
+    label: "Fällig",
+    sortWert: (e) => e.faellig ?? "",
+    render: (e) => <span className={`tabular-nums ${e.warnung ? "font-medium text-st-fehlt" : "text-label2"}`}>{deDatum(e.faellig)}</span>,
+  },
+  { key: "status", label: "Status", sortWert: (e) => e.label, render: (e) => <StatusPille status={e.ton} label={e.label} /> },
+  {
+    key: "netto",
+    label: "Netto",
+    align: "rechts",
+    sortWert: (e) => e.netto,
+    render: (e) => <span className="text-label2">{euro(String(e.netto))}</span>,
+  },
+  {
+    key: "brutto",
+    label: "Brutto",
+    align: "rechts",
+    sortWert: (e) => e.brutto,
+    render: (e) => <span className={`font-semibold ${e.negativ ? "text-st-fehlt" : ""}`}>{euro(String(e.brutto))}</span>,
+  },
+];
+
 /** Liste links, bestehende Detailseite rechts -- dasselbe Muster wie bei den
  * Vorgaengen, damit Rechnungen und Angebote nicht in einer zweiten Fassung
  * gepflegt werden muessen. */
@@ -156,6 +214,9 @@ export function OfficeRechnungenPage() {
   });
   const rechnungsSeiten = rechnungen.data?.pages ?? [];
   const erstSeite = rechnungsSeiten[0];
+  const geladeneRechnungen = rechnungsSeiten.flatMap((x) => x.eintraege);
+  const ueberfaellige = geladeneRechnungen.filter((r) => r.ist_ueberfaellig);
+  const entwuerfe = geladeneRechnungen.filter((r) => r.status === "entwurf");
   const angebote = useQuery({
     queryKey: ["angebote"],
     queryFn: () => angeboteApi.list(),
@@ -185,39 +246,48 @@ export function OfficeRechnungenPage() {
     [angebote.data, angebotsZustand.bedingungen, angebotsZustand.sucheVerzoegert, aFelder, kunden],
   );
 
-  const eintraege =
+  const eintraege: ZeilenEintrag[] =
     bereich === "rechnungen"
-      ? rechnungsSeiten.flatMap((s) => s.eintraege).map((r) => ({
-          id: r.id,
-          nummer: r.rechnungsnummer,
-          betrag: euro(r.betrag_brutto),
-          zusatz: r.ist_ueberfaellig
-            ? `${r.tage_ueberfaellig} Tage überfällig`
-            : r.faellig_am
-              ? `fällig ${r.faellig_am}`
-              : "",
-          warnung: r.ist_ueberfaellig,
-          negativ: Number(r.betrag_brutto) < 0,
-          art: rechnungsartVon(r) !== "rechnung" ? rechnungsartVon(r) : null,
-          badge: RECHNUNG_STATUS_BADGE[r.status],
-          label: RECHNUNG_STATUS_LABEL[r.status],
-        }))
-      : angebotGefiltert.map((a) => ({
-          id: a.id,
-          nummer: a.angebotsnummer,
-          betrag: euro(a.gesamt_brutto),
-          zusatz: a.gueltig_bis ? `gültig bis ${a.gueltig_bis}` : "",
-          warnung: false,
-          negativ: false,
-          art: null,
-          badge: ANGEBOT_STATUS_BADGE[a.status],
-          label: ANGEBOT_STATUS_LABEL[a.status],
-        }));
+      ? rechnungsSeiten.flatMap((r) =>
+          r.eintraege.map((r): ZeilenEintrag => {
+            const art = rechnungsartVon(r) !== "rechnung" ? rechnungsartVon(r) : null;
+            return {
+              id: r.id,
+              nummer: r.rechnungsnummer,
+              kunde: kunden?.find((k) => k.id === r.kunde_id)?.name ?? "–",
+              datum: r.created_at.slice(0, 10),
+              faellig: r.faellig_am,
+              warnung: r.ist_ueberfaellig,
+              negativ: Number(r.betrag_brutto) < 0,
+              art,
+              ton: r.ist_ueberfaellig ? "fehlt" : RECHNUNG_STATUS_TON[r.status],
+              label: r.ist_ueberfaellig ? "Überfällig" : RECHNUNG_STATUS_LABEL[r.status],
+              netto: Number(r.betrag_netto),
+              brutto: Number(r.betrag_brutto),
+            };
+          }),
+        )
+      : angebotGefiltert.map(
+          (a): ZeilenEintrag => ({
+            id: a.id,
+            nummer: a.angebotsnummer,
+            kunde: kunden?.find((k) => k.id === a.kunde_id)?.name ?? "–",
+            datum: a.created_at.slice(0, 10),
+            faellig: a.gueltig_bis,
+            warnung: false,
+            negativ: false,
+            art: null,
+            ton: ANGEBOT_STATUS_TON[a.status],
+            label: ANGEBOT_STATUS_LABEL[a.status],
+            netto: Number(a.gesamt_netto),
+            brutto: Number(a.gesamt_brutto),
+          }),
+        );
 
   const aktuelleAbfrage = bereich === "rechnungen" ? rechnungen : angebote;
   const laedt = aktuelleAbfrage.isLoading;
   const filterAktiv = zustand.aktiveAnzahl > 0 || zustand.suche.trim() !== "";
-  const aktiv = gewaehlt && eintraege.some((e) => e.id === gewaehlt) ? gewaehlt : eintraege[0]?.id;
+  const aktiv = gewaehlt && eintraege.some((e) => e.id === gewaehlt) ? gewaehlt : null;
 
   return (
     <div>
@@ -266,19 +336,22 @@ export function OfficeRechnungenPage() {
       )}
 
       {erstSeite && bereich === "rechnungen" && (
-        <div className="mb-4 flex flex-wrap gap-4 text-sekundaer text-label2">
-          <span>
-            Summe brutto:{" "}
-            <strong className="tabular-nums text-label">
-              {euro(erstSeite.summe_brutto)}
-            </strong>
-          </span>
-          <span>
-            Davon offen:{" "}
-            <strong className="tabular-nums text-label">
-              {euro(erstSeite.summe_offen)}
-            </strong>
-          </span>
+        <div className="mb-4 grid grid-cols-3 gap-3">
+          <KpiKachel label="Offen" wert={euro(erstSeite.summe_offen)} trendText={`von ${euro(erstSeite.summe_brutto)} brutto`} />
+          <KpiKachel
+            label="Überfällig"
+            wert={euro(String(ueberfaellige.reduce((n, r) => n + Number(r.offener_betrag), 0)))}
+            trendText={`${ueberfaellige.length} Rechnungen${
+              ueberfaellige.length > 0 ? ` · älteste ${Math.max(...ueberfaellige.map((r) => r.tage_ueberfaellig))} Tage` : ""
+            }${rechnungen.hasNextPage ? " (geladene Seiten)" : ""}`}
+          />
+          <KpiKachel
+            label="Entwürfe"
+            wert={String(entwuerfe.length)}
+            trendText={`${euro(String(entwuerfe.reduce((n, r) => n + Number(r.betrag_netto), 0)))} netto${
+              rechnungen.hasNextPage ? " (geladene Seiten)" : ""
+            }`}
+          />
         </div>
       )}
 
@@ -319,76 +392,51 @@ export function OfficeRechnungenPage() {
           />
         )
       ) : (
-        <div className="grid grid-cols-[minmax(260px,320px)_1fr] gap-4">
-          <Karte className="max-h-[calc(100vh-15rem)] overflow-y-auto">
-            {eintraege.map((e) => (
+        <ListeMitPanel
+          panelTitel={bereich === "rechnungen" ? "Rechnung" : "Angebot"}
+          onSchliessen={() => setGewaehlt(null)}
+          kopfAktionen={
+            aktiv ? (
               <button
-                key={e.id}
-                onClick={() => setGewaehlt(e.id)}
-                className={`block w-full border-b border-sep px-3 py-2.5 text-left last:border-b-0 ${
-                  e.id === aktiv
-                    ? "border-l-2 border-l-blue-500 bg-tintbg pl-[10px] "
-                    : "hover:bg-fill"
-                }`}
+                onClick={() => navigate(bereich === "rechnungen" ? `/rechnungen/${aktiv}` : `/angebote/${aktiv}`)}
+                className="btn-ap-ghost flex items-center gap-1.5 text-meta"
               >
-                <p className="truncate text-sekundaer font-semibold text-label">
-                  {e.nummer} ·{" "}
-                  <span className={`tabular-nums ${e.negativ ? "text-st-fehlt" : ""}`}>{e.betrag}</span>
-                </p>
-                {e.zusatz && (
-                  <p
-                    className={`mt-0.5 truncate text-meta ${
-                      e.warnung
-                        ? "font-bold text-st-fehlt "
-                        : "text-label2"
-                    }`}
-                  >
-                    {e.zusatz}
-                  </p>
-                )}
-                <div className="mt-1.5 flex flex-wrap gap-1">
-                  {e.art && <StatusBadge label={RECHNUNGSART_LABEL[e.art]} tone={RECHNUNGSART_TONE[e.art]} />}
-                  <span className={`inline-block px-2 py-0.5 text-meta font-semibold ${e.badge}`}>{e.label}</span>
-                </div>
+                <ExternalLink size={13} strokeWidth={2} aria-hidden="true" />
+                Ganze Seite
               </button>
-            ))}
-            {bereich === "rechnungen" && rechnungen.hasNextPage && (
-              <button
-                type="button"
-                onClick={() => void rechnungen.fetchNextPage()}
-                disabled={rechnungen.isFetchingNextPage}
-                className="btn-ap m-3 px-3 py-1.5 text-sekundaer font-medium disabled:opacity-50"
-              >
-                {rechnungen.isFetchingNextPage ? "Lädt…" : "Weitere laden"}
-              </button>
-            )}
-          </Karte>
-
-          <Karte className="max-h-[calc(100vh-15rem)] overflow-y-auto p-4">
-            {aktiv ? (
-              <>
-                <div className="mb-3 flex justify-end">
-                  <button
-                    onClick={() =>
-                      navigate(
-                        bereich === "rechnungen" ? `/rechnungen/${aktiv}` : `/angebote/${aktiv}`,
-                      )
-                    }
-                    className="flex items-center gap-1.5 rounded-lg border border-sep px-2.5 py-1.5 text-meta font-medium text-label2 hover:text-label dark:hover:text-label3"
-                  >
-                    <ExternalLink size={13} strokeWidth={2} />
-                    Ganze Seite
-                  </button>
-                </div>
-                {bereich === "rechnungen" ? (
-                  <RechnungDetailPage id={aktiv} />
-                ) : (
-                  <AngebotDetailPage id={aktiv} />
-                )}
-              </>
-            ) : null}
-          </Karte>
-        </div>
+            ) : undefined
+          }
+          panel={
+            aktiv ? (
+              bereich === "rechnungen" ? (
+                <RechnungDetailPage id={aktiv} />
+              ) : (
+                <AngebotDetailPage id={aktiv} />
+              )
+            ) : null
+          }
+          liste={
+            <>
+              <SortierbareTabelle
+                zeilen={eintraege}
+                spalten={spalten.filter((sp) => !aktiv || !["datum", "netto"].includes(sp.key))}
+                zeilenKey={(e) => e.id}
+                gewaehlt={aktiv}
+                onWaehlen={(e) => setGewaehlt(e.id)}
+              />
+              {bereich === "rechnungen" && rechnungen.hasNextPage && (
+                <button
+                  type="button"
+                  onClick={() => void rechnungen.fetchNextPage()}
+                  disabled={rechnungen.isFetchingNextPage}
+                  className="btn-ap mt-3 px-3 py-1.5 text-sekundaer font-medium disabled:opacity-50"
+                >
+                  {rechnungen.isFetchingNextPage ? "Lädt…" : "Weitere laden"}
+                </button>
+              )}
+            </>
+          }
+        />
       )}
     </div>
   );

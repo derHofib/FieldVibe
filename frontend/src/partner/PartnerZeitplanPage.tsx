@@ -71,7 +71,7 @@ export function PartnerZeitplanPage() {
                           </p>
                         </div>
                         <div className="flex shrink-0 flex-col items-end gap-1">
-                          {dieseWoche && <span className="rounded-full bg-tint-solid px-2 py-0.5 text-meta font-semibold text-white">Diese Woche</span>}
+                          {dieseWoche && <span className="rounded-full bg-tint-solid px-2 py-0.5 text-meta font-semibold text-tint-on">Diese Woche</span>}
                           {e.erledigt ? (
                             <span className="flex items-center gap-1 text-sekundaer font-semibold text-st-erledigt">
                               <Check size={14} strokeWidth={2.5} aria-hidden="true" /> Erledigt

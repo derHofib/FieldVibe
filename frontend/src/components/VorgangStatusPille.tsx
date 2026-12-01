@@ -12,7 +12,7 @@ export function VorgangStatusPille({ status, anzahl }: { status: string; anzahl?
     return <StatusPille status={vorgangStatusZuToken(status as VorgangStatus)} label={label} />;
   }
   return (
-    <span className="inline-flex items-center rounded-[var(--radius-ap-pill)] bg-fill px-2 py-0.5 text-meta font-semibold text-label2">
+    <span className="inline-flex h-[22px] items-center rounded-[var(--radius-ap-pill)] bg-fill px-2 text-meta font-[550] whitespace-nowrap text-label2">
       {label}
     </span>
   );

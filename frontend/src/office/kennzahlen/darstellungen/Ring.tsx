@@ -22,7 +22,7 @@ export function Ring({ daten, statusFarben, titel }: DarstellungProps) {
     schluessel: z.schluessel,
     label: z.label,
     wert: z.wert ?? 0,
-    farbe: (statusFarben ? statusFarbe(z.schluessel) : null) ?? "var(--tint)",
+    farbe: (statusFarben ? statusFarbe(z.schluessel) : null) ?? "var(--chart)",
     deckkraft: statusFarben && statusFarbe(z.schluessel) ? 1 : DECKKRAFT[i],
   }));
   const rest = mitWert.slice(MAX_TEILE - 1);

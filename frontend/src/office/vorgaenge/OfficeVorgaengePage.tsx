@@ -7,7 +7,9 @@ import { FehlerZustand } from "../../components/FehlerZustand";
 import { FilterLeiste } from "../../components/filter/FilterLeiste";
 import { SkeletonList } from "../../components/Skeleton";
 import { VorgaengeSortierMenue } from "../../components/VorgaengeSortierMenue";
-import { alteVorlageUmrechnen } from "../../config/vorgaengeFilter";
+import type { FilterBedingung } from "../../components/filter/typen";
+import { istUeberfaellig } from "../../config/vorgangDarstellung";
+import { PERSON_ICH, alteVorlageUmrechnen } from "../../config/vorgaengeFilter";
 import { useAlleSeitenLaden, useVorgangsListe } from "../../hooks/useVorgangsListe";
 import { useVorgaengeFilter } from "../../hooks/useVorgaengeFilter";
 import type { FeedCard } from "../../types";
@@ -64,9 +66,34 @@ export function OfficeVorgaengePage() {
   const vorgaenge: FeedCard[] = data?.pages.flatMap((p) => p.items) ?? [];
   const suchtext = zustand.sucheVerzoegert.trim();
 
+  const hat = (feld: string) => zustand.bedingungen.some((b) => b.feld === feld);
+  // Schnellfilter setzen genau eine Bedingung und ersetzen die anderen Schnellfilter, nicht Filter der Zeile.
+  const umschalten = (b: FilterBedingung) => {
+    const rest = zustand.bedingungen.filter((x) => x.feld !== b.feld);
+    zustand.setBedingungen(hat(b.feld) ? rest : [...rest, b]);
+  };
+  // Die Zahl zählt nur die geladenen Vorgänge; ist die Liste nicht vollständig geladen, bleibt sie weg.
+  const ueberfaellig = !hasNextPage ? vorgaenge.filter((v) => istUeberfaellig(v.faelligkeit_am)).length : undefined;
+  const schnellfilter = [
+    { key: "alle", label: "Alle offenen", aktiv: zustand.bedingungen.length === 0, onClick: () => zustand.setBedingungen([]) },
+    {
+      key: "meine",
+      label: "Meine",
+      aktiv: hat("zugewiesen"),
+      onClick: () => umschalten({ feld: "zugewiesen", op: "ist", wert: PERSON_ICH }),
+    },
+    {
+      key: "ueberfaellig",
+      label: "Überfällig",
+      anzahl: ueberfaellig,
+      aktiv: hat("faellig"),
+      onClick: () => umschalten({ feld: "faellig", op: "relativ", wert: { relativ: "ueberfaellig" } }),
+    },
+  ];
+
   return (
     <div>
-      <SeitenKopf titel="Vorgänge" anzahl={vorgaenge.length}>
+      <SeitenKopf titel="Vorgänge" zusatz={`${vorgaenge.length} ${zustand.bedingungen.length === 0 ? "offen" : "Treffer"}`}>
         <AnsichtUmschalter wert={ansicht} optionen={UMSCHALTER} onWechsel={wechsleAnsicht} />
         <VorgaengeSortierMenue wert={sortierung} onWechsel={setSortierung} />
         <button onClick={() => navigate("/neu")} className="btn-ap-primary">
@@ -82,7 +109,8 @@ export function OfficeVorgaengePage() {
         ansichten="vorgaenge"
         alteVorlageUmrechnen={alteVorlageUmrechnen}
         variante="office"
-        className="mb-4"
+        schnellfilter={schnellfilter}
+        className="mb-3"
       />
 
       {isLoading ? (

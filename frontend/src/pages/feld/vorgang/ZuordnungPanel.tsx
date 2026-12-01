@@ -62,9 +62,9 @@ export function ZuordnungPanel({ vorgang, onSchliessen }: { vorgang: Vorgang; on
       className="absolute top-full right-0 z-40 mt-1 w-80 max-w-[calc(100vw-1.5rem)] space-y-2 rounded-[10px] border-[0.5px] p-3"
       style={{ backgroundColor: "var(--menu)", borderColor: "var(--sepstrong)", boxShadow: "0 10px 30px rgba(0,0,0,.22)" }}
     >
-      <h2 className="text-meta font-semibold tracking-wide text-label2 uppercase">Zuordnung ändern</h2>
+      <h2 className="text-meta font-semibold text-label2">Zuordnung ändern</h2>
       <div>
-        <label htmlFor="zuordnung-projekt" className="mb-1 block text-meta font-semibold tracking-wide text-label2 uppercase">
+        <label htmlFor="zuordnung-projekt" className="mb-1 block text-meta font-semibold text-label2">
           Projekt
         </label>
         <SearchableSelect
@@ -76,7 +76,7 @@ export function ZuordnungPanel({ vorgang, onSchliessen }: { vorgang: Vorgang; on
         />
       </div>
       <div>
-        <label htmlFor="zuordnung-auftrag" className="mb-1 block text-meta font-semibold tracking-wide text-label2 uppercase">
+        <label htmlFor="zuordnung-auftrag" className="mb-1 block text-meta font-semibold text-label2">
           Auftrag
         </label>
         <SearchableSelect

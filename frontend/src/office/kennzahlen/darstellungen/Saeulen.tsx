@@ -51,12 +51,12 @@ export function Saeulen({ daten, groesse, vergleich, statusFarben, titel, vorLab
             >
               {mitVorperiode && (
                 <div
-                  className="w-full max-w-5 rounded-t-[3px]"
+                  className="w-full max-w-5 rounded-t-[5px]"
                   style={{ height: prozent(zeile.vorperiode), background: VORPERIODE_FARBE }}
                 />
               )}
               <div
-                className="w-full max-w-5 rounded-t-[3px]"
+                className="w-full max-w-5 rounded-t-[5px]"
                 style={{ height: prozent(zeile.wert), background: zeilenFarbe(zeile, statusFarben) }}
               />
             </div>
@@ -75,7 +75,7 @@ export function Saeulen({ daten, groesse, vergleich, statusFarben, titel, vorLab
       {mitVorperiode && (
         <div className="flex flex-wrap gap-x-4 gap-y-1 pl-12 text-meta text-label2" aria-hidden="true">
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-[2px]" style={{ background: "var(--tint)" }} /> {zeitraumLabel ?? "Aktuell"}
+            <span className="h-2 w-2 rounded-[2px]" style={{ background: "var(--chart)" }} /> {zeitraumLabel ?? "Aktuell"}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-[2px]" style={{ background: VORPERIODE_FARBE }} /> {vorLabel}

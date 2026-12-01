@@ -2,8 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 
 import { authApi } from "../api/endpoints";
-import Blueprint from "../components/Blueprint";
-import { Logo } from "../components/brand/Logo";
+import { AuthLayout } from "../components/AuthLayout";
 import { RechtlicheLinks } from "../components/RechtlicheLinks";
 
 export function ForgotPasswordPage() {
@@ -25,17 +24,13 @@ export function ForgotPasswordPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-card p-4">
-      <div className="w-full max-w-sm">
-        <div className="mb-6 flex justify-center">
-          <Logo variante="wortmarke" hoehe={32} />
-        </div>
-
-        <Blueprint className="bg-card p-8">
-          <h1 className="mb-1 text-center font-heading text-zeile font-semibold tracking-[0.14em] text-label2">
+    <AuthLayout fuss={<RechtlicheLinks className="mt-8" />}>
+      <div>
+        <div>
+          <h1 className="mb-1.5 text-titel-mobil font-semibold tracking-[-0.02em] text-label">
             Passwort vergessen
           </h1>
-          <p className="mb-6 text-center text-sekundaer text-label2">
+          <p className="mb-6 text-sekundaer text-label2">
             Wir senden dir einen Link zum Zurücksetzen, falls die Adresse bekannt ist.
           </p>
 
@@ -71,9 +66,8 @@ export function ForgotPasswordPage() {
           <Link to="/login" className="mt-4 block text-center text-sekundaer text-label2 hover:text-label">
             Zurück zur Anmeldung
           </Link>
-        </Blueprint>
-        <RechtlicheLinks className="mt-6" />
+        </div>
       </div>
-    </div>
+    </AuthLayout>
   );
 }

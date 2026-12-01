@@ -18,31 +18,45 @@ import { SeitenKopf, TabellenRahmen } from "../../office/OfficeUi";
 import type { Leistungsverzeichnis } from "../../types";
 import { FehlerZustand } from "../../components/FehlerZustand";
 import { SkeletonList } from "../../components/Skeleton";
+import { FeldKachel } from "../../components/feld/FeldListe";
+import { FeldSeitenkopf } from "../../components/feld/FeldSeitenkopf";
+import { RundKnopf } from "../../components/feld/RundKnopf";
 
 /** Mehrfachauswahl von Kunden -- SearchableSelect kennt nur Einzelauswahl,
  * deshalb hier: gewaehlte Kunden als entfernbare Chips, darunter dieselbe
  * SearchableSelect zum Hinzufuegen eines weiteren. Leer = gilt fuer alle
  * Kunden. Auch von LeistungsverzeichnisDetailPage.tsx verwendet. */
-export function KundenZuweisung({ kundenIds, onChange }: { kundenIds: string[]; onChange: (ids: string[]) => void }) {
+export function KundenZuweisung({
+  kundenIds,
+  onChange,
+  ohneTitel = false,
+}: {
+  kundenIds: string[];
+  onChange: (ids: string[]) => void;
+  /** Wenn der Titel schon in einer umgebenden Karte steht. */
+  ohneTitel?: boolean;
+}) {
   const { data: kunden } = useQuery({ queryKey: ["kunden-alle"], queryFn: () => kundenApi.list() });
 
   return (
     <div>
-      <label className="mb-1.5 block text-meta font-bold text-label2">
-        Kunden-Zuweisung
-      </label>
+      {!ohneTitel && (
+        <label className="mb-1.5 block text-meta font-bold text-label2">
+          Kunden-Zuweisung
+        </label>
+      )}
       <p className="mb-1.5 text-sekundaer text-label2">Leer = gilt für alle Kunden</p>
       {kundenIds.length > 0 && (
         <div className="mb-1.5 flex flex-wrap gap-1.5">
           {kundenIds.map((id) => (
             <span
               key={id}
-              className="flex items-center gap-1 rounded-full bg-violet-100 py-0.5 pr-1 pl-2.5 text-meta font-medium text-violet-700 dark:bg-violet-500/10 dark:text-violet-300"
+              className="flex items-center gap-1 rounded-full bg-fill py-0.5 pr-1 pl-2.5 text-meta font-medium text-label2"
             >
               {kunden?.find((k) => k.id === id)?.name ?? "…"}
               <button
                 onClick={() => onChange(kundenIds.filter((x) => x !== id))}
-                className="rounded-full p-0.5 hover:bg-violet-200 dark:hover:bg-violet-500/20"
+                className="rounded-full p-0.5 hover:bg-fill2"
               >
                 <X size={11} strokeWidth={2.5} />
               </button>
@@ -109,7 +123,7 @@ function LvFormular({ onClose }: { onClose: () => void }) {
           />
         </div>
         <KundenZuweisung kundenIds={kundenIds} onChange={setKundenIds} />
-        {error && <p className="text-fliess text-st-fehlt ">{error}</p>}
+        {error && <p className="text-fliess text-st-fehlt">{error}</p>}
         <button
           onClick={() => erstellen.mutate()}
           disabled={!name.trim() || erstellen.isPending}
@@ -199,20 +213,13 @@ function LvZeile({ lv, kannVerwalten }: { lv: Leistungsverzeichnis; kannVerwalte
   const duplizieren = useLvDuplizieren(lv);
 
   return (
-    <div className="card-interactive flex items-center gap-2 rounded-lg bg-card p-3 shadow-xs dark:shadow-none dark:ring-1 ">
+    <div className="card-ap card-feld flex items-center gap-3 p-3">
+      <FeldKachel icon={ClipboardList} />
       <button onClick={() => navigate(`/leistungsverzeichnis/${lv.id}`)} className="min-w-0 flex-1 text-left">
-        <p className="truncate text-fliess font-semibold text-label">{lv.name}</p>
-        <p className="truncate text-sekundaer text-label2">
+        <p className="truncate text-[16px] font-semibold tracking-[-0.01em] text-label">{lv.name}</p>
+        <p className="truncate text-[13.5px] text-label3">
           {lv.beschreibung && <span>{lv.beschreibung} · </span>}
-          <span
-            className={
-              lv.kunden_ids.length === 0
-                ? "text-label2"
-                : "font-medium text-tint-text"
-            }
-          >
-            {kundenBadge}
-          </span>
+          <span>{kundenBadge}</span>
         </p>
       </button>
       {kannVerwalten && (
@@ -220,16 +227,18 @@ function LvZeile({ lv, kannVerwalten }: { lv: Leistungsverzeichnis; kannVerwalte
           onClick={() => duplizieren.mutate()}
           disabled={duplizieren.isPending}
           title="Duplizieren"
+          aria-label="Duplizieren"
           className="btn-touch flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-label2 hover:bg-fill disabled:opacity-50"
         >
-          <Copy size={15} strokeWidth={2} />
+          <Copy size={16} strokeWidth={1.75} />
         </button>
       )}
       <button
         onClick={() => navigate(`/leistungsverzeichnis/${lv.id}`)}
-        className="btn-touch flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-label2"
+        aria-label="Öffnen"
+        className="btn-touch flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-label3"
       >
-        <ChevronRight size={16} strokeWidth={2} />
+        <ChevronRight size={18} strokeWidth={1.75} />
       </button>
     </div>
   );
@@ -265,26 +274,26 @@ function StandardKalkulation({ layout }: { layout: "kompakt" | "dicht" }) {
   if (!einstellungen) return null;
 
   return (
-    <div className="rounded-lg border border-sep bg-card">
+    <div className={layout === "dicht" ? "card-ap" : "card-ap card-feld"}>
       <button
         onClick={() => {
           setGemeinkosten(einstellungen.standard_lohn_gemeinkosten_prozent);
           setGewinnWagnis(einstellungen.standard_gewinn_wagnis_prozent);
           setOffen((v) => !v);
         }}
-        className="btn-touch flex w-full items-center gap-2 px-3 py-2.5 text-left"
+        className={`btn-touch flex w-full items-center gap-2 px-3 py-2.5 text-left ${layout === "dicht" ? "" : "flex-wrap"}`}
       >
         <Settings2 size={15} strokeWidth={2} className="shrink-0 text-label2" />
         <span className="flex-1 text-sekundaer font-semibold text-label">
           Standard-Kalkulation für neue Positionen
         </span>
-        <span className="text-meta text-label2">
+        <span className={layout === "dicht" ? "text-meta text-label2" : "basis-full pl-[23px] text-meta text-label3"}>
           Gemeinkosten {einstellungen.standard_lohn_gemeinkosten_prozent}% · Gewinn/Wagnis{" "}
           {einstellungen.standard_gewinn_wagnis_prozent}%
         </span>
       </button>
       {offen && (
-        <div className="space-y-3 border-t border-sep px-3 py-3 ">
+        <div className="space-y-3 border-t border-sep px-3 py-3">
           <p className="text-sekundaer text-label2">
             Vorbelegung für neu angelegte Positionen im Modus "Berechnet". Gilt nicht rückwirkend für bereits
             angelegte Positionen.
@@ -368,7 +377,10 @@ export function LeistungsverzeichnisPage({ layout = "kompakt" }: { layout?: "kom
   });
 
   const neuKnopf = kannVerwalten && (
-    <button onClick={() => setNeuesLv(true)} className={`${NEU_BUTTON_KLASSE} flex items-center gap-1.5`}>
+    <button
+      onClick={() => setNeuesLv(true)}
+      className={`${layout === "dicht" ? "btn-ap-primary px-3 py-1.5 text-sekundaer font-semibold" : NEU_BUTTON_KLASSE} flex items-center gap-1.5`}
+    >
       <Plus size={14} strokeWidth={2.5} />
       Neues Leistungsverzeichnis
     </button>
@@ -388,10 +400,10 @@ export function LeistungsverzeichnisPage({ layout = "kompakt" }: { layout?: "kom
           {neuKnopf}
         </SeitenKopf>
       ) : (
-        <div className="flex items-center justify-between">
-          <h1 className="text-titel-mobil font-bold text-label">Leistungsverzeichnisse</h1>
-          {neuKnopf}
-        </div>
+        <FeldSeitenkopf
+          titel="Leistungsverzeichnisse"
+          aktionen={kannVerwalten ? <RundKnopf icon={Plus} label="Neues Leistungsverzeichnis" onClick={() => setNeuesLv(true)} primaer /> : undefined}
+        />
       )}
 
       {kannVerwalten && <StandardKalkulation layout={layout} />}
@@ -449,12 +461,12 @@ export function LeistungsverzeichnisPage({ layout = "kompakt" }: { layout?: "kom
                 ).map(([key, k]) => (
                   <th
                     key={k}
-                    className={`px-3 py-2 text-left text-meta font-medium tracking-wide uppercase ${wirkt(key) ? "text-tint-text" : "text-label2"}`}
+                    className={`px-3 py-2 text-left text-meta font-medium ${wirkt(key) ? "text-tint-text" : "text-label2"}`}
                   >
                     {k}
                   </th>
                 ))}
-                <th className="px-3 py-2 text-right text-meta font-medium tracking-wide text-label2 uppercase">
+                <th className="px-3 py-2 text-right text-meta font-medium text-label2">
                   Aktionen
                 </th>
               </tr>

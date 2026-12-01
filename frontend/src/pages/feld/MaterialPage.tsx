@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Boxes, Hash, Package, SearchX, Tag as TagIcon, Trash2, TriangleAlert, Truck } from "lucide-react";
+import { Boxes, Hash, Package, Plus, SearchX, Tag as TagIcon, Trash2, TriangleAlert, Truck } from "lucide-react";
 import { useEffect, useId, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -21,7 +21,11 @@ import { useBestaetigung } from "../../components/ConfirmDialog";
 import { AnlegenPanel } from "../../components/AnlegenPanel";
 import { Feld, FELD_KLASSE, NEU_BUTTON_KLASSE } from "../../components/FormularFeld";
 import { Select } from "../../components/apple/Select";
+import { FilterChip } from "../../components/apple/FilterChip";
 import { SegmentedControl } from "../../components/apple/SegmentedControl";
+import { StatusPille } from "../../components/apple/StatusPille";
+import { FeldSeitenkopf } from "../../components/feld/FeldSeitenkopf";
+import { RundKnopf } from "../../components/feld/RundKnopf";
 import { AktionsMenue } from "../../components/AktionsMenue";
 
 type MaterialTab = "material" | "bestellwesen";
@@ -148,7 +152,7 @@ export function MaterialZeile({
                   step="0.01"
                   value={neueMenge}
                   onChange={(e) => setNeueMenge(e.target.value)}
-                  className="w-16 rounded-xs border border-sep px-1 py-0.5 dark:bg-stone-800 "
+                  className="field-ap w-16 px-1 py-0.5"
                 />
                 <button
                   onClick={() => bestandSetzenMutation.mutate(b.lager_id)}
@@ -325,6 +329,8 @@ export function LagerorteVerwaltung({ lagerorte }: { lagerorte: Anlage[] }) {
 /** Eigenstaendige Material-/Lagerverwaltung -- vormals die Tabs "material"
  * und "bestellwesen" in der aufgeteilten GeschaeftPage. Kunden haben ihre
  * eigene Seite (KundenPage), Rechnungen/Angebote ihre bestehenden. */
+const BESTELLUNG_STATUS_TOKEN = { entwurf: "geplant", bestellt: "arbeit", eingegangen: "erledigt" } as const;
+
 /** `nurBestellwesen`: Office-Materialseite (office/material) zeigt die Liste
  * selbst und bettet hier nur den Bestellwesen-Tab ein. */
 export function MaterialPage({ nurBestellwesen = false }: { nurBestellwesen?: boolean } = {}) {
@@ -507,33 +513,35 @@ export function MaterialPage({ nurBestellwesen = false }: { nurBestellwesen?: bo
   });
 
   return (
-    <div className="space-y-4">
-      {!nurBestellwesen && <h1 className="text-titel-mobil font-bold text-label">Material</h1>}
-
+    // Mit nurBestellwesen (Office) bleibt der Rahmen wie er war; der Feld-Aufbau gilt nur für die ganze Seite.
+    <div className={nurBestellwesen ? "space-y-4" : "space-y-4 px-1"}>
       {!nurBestellwesen && (
-        <SegmentedControl
-          ariaLabel="Bereich"
-          groesse="touch"
-          volleBreite
-          optionen={[
-            { wert: "material", label: "Material" },
-            { wert: "bestellwesen", label: "Bestellwesen" },
-          ]}
-          wert={tab}
-          onChange={(wert) => {
-            setTab(wert);
-            setShowForm(false);
-          }}
+        <FeldSeitenkopf
+          titel="Material"
+          aktionen={tab === "material" ? <RundKnopf icon={Plus} label="Neues Material" onClick={() => setShowForm(true)} primaer /> : undefined}
         />
       )}
 
-      {tab === "material" && (
-        <button
-          onClick={() => setShowForm(true)}
-          className="btn-touch btn-ap-primary px-4"
-        >
-          + Neues Material
-        </button>
+      {!nurBestellwesen && (
+        <div role="group" aria-label="Bereich" className="flex gap-2">
+          {(
+            [
+              { wert: "material", label: "Material" },
+              { wert: "bestellwesen", label: "Bestellwesen" },
+            ] as const
+          ).map((o) => (
+            <FilterChip
+              key={o.wert}
+              groesse="feld"
+              label={o.label}
+              aktiv={tab === o.wert}
+              onClick={() => {
+                setTab(o.wert);
+                setShowForm(false);
+              }}
+            />
+          ))}
+        </div>
       )}
 
       <AnlegenPanel offen={showForm} titel="Neues Material" onClose={() => setShowForm(false)}>
@@ -688,9 +696,9 @@ export function MaterialPage({ nurBestellwesen = false }: { nurBestellwesen?: bo
         <div className="space-y-4">
           <div className="card-ap p-3">
             <div className="mb-2 flex items-center justify-between">
-              <h2 className="text-fliess font-semibold text-label2">Lieferanten</h2>
-              <button onClick={() => setShowLieferantForm(true)} className={NEU_BUTTON_KLASSE}>
-                + Neuer Lieferant
+              <h2 className={nurBestellwesen ? "text-karte font-semibold text-label" : "text-fliess font-semibold text-label2"}>Lieferanten</h2>
+              <button onClick={() => setShowLieferantForm(true)} className={nurBestellwesen ? "btn-ap" : NEU_BUTTON_KLASSE}>
+                {nurBestellwesen ? "Neuer Lieferant" : "+ Neuer Lieferant"}
               </button>
             </div>
             <AnlegenPanel offen={showLieferantForm} titel="Neuer Lieferant" onClose={() => setShowLieferantForm(false)}>
@@ -756,12 +764,12 @@ export function MaterialPage({ nurBestellwesen = false }: { nurBestellwesen?: bo
           </div>
 
           <div className="card-ap p-3">
-            <h2 className="mb-2 text-fliess font-semibold text-label2">Offene Materialbedarfe</h2>
+            <h2 className={`mb-2 ${nurBestellwesen ? "text-karte font-semibold text-label" : "text-fliess font-semibold text-label2"}`}>Offene Materialbedarfe</h2>
             <div className="mb-2">
               <SegmentedControl
                 ariaLabel="Zweck der Materialbedarfe"
-                groesse="touch"
-                volleBreite
+                groesse={nurBestellwesen ? undefined : "touch"}
+                volleBreite={!nurBestellwesen}
                 optionen={[
                   { wert: "bestellung", label: "Zur Bestellung" },
                   { wert: "angebot", label: "Für Angebot" },
@@ -842,7 +850,7 @@ export function MaterialPage({ nurBestellwesen = false }: { nurBestellwesen?: bo
           </div>
 
           <div className="card-ap p-3">
-            <h2 className="mb-2 text-fliess font-semibold text-label2">Bestellungen</h2>
+            <h2 className={`mb-2 ${nurBestellwesen ? "text-karte font-semibold text-label" : "text-fliess font-semibold text-label2"}`}>Bestellungen</h2>
             {(bestellungen ?? []).length === 0 ? (
               <p className="text-sekundaer text-label2">Noch keine Bestellungen vorhanden.</p>
             ) : (
@@ -857,9 +865,13 @@ export function MaterialPage({ nurBestellwesen = false }: { nurBestellwesen?: bo
                       {b.bestellnummer}
                       {b.liefertermin && <span className="ml-1.5 text-meta text-label2">Lieferung {formatDatum(b.liefertermin)}</span>}
                     </span>
-                    <span className="border rounded-[var(--radius-ap-pill)] border-sep px-2 py-0.5 text-meta text-label">
-                      {BESTELLUNG_STATUS_LABEL[b.status]}
-                    </span>
+                    {nurBestellwesen ? (
+                      <StatusPille status={BESTELLUNG_STATUS_TOKEN[b.status]} label={BESTELLUNG_STATUS_LABEL[b.status]} />
+                    ) : (
+                      <span className="border rounded-[var(--radius-ap-pill)] border-sep px-2 py-0.5 text-meta text-label">
+                        {BESTELLUNG_STATUS_LABEL[b.status]}
+                      </span>
+                    )}
                   </button>
                 ))}
               </div>

@@ -95,7 +95,7 @@ describe("VorOrtKontakteAbschnitt", () => {
     expect(screen.getByText("Anna Becker")).toBeInTheDocument();
     expect(screen.getByText("Hauptkontakt")).toBeInTheDocument();
     expect(screen.getByText("Mieter/in")).toBeInTheDocument();
-    expect(screen.getByText("Whg. 3 · nachmittags")).toBeInTheDocument();
+    expect(screen.getByText("Whg. 3 · nachmittags · 0171 1234567")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Anna Becker anrufen" })).toHaveAttribute("href", "tel:01711234567");
     expect(screen.getByText("vom Auftrag ‚Heizungstausch‘")).toBeInTheDocument();
     expect(screen.getByText("Schlüssel beim Nachbarn")).toBeInTheDocument();

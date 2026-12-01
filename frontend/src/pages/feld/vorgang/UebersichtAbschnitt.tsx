@@ -1,14 +1,15 @@
 import type { UseMutationResult } from "@tanstack/react-query";
-import { Building2, GitBranch, MapPin } from "lucide-react";
+import { Building2, Check, GitBranch, MapPin, Navigation } from "lucide-react";
 import { Suspense, lazy, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import type { NavigateFunction } from "react-router-dom";
 
 import { Select } from "../../../components/apple/Select";
+import { SymbolKachel } from "../../../components/apple/SymbolKachel";
+import { VerknuepfungsLink } from "../../../components/apple/VerknuepfungsLink";
 import { VorgangStatusPille } from "../../../components/VorgangStatusPille";
 import type { Adresse, Anlage, ProjektAufgabe, Standort, Vorgang } from "../../../types";
 import { ABRECHNUNGSART_LABEL, LEISTUNGSTYP_LABEL, adresseAlsZeile, leereAdresse } from "./konstanten";
 import { ABSCHNITT_AKTION, Abschnitt } from "./Abschnitt";
-import { useZweispaltig } from "./useZweispaltig";
 
 // Lazy statt statisch importiert: mapbox-gl allein ist ~1.8 MB und wuerde
 // sonst in jedem Bundle landen, auch fuer Nutzer, die nie eine Karte sehen
@@ -20,7 +21,8 @@ const ZEILE_ICON = "flex h-7 w-7 shrink-0 items-center justify-center rounded-[v
 export function UebersichtAbschnitt({
   istAktiverTab,
   tabPanelProps,
-  zweispaltigMoeglich,
+  eckdaten,
+  routeHref,
   vorgang,
   parentVorgang,
   navigate,
@@ -57,8 +59,10 @@ export function UebersichtAbschnitt({
 }: {
   istAktiverTab: (ziel: string) => boolean;
   tabPanelProps: (ziel: string) => { role: "tabpanel"; "aria-labelledby": string } | { role?: undefined; "aria-labelledby"?: undefined };
-  /** Nur Office-Panel: zwei Spalten, sobald das Panel breit genug ist (nicht neben der festen Verlauf-Spalte). */
-  zweispaltigMoeglich: boolean;
+  /** Sechs Eckdaten-Kacheln (VorgangEckdaten), stehen über den Karten. */
+  eckdaten: ReactNode;
+  /** Ziel des Route-Links in "Ort und Kontakt"; ohne Adresse null. */
+  routeHref: string | null;
   vorgang: Vorgang;
   parentVorgang: Vorgang | undefined;
   navigate: NavigateFunction;
@@ -98,27 +102,64 @@ export function UebersichtAbschnitt({
   /** Einheit unter der Adresse im Einsatzort. */
   einheitZeile: ReactNode;
 }) {
-  const { wurzel, zweispaltig } = useZweispaltig(zweispaltigMoeglich);
-
   const adresseText = adresseAlsZeile(anzeigeAdresse);
   const hatVerknuepft =
     !!parentVorgang || (folgeAuftraege?.length ?? 0) > 0 || (verknuepfteAufgaben?.length ?? 0) > 0;
 
+  // Tätigkeiten stammen aus den Checklisten verknüpfter Projekt-Aufgaben; sie werden hier nur angezeigt.
+  const taetigkeiten = (verknuepfteAufgaben ?? []).flatMap((a) => a.checkliste);
+  const taetigkeitenErledigt = taetigkeiten.filter((t) => t.erledigt).length;
+
   const beschreibung = (
-    <Abschnitt titel="Beschreibung">
+    <Abschnitt titel={taetigkeiten.length > 0 ? "Beschreibung und Tätigkeiten" : "Beschreibung"}>
       {vorgang.beschreibung ? (
         <p className="text-fliess whitespace-pre-line text-label">{vorgang.beschreibung}</p>
       ) : (
         <p className="text-fliess text-label2">Keine Beschreibung.</p>
+      )}
+      {taetigkeiten.length > 0 && (
+        <div className="mt-3.5 border-t-[0.5px] border-sep pt-3">
+          <div className="mb-2 flex items-center justify-between text-sekundaer font-medium text-label2">
+            <h3>Tätigkeiten</h3>
+            <span className="tabular-nums">
+              {taetigkeitenErledigt} von {taetigkeiten.length}
+            </span>
+          </div>
+          <ul className="space-y-1.5">
+            {taetigkeiten.map((t, i) => (
+              <li key={`${i}-${t.text}`} className="flex items-center gap-2.5 text-fliess">
+                <span
+                  aria-hidden="true"
+                  className={`flex h-[20px] w-[20px] shrink-0 items-center justify-center rounded-full ${
+                    t.erledigt ? "bg-tint-solid text-tint-on" : "shadow-[inset_0_0_0_1.5px_var(--label3)]"
+                  }`}
+                >
+                  {t.erledigt && <Check size={12} strokeWidth={3} />}
+                </span>
+                <span className={t.erledigt ? "text-label3 line-through" : "text-label"}>
+                  {t.text}
+                  <span className="sr-only">{t.erledigt ? " (erledigt)" : " (offen)"}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </Abschnitt>
   );
 
   const einsatzort = (
     <Abschnitt
-      titel="Einsatzort"
+      titel="Ort und Kontakt"
       aktion={
-        kannDisponieren && !editingAdresse ? (
+        <>
+          {routeHref && !editingAdresse && (
+            <a href={routeHref} target="_blank" rel="noopener noreferrer" className={`${ABSCHNITT_AKTION} gap-1.5`}>
+              <Navigation size={14} strokeWidth={1.75} aria-hidden="true" />
+              Route
+            </a>
+          )}
+          {kannDisponieren && !editingAdresse && (
           <button
             onClick={() => {
               setAdresseForm(leereAdresse(vorgang.adresse));
@@ -129,15 +170,14 @@ export function UebersichtAbschnitt({
           >
             Bearbeiten
           </button>
-        ) : undefined
+          )}
+        </>
       }
     >
       {!editingAdresse && (
         <div className="divide-y-[0.5px] divide-sep">
-          <div className="flex items-start gap-3 pb-2">
-            <span className={ZEILE_ICON}>
-              <MapPin size={15} strokeWidth={1.5} aria-hidden="true" />
-            </span>
+          <div className="flex items-start gap-3 pb-2.5">
+            <SymbolKachel icon={MapPin} />
             <div className="min-w-0">
               {adresseText ? (
                 <p className="text-fliess text-label">
@@ -164,17 +204,12 @@ export function UebersichtAbschnitt({
                 </button>
               ) : null;
             return (
-              <div key={zeile.key} className="flex items-center gap-3 py-2 last:pb-0">
-                <span className={ZEILE_ICON}>
-                  <Building2 size={15} strokeWidth={1.5} aria-hidden="true" />
-                </span>
+              <div key={zeile.key} className="flex items-center gap-3 py-2.5 last:pb-0">
+                <SymbolKachel icon={Building2} />
                 {zeile.anlage ? (
-                  <button
-                    onClick={() => navigate(`/anlagen/${zeile.anlage!.id}`)}
-                    className="min-w-0 truncate text-left text-fliess text-tint-text underline-offset-2 hover:underline"
-                  >
+                  <VerknuepfungsLink to={`/anlagen/${zeile.anlage.id}`} className="min-w-0 truncate text-fliess">
                     {zeile.anlage.bezeichnung}
-                  </button>
+                  </VerknuepfungsLink>
                 ) : (
                   <span className="text-fliess text-label2">Keine Anlage</span>
                 )}
@@ -195,17 +230,13 @@ export function UebersichtAbschnitt({
         </div>
       )}
 
-      {!editingAdresse && adresseText && (
-        kartenKoordinaten ? (
-          <Suspense fallback={<div className="mt-2 h-40 w-full animate-pulse rounded-lg bg-fill" />}>
-            <MapboxMap lng={kartenKoordinaten.lng} lat={kartenKoordinaten.lat} className="mt-2 h-40 w-full rounded-lg" />
-          </Suspense>
-        ) : (
-          <div className="mt-2 flex h-40 w-full items-center justify-center rounded-[var(--radius-ap-md)] border border-dashed border-sepstrong text-center text-sekundaer text-label2">
-            Keine Kartenposition verfügbar
-          </div>
-        )
+      {!editingAdresse && adresseText && kartenKoordinaten && (
+        <Suspense fallback={<div className="mt-2 h-40 w-full animate-pulse rounded-lg bg-fill" />}>
+          <MapboxMap lng={kartenKoordinaten.lng} lat={kartenKoordinaten.lat} className="mt-2 h-40 w-full rounded-lg" />
+        </Suspense>
       )}
+
+      {!editingAdresse && <div className="mt-3 border-t-[0.5px] border-sep pt-3">{vorOrtKontakte}</div>}
 
       {editingAdresse && (
         <div className="space-y-2 border rounded-[var(--radius-ap-card)] border-sepstrong p-3">
@@ -363,37 +394,23 @@ export function UebersichtAbschnitt({
   return (
     <div
       id="abschnitt-uebersicht"
-      ref={wurzel}
-      className={`scroll-mt-4 ${istAktiverTab("abschnitt-uebersicht") ? "" : "hidden"}`}
+      className={`scroll-mt-4 space-y-4 @container ${istAktiverTab("abschnitt-uebersicht") ? "" : "hidden"}`}
       {...tabPanelProps("abschnitt-uebersicht")}
     >
-      {zweispaltig ? (
-        <div className="grid grid-cols-[minmax(0,1fr)_320px] items-start gap-x-4">
-          <div className="min-w-0">
-            {vorOrt}
-            {beschreibung}
-            {formulare}
-            {verknuepft}
-            {partner}
-          </div>
-          <div className="min-w-0 border-l-[0.5px] border-sep pl-4">
-            {einsatzort}
-            {vorOrtKontakte}
-            {details}
-          </div>
-        </div>
-      ) : (
-        <div className="space-y-4 in-[.office-panel]:space-y-0">
-          {vorOrt}
+      {eckdaten}
+      <div className="grid items-start gap-4 @3xl:grid-cols-2">
+        <div className="min-w-0 space-y-4">
           {beschreibung}
-          {einsatzort}
-          {vorOrtKontakte}
           {formulare}
-          {details}
           {verknuepft}
           {partner}
         </div>
-      )}
+        <div className="order-first min-w-0 space-y-4 @3xl:order-none">
+          {einsatzort}
+          {vorOrt}
+          {details}
+        </div>
+      </div>
     </div>
   );
 }

@@ -115,7 +115,7 @@ function FeldTypPalette({ ohneStruktur = false }: { ohneStruktur?: boolean }) {
           <div key={kat.name} className="border rounded-[var(--radius-ap-md)] border-sepstrong">
             <button
               onClick={() => toggeln(kat.name)}
-              className="flex w-full items-center gap-2 p-2 text-left text-meta font-bold tracking-wide text-label2 uppercase hover:bg-fill"
+              className="flex w-full items-center gap-2 p-2 text-left text-meta font-bold text-label2 hover:bg-fill"
             >
               {offen ? <ChevronDown size={14} strokeWidth={1.5} /> : <ChevronRight size={14} strokeWidth={1.5} />}
               {kat.name}
@@ -219,7 +219,7 @@ function GruppenKarte({
           <GripVertical size={15} strokeWidth={1.5} />
         </button>
         <h3 className="min-w-0 flex-1 truncate text-fliess font-semibold text-label">{gruppe.label.de ?? gruppe.key}</h3>
-        <span className="shrink-0 rounded-full bg-fill px-2 py-0.5 text-meta font-medium text-label ">
+        <span className="shrink-0 rounded-full bg-fill px-2 py-0.5 text-meta font-medium text-label">
           {gruppe.repeatable ? "Unterformular" : "Abschnitt"}
         </span>
       </div>
@@ -773,6 +773,8 @@ interface FormBuilderCanvasProps {
   regelnPanelOffen: boolean;
   invalidate: () => void;
   setFehler: (msg: string | null) => void;
+  /** Office-Shell: der Builder füllt die Inhaltsfläche, statt über den Viewport auszubrechen. */
+  imOffice?: boolean;
 }
 
 // Breite des (nicht-breiten) Regeln-SeitenPanels in px -- max-w-md, siehe
@@ -781,7 +783,7 @@ interface FormBuilderCanvasProps {
 // dass dieser Wert mitgepflegt wird.
 const REGELN_PANEL_BREITE_PX = 448;
 
-export function FormBuilderCanvas({ schemaId, schema, regelnAnzahl, onRegelnOeffnen, regelnPanelOffen, invalidate, setFehler }: FormBuilderCanvasProps) {
+export function FormBuilderCanvas({ schemaId, schema, regelnAnzahl, onRegelnOeffnen, regelnPanelOffen, invalidate, setFehler, imOffice = false }: FormBuilderCanvasProps) {
   const [ausgewaehlt, setAusgewaehlt] = useState<Auswahl>(null);
   const [unterformularGruppeId, setUnterformularGruppeId] = useState<string | null>(null);
   const [aktivId, setAktivId] = useState<string | null>(null);
@@ -1062,11 +1064,11 @@ export function FormBuilderCanvas({ schemaId, schema, regelnAnzahl, onRegelnOeff
     // ist NICHT in einem Portal (position:fixed, inline im Baum) -- ein
     // transform auf einem Vorfahren macht diesen zum Containing-Block fuer
     // position:fixed und hat den Overlay weit vom Cursor weg gerissen.
-    <div className="mx-[calc(50%-50vw)] w-screen max-w-none space-y-2 px-3 sm:px-6">
-      <p className="mx-auto max-w-[1400px] text-meta font-bold text-label2">Formular</p>
+    <div className={imOffice ? "space-y-2" : "mx-[calc(50%-50vw)] w-screen max-w-none space-y-2 px-3 sm:px-6"}>
+      {!imOffice && <p className="mx-auto max-w-[1400px] text-meta font-bold text-label2">Formular</p>}
 
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
-        <div className="mx-auto flex max-w-[1400px] gap-4 card-ap" style={{ minHeight: 520 }}>
+        <div className={`flex gap-4 card-ap ${imOffice ? "" : "mx-auto max-w-[1400px]"}`} style={{ minHeight: 520 }}>
           <div className="p-3">
             <FeldTypPalette />
           </div>

@@ -14,7 +14,7 @@ import { useVorgangsListe } from "../../hooks/useVorgangsListe";
 import { ABWESENHEIT_ART_LABEL, formatTage, formatTageMitEinheit, formatZeitraum, resturlaubHinweis } from "../../utils/abwesenheit";
 import { SALDO_TON_KLASSE, formatSaldo, parseStunden, saldoBis, saldoTon } from "../../utils/arbeitszeit";
 import { formatStundenAlsHHMM } from "../../utils/duration";
-import { heuteIso } from "../../utils/format";
+import { formatDatum, heuteIso } from "../../utils/format";
 import { istModulAktiv } from "../../utils/module";
 import { formatUhrzeit, monatsGrenzen } from "../../utils/zeiterfassung";
 
@@ -168,7 +168,7 @@ export function ProfilUrlaubKarte({ mitLink }: { mitLink: boolean }) {
         </p>
       )}
       <div className="mt-3">
-        <p className="mb-1 text-meta font-semibold tracking-wide text-label2 uppercase">Nächste Abwesenheiten</p>
+        <p className="mb-1 text-meta font-semibold text-label2">Nächste Abwesenheiten</p>
         {kommende.length === 0 ? (
           <p className="text-fliess text-label2">Keine geplant.</p>
         ) : (
@@ -241,9 +241,9 @@ export function ProfilVorgaengeKarte({ listeLink, kurzliste = false }: { listeLi
                   <p className="truncate text-sekundaer text-label2">
                     {v.kunde_name}
                     {v.faelligkeit_am && (
-                      <span className={v.faelligkeit_am < heute ? "font-semibold text-st-fehlt" : undefined}>
+                      <span className={v.faelligkeit_am.slice(0, 10) < heute ? "font-semibold text-st-fehlt" : undefined}>
                         {" · fällig "}
-                        {v.faelligkeit_am.split("-").reverse().join(".")}
+                        {formatDatum(v.faelligkeit_am)}
                       </span>
                     )}
                   </p>

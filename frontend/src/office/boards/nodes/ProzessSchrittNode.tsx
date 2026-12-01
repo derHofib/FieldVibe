@@ -11,7 +11,7 @@ export function ProzessSchrittNode({ id, data, selected }: NodeProps<BoardNode>)
         selected ? "ring-2 ring-tint" : ""
       }`}
     >
-      <Handle type="target" position={Position.Left} className="!h-2 !w-2 !border-none !bg-slate-300 dark:!bg-stone-600" />
+      <Handle type="target" position={Position.Left} className="!h-2 !w-2 !border-none !bg-sepstrong" />
       <input
         value={label}
         onChange={(e) => updateNodeData(id, { label: e.target.value })}
@@ -24,7 +24,7 @@ export function ProzessSchrittNode({ id, data, selected }: NodeProps<BoardNode>)
         placeholder="Zusatz…"
         className="nodrag mt-0.5 w-full bg-transparent text-[10.5px] text-label2 outline-none placeholder:text-label3"
       />
-      <Handle type="source" position={Position.Right} className="!h-2 !w-2 !border-none !bg-slate-300 dark:!bg-stone-600" />
+      <Handle type="source" position={Position.Right} className="!h-2 !w-2 !border-none !bg-sepstrong" />
     </div>
   );
 }

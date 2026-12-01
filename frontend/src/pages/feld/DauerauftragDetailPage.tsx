@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { EckdatenKachel } from "../../components/apple/EckdatenKachel";
+import { VerknuepfungsLink } from "../../components/apple/VerknuepfungsLink";
 import { heuteIso } from "../../utils/format";
 import { VorgangStatusPille } from "../../components/VorgangStatusPille";
-import { Trash2 } from "lucide-react";
+import { Boxes, CalendarClock, Inbox, Repeat, Trash2 } from "lucide-react";
 import { useId, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
@@ -11,6 +13,10 @@ import { FehlerZustand } from "../../components/FehlerZustand";
 import { useBestaetigung } from "../../components/ConfirmDialog";
 import { DetailSkeleton } from "../../components/Skeleton";
 import { AktionsMenue } from "../../components/AktionsMenue";
+import { FeldDetailKopf } from "../../components/feld/FeldDetailKopf";
+import { Karte } from "../../components/apple/Karte";
+import { DetailKopf } from "../../office/DetailKopf";
+import { istOfficeHost } from "../../office/hostname";
 
 export function DauerauftragDetailPage() {
   const uid = useId();
@@ -90,37 +96,10 @@ export function DauerauftragDetailPage() {
   if (isLoading || !dauerauftrag) return <DetailSkeleton />;
 
 
-  return (
-    <div className="space-y-4">
-      <button onClick={() => navigate(-1)} className="text-sekundaer text-label2">
-        ← Zurück
-      </button>
-
-      <div className="card-ap p-4">
-        <div className="flex items-start justify-between">
-          <div>
-            <h1 className="text-titel-mobil font-bold text-label">{dauerauftrag.titel}</h1>
-            {kunde && (
-              <button
-                onClick={() => navigate(`/kunden/${kunde.id}`)}
-                className="text-sekundaer text-tint underline-offset-2 hover:underline "
-              >
-                {kunde.name}
-              </button>
-            )}
-          </div>
-          {!dauerauftrag.aktiv && (
-            <span className="border rounded-[var(--radius-ap-pill)] border-sep px-2 py-1 text-sekundaer text-label">
-              pausiert
-            </span>
-          )}
-        </div>
-        {dauerauftrag.beschreibung && (
-          <p className="mt-2 text-fliess text-label">{dauerauftrag.beschreibung}</p>
-        )}
-
-        <dl className="mt-3 space-y-1 text-fliess">
-          <div className="flex justify-between">
+  const office = istOfficeHost();
+  const dl = (
+        <dl className={office ? "space-y-1.5 text-fliess" : "mt-3 space-y-1 text-fliess"}>
+          <div className="flex items-center justify-between">
             <dt className="text-label2">Intervall</dt>
             <dd className="text-label">
               {editIntervall === null ? (
@@ -196,7 +175,10 @@ export function DauerauftragDetailPage() {
           </div>
         </dl>
 
-        <div className="mt-4">
+  );
+  const anl = (
+        <div className={office ? "" : "mt-4"}>
+          {!office && (
           <div className="mb-1 flex items-center justify-between">
             <h2 className="text-fliess font-semibold text-label2">
               Anlagen im Bündel ({dauerauftrag.anzahl_ziele})
@@ -210,6 +192,7 @@ export function DauerauftragDetailPage() {
               </button>
             )}
           </div>
+          )}
 
           {!anlagenBearbeiten ? (
             <div className="space-y-1">
@@ -291,38 +274,8 @@ export function DauerauftragDetailPage() {
           )}
         </div>
 
-        {kannVerwalten && (
-          <div className="mt-3 space-y-2">
-            <button
-              onClick={() => toggleAktivMutation.mutate()}
-              disabled={toggleAktivMutation.isPending}
-              className="btn-touch w-full rounded-md border border-sep py-2 text-sekundaer font-medium text-label disabled:opacity-50 "
-            >
-              {dauerauftrag.aktiv ? "Dauer-Auftrag pausieren" : "Dauer-Auftrag reaktivieren"}
-            </button>
-            <div className="flex justify-end">
-              <AktionsMenue
-                label="Weitere Aktionen"
-                touch
-                eintraege={[
-                  {
-                    label: "Dauer-Auftrag löschen",
-                    icon: Trash2,
-                    destruktiv: true,
-                    disabled: deleteMutation.isPending,
-                    onClick: async () => {
-                      if (await bestaetigen({ titel: "Dauer-Auftrag löschen?", text: "Bereits erzeugte Vorgänge bleiben erhalten.", bestaetigenLabel: "Löschen" })) {
-                        deleteMutation.mutate();
-                      }
-                    },
-                  },
-                ]}
-              />
-            </div>
-          </div>
-        )}
-      </div>
-
+  );
+  const verl = (
       <div>
         <h2 className="mb-2 text-fliess font-semibold text-label2">
           Verlauf ({dauerauftrag.vorgaenge.length} Vorgänge)
@@ -349,6 +302,172 @@ export function DauerauftragDetailPage() {
           </div>
         )}
       </div>
+  );
+
+  if (office) {
+    return (
+      <div className="@container">
+        <DetailKopf
+          zurueckLabel="Daueraufträge"
+          zurueckZiel="/dauerauftraege"
+          titel={dauerauftrag.titel}
+          meta={
+            <>
+              {kunde && <VerknuepfungsLink to={`/kunden/${kunde.id}`}>{kunde.name}</VerknuepfungsLink>}
+              <span className="text-label3">·</span>
+              <span>{dauerauftrag.aktiv ? "Aktiv" : "Pausiert"}</span>
+            </>
+          }
+          aktionen={
+            kannVerwalten && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => toggleAktivMutation.mutate()}
+                  disabled={toggleAktivMutation.isPending}
+                  className="btn-ap disabled:opacity-50"
+                >
+                  {dauerauftrag.aktiv ? "Pausieren" : "Reaktivieren"}
+                </button>
+                <AktionsMenue
+                  label="Weitere Aktionen"
+                  eintraege={[
+                    {
+                      label: "Dauer-Auftrag löschen",
+                      icon: Trash2,
+                      destruktiv: true,
+                      disabled: deleteMutation.isPending,
+                      onClick: async () => {
+                        if (await bestaetigen({ titel: "Dauer-Auftrag löschen?", text: "Bereits erzeugte Vorgänge bleiben erhalten.", bestaetigenLabel: "Löschen" })) {
+                          deleteMutation.mutate();
+                        }
+                      },
+                    },
+                  ]}
+                />
+              </>
+            )
+          }
+        />
+
+        <div className="grid grid-cols-2 gap-2.5 @2xl:grid-cols-4">
+          <EckdatenKachel icon={Repeat} label="Intervall" wert={`alle ${dauerauftrag.intervall_tage} Tage`} zweiteZeile={dauerauftrag.modus === "fest" ? "feste Termine" : "rollierend ab Erledigung"} />
+          <EckdatenKachel
+            icon={CalendarClock}
+            label="Nächste Fälligkeit"
+            wert={dauerauftrag.naechste_faelligkeit_am ? new Date(dauerauftrag.naechste_faelligkeit_am).toLocaleDateString("de-DE") : "–"}
+            zweiteZeile={dauerauftrag.aktiv ? "wird automatisch angelegt" : "pausiert"}
+          />
+          <EckdatenKachel icon={Boxes} label="Ziele" wert={String(dauerauftrag.anzahl_ziele)} zweiteZeile="Anlagen bzw. Objekte" />
+          <EckdatenKachel icon={Inbox} label="Vorgänge" wert={String(dauerauftrag.vorgaenge.length)} zweiteZeile="bisher erzeugt" />
+        </div>
+
+        <div className="mt-3 grid gap-3 @3xl:grid-cols-2">
+          <Karte titel="Einstellungen">
+            {dauerauftrag.beschreibung && <p className="mb-2 text-fliess text-label">{dauerauftrag.beschreibung}</p>}
+            {dl}
+          </Karte>
+          <Karte titel={`Anlagen im Bündel (${dauerauftrag.anzahl_ziele})`} aktion={kannVerwalten && !anlagenBearbeiten ? <button type="button" onClick={anlagenBearbeitenStarten} className="btn-ap-ghost">Anlagen verwalten</button> : undefined}>
+            {anl}
+          </Karte>
+        </div>
+
+        <Karte titel={`Verlauf (${dauerauftrag.vorgaenge.length} Vorgänge)`} innen={false} className="mt-3">
+          {dauerauftrag.vorgaenge.length === 0 ? (
+            <p className="px-4 pb-4 text-sekundaer text-label2">Noch kein Vorgang erzeugt.</p>
+          ) : (
+            <ul>
+              {dauerauftrag.vorgaenge.map((v) => (
+                <li key={v.id} className="border-t border-sep">
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/vorgaenge/${v.id}/vollbild`)}
+                    className={`flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-fill ${v.status === "storniert" ? "opacity-60" : ""}`}
+                  >
+                    <span className="min-w-0">
+                      <span className="block text-meta tabular-nums text-label3">{v.vorgangsnummer}</span>
+                      <span className="block truncate text-fliess font-medium text-label">{v.titel}</span>
+                    </span>
+                    <VorgangStatusPille status={v.status} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Karte>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4 @container">
+      <FeldDetailKopf
+        titel={dauerauftrag.titel}
+        ueber={
+          !dauerauftrag.aktiv ? (
+            <span className="rounded-[var(--radius-ap-pill)] bg-fill px-2 py-0.5 text-meta font-medium text-label">pausiert</span>
+          ) : undefined
+        }
+        unter={
+          kunde ? (
+            <VerknuepfungsLink to={`/kunden/${kunde.id}`} className="text-fliess">
+              {kunde.name}
+            </VerknuepfungsLink>
+          ) : undefined
+        }
+        menue={
+          kannVerwalten ? (
+            <AktionsMenue
+              label="Weitere Aktionen"
+              touch
+              eintraege={[
+                {
+                  label: dauerauftrag.aktiv ? "Dauer-Auftrag pausieren" : "Dauer-Auftrag reaktivieren",
+                  icon: Repeat,
+                  disabled: toggleAktivMutation.isPending,
+                  onClick: () => toggleAktivMutation.mutate(),
+                },
+                {
+                  label: "Dauer-Auftrag löschen",
+                  icon: Trash2,
+                  destruktiv: true,
+                  disabled: deleteMutation.isPending,
+                  onClick: async () => {
+                    if (await bestaetigen({ titel: "Dauer-Auftrag löschen?", text: "Bereits erzeugte Vorgänge bleiben erhalten.", bestaetigenLabel: "Löschen" })) {
+                      deleteMutation.mutate();
+                    }
+                  },
+                },
+              ]}
+            />
+          ) : undefined
+        }
+      />
+
+      <div className="grid grid-cols-2 gap-2.5 @2xl:grid-cols-4">
+        <EckdatenKachel icon={Repeat} label="Intervall" wert={`alle ${dauerauftrag.intervall_tage} Tage`} zweiteZeile={dauerauftrag.modus === "fest" ? "feste Termine" : "rollierend ab Erledigung"} />
+        <EckdatenKachel
+          icon={CalendarClock}
+          label="Nächste Fälligkeit"
+          wert={dauerauftrag.naechste_faelligkeit_am ? new Date(dauerauftrag.naechste_faelligkeit_am).toLocaleDateString("de-DE") : "–"}
+          zweiteZeile={dauerauftrag.aktiv ? "wird automatisch angelegt" : "pausiert"}
+        />
+        <EckdatenKachel icon={Boxes} label="Ziele" wert={String(dauerauftrag.anzahl_ziele)} zweiteZeile="Anlagen bzw. Objekte" />
+        <EckdatenKachel icon={Inbox} label="Vorgänge" wert={String(dauerauftrag.vorgaenge.length)} zweiteZeile="bisher erzeugt" />
+      </div>
+
+      <div className="card-ap p-4">
+        {dauerauftrag.beschreibung && (
+          <p className="mt-2 text-fliess text-label">{dauerauftrag.beschreibung}</p>
+        )}
+
+{dl}
+
+{anl}
+
+      </div>
+
+{verl}
     </div>
   );
 }

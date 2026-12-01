@@ -1,11 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
-import { HardHat } from "lucide-react";
+import { HardHat, Plus } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { partnerApi } from "../../api/endpoints";
 import { PartnerAnlegenFormular } from "../../components/PartnerAnlegenFormular";
 import { EmptyState } from "../../components/EmptyState";
+import { SearchField } from "../../components/apple/SearchField";
+import { FeldKachel, FeldKartenListe, FeldZeile, initialenVon } from "../../components/feld/FeldListe";
+import { FeldSeitenkopf } from "../../components/feld/FeldSeitenkopf";
+import { RundKnopf } from "../../components/feld/RundKnopf";
 import { SkeletonList } from "../../components/Skeleton";
 import { useAuth } from "../../context/AuthContext";
 import { istModulAktiv } from "../../utils/module";
@@ -38,14 +42,10 @@ export function PartnerPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-titel-mobil font-bold text-label">Partner &amp; Nachunternehmer</h1>
-
-      <button
-        onClick={() => setShowForm(true)}
-        className="btn-touch btn-ap-primary px-4"
-      >
-        + Neuer Partner
-      </button>
+      <FeldSeitenkopf
+        titel="Partner & Nachunternehmer"
+        aktionen={<RundKnopf icon={Plus} label="Neuer Partner" onClick={() => setShowForm(true)} primaer />}
+      />
 
       <AnlegenPanel offen={showForm} titel="Neuer Partner" onClose={() => setShowForm(false)}>
         <PartnerAnlegenFormular
@@ -58,12 +58,7 @@ export function PartnerPage() {
 
       <div className="space-y-2">
         {(partner ?? []).length > 0 && (
-          <input
-            value={suche}
-            onChange={(e) => setSuche(e.target.value)}
-            placeholder="Suche nach Name oder Gewerk…"
-            className="w-full border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-2 py-1.5 text-zeile text-label"
-          />
+          <SearchField groesse="feld" value={suche} onChange={setSuche} placeholder="Suche nach Name oder Gewerk…" ariaLabel="Partner suchen" />
         )}
         {isLoading ? (
           <SkeletonList count={3} />
@@ -76,27 +71,23 @@ export function PartnerPage() {
             Keine Partner gefunden für „{suche}".
           </p>
         ) : (
-          partnerGefiltert.map((p) => (
-            <button
-              key={p.id}
-              onClick={() => navigate(`/partner/${p.id}`)}
-              className={`card-interactive btn-touch flex w-full items-center justify-between card-ap p-3 text-left ${
-                p.aktiv ? "" : "opacity-60"
-              }`}
-            >
-              <div>
-                <div className="text-fliess font-medium text-label">{p.name}</div>
-                {p.gewerk && (
-                  <div className="text-sekundaer text-label2">{p.gewerk}</div>
-                )}
-              </div>
-              {!p.aktiv && (
-                <span className="border rounded-[var(--radius-ap-pill)] border-sep px-2 py-1 text-sekundaer text-label">
-                  inaktiv
-                </span>
-              )}
-            </button>
-          ))
+          <FeldKartenListe>
+            {partnerGefiltert.map((p, i) => (
+              <FeldZeile
+                key={p.id}
+                kachel={<FeldKachel initialen={initialenVon(p.name)} />}
+                titel={p.name}
+                unter={p.gewerk ?? undefined}
+                rechts={
+                  !p.aktiv ? (
+                    <span className="rounded-[var(--radius-ap-pill)] border border-sep px-2 py-1 text-meta text-label">inaktiv</span>
+                  ) : undefined
+                }
+                to={`/partner/${p.id}`}
+                last={i === partnerGefiltert.length - 1}
+              />
+            ))}
+          </FeldKartenListe>
         )}
       </div>
     </div>

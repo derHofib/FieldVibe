@@ -4,10 +4,12 @@ import { useNavigate } from "react-router-dom";
 
 import { authApi } from "../../api/endpoints";
 import { AbschnittskopfB } from "../../components/apple/AbschnittsKopf";
+import { Karte } from "../../components/apple/Karte";
 import { GroupedList, GroupedListRow } from "../../components/apple/GroupedList";
 import { Monogramm } from "../../components/apple/Monogramm";
 import { SymbolKachel } from "../../components/apple/SymbolKachel";
 import { AppearancePicker } from "../../components/AppearancePicker";
+import { FeldDetailKopf } from "../../components/feld/FeldDetailKopf";
 import { useAuth } from "../../context/AuthContext";
 import { SeitenKopf } from "../../office/OfficeUi";
 import { istModulAktiv } from "../../utils/module";
@@ -194,16 +196,36 @@ export function ProfilePage({ layout = "feld" }: { layout?: "feld" | "office" })
         </section>
 
         <div className={raster}>
-          {verknuepfungen}
-          {darstellung}
+          {(dauerauftraege || zeiterfassung) && (
+            <Karte titel="Arbeit" innen={false} className="overflow-hidden">
+              <GroupedList>
+                {dauerauftraege && (
+                  <GroupedListRow onClick={() => navigate("/dauerauftraege")} navigierbar last={!zeiterfassung}>
+                    <SymbolKachel icon={Repeat} farbe="orange" />
+                    <span className="text-zeile text-label">Dauer-Aufträge</span>
+                  </GroupedListRow>
+                )}
+                {zeiterfassung && (
+                  <GroupedListRow onClick={() => navigate("/statistik")} navigierbar last>
+                    <SymbolKachel icon={Timer} farbe="blue" />
+                    <span className="text-zeile text-label">
+                      {currentUser?.nur_zugewiesene_kunden ? "Meine Arbeitszeit" : "Arbeitszeit"}
+                    </span>
+                  </GroupedListRow>
+                )}
+              </GroupedList>
+            </Karte>
+          )}
+          <Karte titel="Darstellung" innen={false} className="overflow-hidden">
+            <AppearancePicker />
+          </Karte>
           {!isImpersonating && (
-            <div>
-              <AbschnittskopfB titel="Sicherheit" />
+            <Karte titel="Sicherheit" innen={false} className="overflow-hidden">
               <GroupedList>
                 <PasswortAendernKarte variante="zeile" />
                 <MfaKarte variante="zeile" last />
               </GroupedList>
-            </div>
+            </Karte>
           )}
         </div>
 
@@ -214,6 +236,7 @@ export function ProfilePage({ layout = "feld" }: { layout?: "feld" | "office" })
 
   return (
     <div className="space-y-4">
+      <FeldDetailKopf titel="Profil" />
       {konto}
       <ProfilArbeitszeitKarte />
       <ProfilVorgaengeKarte listeLink="/feed" />
