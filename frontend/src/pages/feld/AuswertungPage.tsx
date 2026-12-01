@@ -5,6 +5,7 @@ import { Link, useNavigate } from "react-router-dom";
 
 import { auswertungApi } from "../../api/endpoints";
 import { EmptyState } from "../../components/EmptyState";
+import { FeldDetailKopf } from "../../components/feld/FeldDetailKopf";
 import { FehlerZustand } from "../../components/FehlerZustand";
 import { FehlerMeldung, Hinweiskasten } from "../../components/Hinweiskasten";
 import { SkeletonList } from "../../components/Skeleton";
@@ -66,12 +67,7 @@ export function AuswertungPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <button onClick={() => navigate(-1)} className="text-sekundaer text-label2">
-          ← Zurück
-        </button>
-        <h1 className="text-titel-mobil font-bold text-label">Auswertung</h1>
-      </div>
+      <FeldDetailKopf titel="Auswertung" />
 
       {offenePostenLaedt && <SkeletonList count={2} />}
       {offenePostenFehler && !offenePosten && (

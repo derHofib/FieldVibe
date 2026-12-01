@@ -13,9 +13,11 @@ import {
 import { useNavigate } from "react-router-dom";
 
 import { ChevronRight } from "lucide-react";
-import type { ReactNode } from "react";
+import { Children, cloneElement, isValidElement, type ReactElement, type ReactNode } from "react";
 
 import { Karte } from "../../components/apple/Karte";
+import { FeldAbschnitt, FeldKachel, FeldKartenListe, FeldZeile } from "../../components/feld/FeldListe";
+import { FeldSeitenkopf } from "../../components/feld/FeldSeitenkopf";
 import { IconBadge, type IconTone } from "../../components/IconBadge";
 import { useAuth } from "../../context/AuthContext";
 import { istOfficeHost } from "../../office/hostname";
@@ -29,12 +31,15 @@ function SettingsLink({
   label,
   beschreibung,
   onClick,
+  last = false,
 }: {
   icon: LucideIcon;
   tone: IconTone;
   label: string;
   beschreibung: string;
   onClick: () => void;
+  /** Nur Feld: letzte Zeile der Karte ohne Trennlinie (setzt `Block`). */
+  last?: boolean;
 }) {
   if (istOfficeHost()) {
     return (
@@ -52,19 +57,7 @@ function SettingsLink({
       </button>
     );
   }
-  return (
-    <button
-      onClick={onClick}
-      className="card-interactive btn-touch flex w-full items-center gap-3 card-ap p-4 text-left"
-    >
-      <IconBadge icon={icon} tone={tone} />
-      <span className="min-w-0 flex-1">
-        <span className="block font-medium text-label">{label}</span>
-        <span className="block text-sekundaer text-label2">{beschreibung}</span>
-      </span>
-      <span className="text-label2">›</span>
-    </button>
-  );
+  return <FeldZeile kachel={<FeldKachel icon={icon} />} titel={label} unter={beschreibung} onClick={onClick} last={last} />;
 }
 
 /** Themenblock: Office = Karte mit Zeilen, Feld = Überschrift plus einzelne Karten. */
@@ -76,10 +69,14 @@ function Block({ titel, children }: { titel: string; children: ReactNode }) {
       </Karte>
     );
   }
+  const eintraege = Children.toArray(children).filter((c): c is ReactElement<{ last?: boolean }> => isValidElement(c));
+  if (eintraege.length === 0) return null;
   return (
-    <section className="space-y-2">
-      <h2 className="px-1 text-meta font-semibold text-label2">{titel}</h2>
-      {children}
+    <section>
+      <FeldAbschnitt titel={titel} />
+      <FeldKartenListe>
+        {eintraege.map((c, i) => cloneElement(c, { last: i === eintraege.length - 1 }))}
+      </FeldKartenListe>
     </section>
   );
 }
@@ -96,13 +93,13 @@ export function SettingsPage() {
         <SeitenKopf titel="Einstellungen" untertitel={`Verwaltung für ${currentUser?.mandant_name ?? "diesen Mandanten"}.`} />
       ) : (
         <div>
-          <h1 className="text-titel-mobil font-bold text-label">Einstellungen</h1>
-          <p className="mt-1 text-sekundaer text-label2">
+          <FeldSeitenkopf titel="Einstellungen" />
+          <p className="mt-1 text-fliess text-label2">
             Verwaltung für {currentUser?.mandant_name ?? "diesen Mandanten"}.
           </p>
         </div>
       )}
-      <div className={istOfficeHost() ? "grid max-w-[1100px] items-start gap-4 lg:grid-cols-2" : "space-y-6"}>
+      <div className={istOfficeHost() ? "grid max-w-[1100px] items-start gap-4 lg:grid-cols-2" : "space-y-1"}>
 
       <Block titel="Team">
         {/* Custom-Rollen duerfen die Seite oeffnen, das Backend sperrt aber /api/users und

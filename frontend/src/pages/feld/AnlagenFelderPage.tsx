@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ListPlus } from "lucide-react";
+import { ListPlus, Plus } from "lucide-react";
+import { FeldDetailKopf } from "../../components/feld/FeldDetailKopf";
+import { RundKnopf } from "../../components/feld/RundKnopf";
 import { type FormEvent, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
 
 import { anlagenApi, anlagenFeldDefinitionenApi } from "../../api/endpoints";
 import { ApiError } from "../../api/client";
@@ -26,7 +27,6 @@ const FELD_TYP_LABEL: Record<AnlagenFeldTyp, string> = {
 
 export function AnlagenFelderPage() {
   const bestaetigen = useBestaetigung();
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [anlagentyp, setAnlagentyp] = useState("");
   const [feldName, setFeldName] = useState("");
@@ -116,21 +116,14 @@ export function AnlagenFelderPage() {
         </SeitenKopf>
       ) : (
         <>
-          <button onClick={() => navigate(-1)} className="text-sekundaer text-label2">
-            ← Zurück
-          </button>
-
-          <div>
-            <h1 className="text-titel-mobil font-bold text-label">Anlagen-Zusatzfelder</h1>
-            <p className="mt-1 text-sekundaer text-label2">
-              Lege je Anlagentyp (z. B. „Fahrzeug", „Ladestation", „Elektroanlage") eigene Felder fest, die
-              beim Anlegen/Bearbeiten einer Anlage dieses Typs zusätzlich abgefragt werden.
-            </p>
-          </div>
-
-          <button type="button" onClick={() => setPanelOffen(true)} className={NEU_BUTTON_KLASSE}>
-            + Neues Zusatzfeld
-          </button>
+          <FeldDetailKopf
+            titel="Anlagen-Zusatzfelder"
+            aktionen={<RundKnopf icon={Plus} label="Neues Zusatzfeld" onClick={() => setPanelOffen(true)} primaer />}
+          />
+          <p className="text-sekundaer text-label2">
+            Lege je Anlagentyp (z. B. „Fahrzeug", „Ladestation", „Elektroanlage") eigene Felder fest, die
+            beim Anlegen/Bearbeiten einer Anlage dieses Typs zusätzlich abgefragt werden.
+          </p>
         </>
       )}
 

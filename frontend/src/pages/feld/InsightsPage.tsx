@@ -1,12 +1,13 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { BarChart3, Download } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { Download } from "lucide-react";
 
 import { exportApi, insightsApi } from "../../api/endpoints";
 import { downloadBlob } from "../../utils/download";
 import { formatStundenAlsHHMM } from "../../utils/duration";
 import type { VorgangStatus } from "../../types";
 import { FehlerZustand } from "../../components/FehlerZustand";
+import { KpiKachel } from "../../components/apple/KpiKachel";
+import { FeldDetailKopf } from "../../components/feld/FeldDetailKopf";
 import { DetailSkeleton } from "../../components/Skeleton";
 
 const STATUS_LABEL: Record<VorgangStatus, string> = {
@@ -20,17 +21,10 @@ const STATUS_LABEL: Record<VorgangStatus, string> = {
 };
 
 function Kachel({ label, wert }: { label: string; wert: string }) {
-  return (
-    <div className="card-ap p-4">
-      <div className="text-sekundaer font-medium text-label2">{label}</div>
-      <div className="mt-1 text-titel-mobil font-bold text-label">{wert}</div>
-    </div>
-  );
+  return <KpiKachel label={label} wert={wert} className="!px-3.5" />;
 }
 
 export function InsightsPage() {
-  const navigate = useNavigate();
-
   const { data: insights, isLoading, error: ladeFehler, refetch: neuLaden } = useQuery({
     queryKey: ["insights"],
     queryFn: insightsApi.get,
@@ -60,12 +54,7 @@ export function InsightsPage() {
 
   return (
     <div className="space-y-4">
-      <button onClick={() => navigate(-1)} className="text-sekundaer text-label2">
-        ← Zurück
-      </button>
-      <h1 className="flex items-center gap-1.5 text-titel-mobil font-bold text-label">
-        <BarChart3 size={19} strokeWidth={2} className="text-label2" /> Insights
-      </h1>
+      <FeldDetailKopf titel="Insights" />
 
       <div className="grid grid-cols-2 gap-3">
         <Kachel label="Offene Rechnungssumme" wert={`${insights.offene_rechnungssumme} EUR`} />

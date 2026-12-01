@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { useId, useState } from "react";
 
 import { FehlerZustand } from "../../components/FehlerZustand";
+import { FeldSeitenkopf } from "../../components/feld/FeldSeitenkopf";
 import { SkeletonList } from "../../components/Skeleton";
 import { EmptyState } from "../../components/EmptyState";
 import { ZeiterfassungTagesliste } from "../../components/ZeiterfassungTagesliste";
@@ -54,7 +55,7 @@ export function TeamZeitenPage() {
       {istOfficeHost() ? (
         <SeitenKopf titel="Team-Zeiten" />
       ) : (
-        <h1 className="text-titel-mobil font-bold text-label">Team-Zeiten</h1>
+        <FeldSeitenkopf titel="Team-Zeiten" />
       )}
 
       {usersFehler && !users && (

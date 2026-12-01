@@ -34,6 +34,8 @@ import type { AngebotMwstSatz, Leistungsort, AngebotPosition, AngebotPositionsty
 import { useBestaetigung } from "../../components/ConfirmDialog";
 import { DetailSkeleton } from "../../components/Skeleton";
 import { AktionsMenue } from "../../components/AktionsMenue";
+import { FeldDetailKopf } from "../../components/feld/FeldDetailKopf";
+import { istOfficeHost } from "../../office/hostname";
 
 const POSITIONSTYP_LABEL: Record<AngebotPositionstyp, string> = {
   material: "Material",
@@ -226,6 +228,7 @@ export function AngebotDetailPage({ id: idProp }: { id?: string } = {}) {
   }
   if (!angebot) return <DetailSkeleton />;
 
+  const office = istOfficeHost();
   const istEntwurf = angebot.status === "entwurf";
   const ablauf = ablaufAnzeige(angebot, heuteIso());
   const positionIds = angebot.positionen.map((p) => p.id);
@@ -235,6 +238,8 @@ export function AngebotDetailPage({ id: idProp }: { id?: string } = {}) {
 
   return (
     <div className="space-y-4 @container">
+      {office ? (
+        <>
       <div className="flex items-center justify-between">
         <button onClick={() => navigate(-1)} className="text-sekundaer text-label2">
           ← Zurück
@@ -302,6 +307,58 @@ export function AngebotDetailPage({ id: idProp }: { id?: string } = {}) {
           <FileText size={14} strokeWidth={2} /> PDF anzeigen
         </button>
       </div>
+
+        </>
+      ) : (
+        <>
+          <FeldDetailKopf
+            titel={kunde ? kunde.name : "…"}
+            ueber={
+              <span className="inline-flex flex-wrap items-center gap-2">
+                {angebot.angebotsnummer}
+                <StatusPille status={ANGEBOT_STATUS_TOKEN[angebot.status]} label={ANGEBOT_STATUS_LABEL[angebot.status]} />
+                {ablauf.art === "abgelaufen" && <StatusPille status="arbeit" label="Abgelaufen" />}
+              </span>
+            }
+            unter={
+              <>
+                {kunde && <VerknuepfungsLink to={`/kunden/${kunde.id}`}>Zum Kunden</VerknuepfungsLink>}
+                {(istEntwurf || angebot.status === "versendet") && (
+                  <button type="button" onClick={() => setGueltigkeitOffen(true)} className="link-fein ml-3 font-medium text-label">
+                    {angebot.gueltig_bis ? "Gültigkeit ändern" : "Gültigkeit festlegen"}
+                  </button>
+                )}
+              </>
+            }
+            menue={
+              kannLoeschen ? (
+                <AktionsMenue
+                  label="Weitere Aktionen"
+                  touch
+                  eintraege={[
+                    {
+                      label: "Angebot löschen",
+                      icon: Trash2,
+                      destruktiv: true,
+                      disabled: deleteMutation.isPending,
+                      onClick: async () => {
+                        if (await bestaetigen({ titel: "Angebot löschen?", text: "Es wandert in den Papierkorb.", bestaetigenLabel: "Löschen" })) {
+                          deleteMutation.mutate();
+                        }
+                      },
+                    },
+                  ]}
+                />
+              ) : undefined
+            }
+          />
+          <div>
+            <button onClick={() => pdfMutation.mutate()} disabled={pdfMutation.isPending} className="btn-touch btn-ap disabled:opacity-50">
+              <FileText size={16} strokeWidth={1.75} /> PDF anzeigen
+            </button>
+          </div>
+        </>
+      )}
 
       <div className="grid grid-cols-2 gap-2.5 @2xl:grid-cols-4">
         <EckdatenKachel icon={Euro} label="Brutto" wert={formatEuro(angebot.gesamt_brutto)} zweiteZeile={`${formatEuro(angebot.gesamt_netto)} netto`} />

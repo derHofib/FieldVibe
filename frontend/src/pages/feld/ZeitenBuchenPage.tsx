@@ -6,6 +6,7 @@ import { useNavigate } from "react-router-dom";
 import { ApiError } from "../../api/client";
 import { auftraegeApi, kundenApi, projekteApi, usersApi, zeiterfassungApi } from "../../api/endpoints";
 import { EmptyState } from "../../components/EmptyState";
+import { FeldSeitenkopf } from "../../components/feld/FeldSeitenkopf";
 import { SkeletonList } from "../../components/Skeleton";
 import { SearchableSelect } from "../../components/SearchableSelect";
 import { ZeiteintragSheet } from "../../components/ZeiteintragSheet";
@@ -512,10 +513,7 @@ export function ZeitenBuchenPage({ layout = "kompakt" }: { layout?: "kompakt" | 
 
   return (
     <div className="space-y-4">
-      <h1 className="flex items-center gap-2 text-titel-mobil font-bold text-label">
-        <Hourglass size={19} strokeWidth={2} className="text-tint" />
-        Zeiten buchen
-      </h1>
+      <FeldSeitenkopf titel="Zeiten buchen" />
 
       {aktionsFehler && <p className="text-fliess text-st-fehlt">{aktionsFehler}</p>}
 
@@ -537,7 +535,7 @@ export function ZeitenBuchenPage({ layout = "kompakt" }: { layout?: "kompakt" | 
                     {gruppe.vorgangId ? (
                       <button
                         onClick={() => navigate(`/vorgaenge/${gruppe.vorgangId}`)}
-                        className="truncate text-sekundaer font-semibold text-tint hover:underline"
+                        className="link-fein truncate text-sekundaer font-semibold text-label"
                       >
                         {gruppe.vorgangsnummer ?? "Vorgang"}
                       </button>

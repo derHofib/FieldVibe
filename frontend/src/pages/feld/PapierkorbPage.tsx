@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
+import { FeldDetailKopf } from "../../components/feld/FeldDetailKopf";
 import { useId, useState } from "react";
-import { useNavigate } from "react-router-dom";
 
 import { papierkorbApi } from "../../api/endpoints";
 import { useAuth } from "../../context/AuthContext";
@@ -57,7 +57,6 @@ export function PapierkorbPage() {
   const uid = useId();
   const bestaetigen = useBestaetigung();
   const { currentUser } = useAuth();
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [filter, setFilter] = useState<PapierkorbEntityTyp | "">("");
   const [fehler, setFehler] = useState<string | null>(null);
@@ -107,12 +106,7 @@ export function PapierkorbPage() {
         <SeitenKopf titel="Papierkorb" anzahl={eintraege?.length} untertitel={beschreibung} />
       ) : (
         <>
-          <div className="flex items-center justify-between">
-            <button onClick={() => navigate(-1)} className="text-sekundaer text-label2">
-              ← Zurück
-            </button>
-            <h1 className="text-titel-mobil font-bold text-label">Papierkorb</h1>
-          </div>
+          <FeldDetailKopf titel="Papierkorb" />
           <p className="text-sekundaer text-label2">{beschreibung}</p>
         </>
       )}

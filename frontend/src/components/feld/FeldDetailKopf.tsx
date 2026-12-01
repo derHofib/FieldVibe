@@ -11,12 +11,16 @@ export function FeldDetailKopf({
   ueber,
   unter,
   menue,
+  aktionen,
   onZurueck,
 }: {
   titel: ReactNode;
   ueber?: ReactNode;
   unter?: ReactNode;
+  /** Oben rechts neben "Zurück" (Drei-Punkte-Menü). */
   menue?: ReactNode;
+  /** Runde Knöpfe neben dem Titel (Hauptaktion der Seite). */
+  aktionen?: ReactNode;
   onZurueck?: () => void;
 }) {
   const navigate = useNavigate();
@@ -28,7 +32,7 @@ export function FeldDetailKopf({
         </button>
         {menue}
       </div>
-      <FeldSeitenkopf titel={titel} ueber={ueber} />
+      <FeldSeitenkopf titel={titel} ueber={ueber} aktionen={aktionen} />
       {unter && <div className="text-fliess text-label2">{unter}</div>}
     </div>
   );

@@ -1,11 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, ChevronLeft, ExternalLink, FileCode, FileText, Inbox, Paperclip, Trash2 } from "lucide-react";
+import { CalendarDays, Check, ChevronLeft, Euro, ExternalLink, FileCode, FileText, Inbox, Paperclip, Trash2, Wallet } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 
 import { ApiError } from "../../api/client";
 import { eingangsrechnungenApi, lieferantenApi } from "../../api/endpoints";
+import { EckdatenKachel } from "../../components/apple/EckdatenKachel";
+import { Karte } from "../../components/apple/Karte";
 import { StatusPille } from "../../components/apple/StatusPille";
+import { FeldDetailKopf } from "../../components/feld/FeldDetailKopf";
 import { Hinweiskasten } from "../../components/Hinweiskasten";
 import { useAuth } from "../../context/AuthContext";
 import type { Eingangsrechnung, EingangsrechnungKategorie, EingangsrechnungStatus } from "../../types";
@@ -860,17 +863,62 @@ export function EingangsrechnungDetailPage({
       {dicht ? (
         menue && <div className="flex justify-end">{menue}</div>
       ) : (
-        <div className="flex items-center justify-between">
-          <button onClick={() => navigate(-1)} className="text-sekundaer text-label2">
-            ← Zurück
-          </button>
-          {menue}
-        </div>
+        <FeldDetailKopf
+          titel={eingangsrechnung.lieferant_name}
+          ueber={
+            <span className="inline-flex items-center gap-2">
+              {eingangsrechnung.rechnungsnummer_lieferant}
+              <StatusPille status={eingangStatusToken(eingangsrechnung.status) ?? "neu"} label={STATUS_LABEL[eingangsrechnung.status]} />
+            </span>
+          }
+          menue={menue ?? undefined}
+        />
       )}
 
       <ImportHinweise hinweis={eingangsrechnung.import_hinweis} />
 
-      {kopfKarte}
+      {dicht ? (
+        kopfKarte
+      ) : (
+        <>
+          <div className="grid grid-cols-2 gap-2.5">
+            <EckdatenKachel
+              icon={Euro}
+              label="Brutto"
+              wert={formatEuro(eingangsrechnung.betrag_brutto)}
+              zweiteZeile={`${formatEuro(eingangsrechnung.betrag_netto)} netto · MwSt. ${Number(eingangsrechnung.mwst_satz)} %`}
+            />
+            <EckdatenKachel
+              icon={Wallet}
+              label="Offen"
+              wert={formatEuro(eingangsrechnung.offener_betrag)}
+              zweiteZeile={Number(eingangsrechnung.bezahlter_betrag) > 0 ? `Bezahlt ${formatEuro(eingangsrechnung.bezahlter_betrag)}` : "noch nichts bezahlt"}
+            />
+            <EckdatenKachel icon={CalendarDays} label="Rechnungsdatum" wert={formatIsoTag(eingangsrechnung.rechnungsdatum.slice(0, 10))} />
+            <EckdatenKachel
+              icon={CalendarDays}
+              label="Fällig am"
+              wert={eingangsrechnung.faellig_am ? formatIsoTag(eingangsrechnung.faellig_am.slice(0, 10)) : "–"}
+              zweiteZeile={eingangsrechnung.faellig_am ? "Zahlungsziel" : "kein Zahlungsziel"}
+            />
+          </div>
+          {(syntaxLabel || eingangsrechnung.kategorie || eingangsrechnung.notiz || skontoAktiv) && (
+            <Karte titel="Details">
+              <div className="space-y-1.5 text-sekundaer text-label2">
+                {syntaxLabel && <StatusPille status="neu" label={`E-Rechnung · ${syntaxLabel}`} />}
+                {eingangsrechnung.kategorie && <p>Kategorie: {KATEGORIE_LABEL[eingangsrechnung.kategorie]}</p>}
+                {skontoAktiv && (
+                  <p className="font-medium text-label">
+                    Skonto {formatProzent(eingangsrechnung.skonto_prozent!)} bis {formatIsoTag(eingangsrechnung.skonto_frist!.slice(0, 10))} (Ersparnis{" "}
+                    {formatEuro(eingangsrechnung.skonto_betrag ?? 0)})
+                  </p>
+                )}
+                {eingangsrechnung.notiz && <p className="whitespace-pre-line text-fliess text-label">{eingangsrechnung.notiz}</p>}
+              </div>
+            </Karte>
+          )}
+        </>
+      )}
       {belegKarte}
       {positionenKarte}
       {zahlungenKarte}

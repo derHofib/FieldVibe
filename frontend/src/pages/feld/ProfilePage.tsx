@@ -9,6 +9,7 @@ import { GroupedList, GroupedListRow } from "../../components/apple/GroupedList"
 import { Monogramm } from "../../components/apple/Monogramm";
 import { SymbolKachel } from "../../components/apple/SymbolKachel";
 import { AppearancePicker } from "../../components/AppearancePicker";
+import { FeldDetailKopf } from "../../components/feld/FeldDetailKopf";
 import { useAuth } from "../../context/AuthContext";
 import { SeitenKopf } from "../../office/OfficeUi";
 import { istModulAktiv } from "../../utils/module";
@@ -235,6 +236,7 @@ export function ProfilePage({ layout = "feld" }: { layout?: "feld" | "office" })
 
   return (
     <div className="space-y-4">
+      <FeldDetailKopf titel="Profil" />
       {konto}
       <ProfilArbeitszeitKarte />
       <ProfilVorgaengeKarte listeLink="/feed" />

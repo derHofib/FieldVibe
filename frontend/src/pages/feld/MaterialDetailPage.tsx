@@ -10,6 +10,8 @@ import { useBestaetigung } from "../../components/ConfirmDialog";
 import { DetailSkeleton } from "../../components/Skeleton";
 import { Select } from "../../components/apple/Select";
 import { AktionsMenue } from "../../components/AktionsMenue";
+import { Karte } from "../../components/apple/Karte";
+import { FeldDetailKopf } from "../../components/feld/FeldDetailKopf";
 import { Boxes, Euro, Trash2, Warehouse } from "lucide-react";
 
 /** `id`/`eingebettet` nur für das Detailpanel der Office-Materialliste
@@ -122,6 +124,8 @@ export function MaterialDetailPage({
 
   return (
     <div className="space-y-4 @container">
+      {eingebettet ? (
+        <>
       <div className="flex items-center justify-between">
         {eingebettet ? (
           <span />
@@ -167,6 +171,51 @@ export function MaterialDetailPage({
           </div>
         )}
       </div>
+
+        </>
+      ) : (
+        <>
+          <FeldDetailKopf
+            titel={material.bezeichnung}
+            unter={material.artikelnummer ? `Art.-Nr. ${material.artikelnummer}` : undefined}
+            menue={
+        kannLoeschen ? (
+          <AktionsMenue
+            label="Weitere Aktionen"
+            touch
+            eintraege={[
+              {
+                label: "Material löschen",
+                icon: Trash2,
+                destruktiv: true,
+                disabled: deleteMutation.isPending,
+                onClick: async () => {
+                  if (await bestaetigen({ titel: "Material löschen?", text: "Es wandert in den Papierkorb.", bestaetigenLabel: "Löschen" })) {
+                    deleteMutation.mutate();
+                  }
+                },
+              },
+            ]}
+          />
+        ) : undefined
+            }
+          />
+          {material.bestaende.length > 0 && (
+            <Karte titel="Lagerbestand">
+              <div className="divide-y divide-sep text-fliess">
+                {material.bestaende.map((b) => (
+                  <div key={b.lager_id} className="flex items-center justify-between py-2 text-label">
+                    <span>{b.lager_bezeichnung}</span>
+                    <span className="tabular-nums">
+                      {b.menge} {material.einheit}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </Karte>
+          )}
+        </>
+      )}
 
       <div className="grid grid-cols-2 gap-2.5 @2xl:grid-cols-3">
         <EckdatenKachel

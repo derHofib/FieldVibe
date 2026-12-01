@@ -15,7 +15,11 @@ import { FehlerZustand } from "../../components/FehlerZustand";
 import { useBestaetigung } from "../../components/ConfirmDialog";
 import { DetailSkeleton } from "../../components/Skeleton";
 import { Select } from "../../components/apple/Select";
-import { AktionsMenue } from "../../components/AktionsMenue";
+import { AktionsMenue, type AktionsMenueEintrag } from "../../components/AktionsMenue";
+import { Karte } from "../../components/apple/Karte";
+import { FeldDetailKopf } from "../../components/feld/FeldDetailKopf";
+import { FeldAbschnitt, FeldKachel, FeldKartenListe, FeldZeile } from "../../components/feld/FeldListe";
+import { istOfficeHost } from "../../office/hostname";
 
 function AdresseBearbeiten({
   standortId,
@@ -307,6 +311,139 @@ export function StandortDetailPage() {
   if (ladeFehler && !profil) return <FehlerZustand fehler={ladeFehler} was="Der Standort" zurueck onErneut={() => void neuLaden()} className="py-6" />;
   if (isLoading || !profil) return <DetailSkeleton />;
 
+  if (!istOfficeHost()) {
+    const menueEintraege: AktionsMenueEintrag[] = [
+      ...(kannVerwalten
+        ? [
+            {
+              label: profil.aktiv ? "Deaktivieren" : "Aktivieren",
+              icon: Repeat,
+              disabled: toggleAktivMutation.isPending,
+              onClick: () => toggleAktivMutation.mutate(),
+            },
+          ]
+        : []),
+      ...(kannLoeschen
+        ? [
+            {
+              label: "Standort löschen",
+              icon: Trash2,
+              destruktiv: true,
+              disabled: deleteMutation.isPending,
+              onClick: async () => {
+                if (await bestaetigen({ titel: "Standort löschen?", text: "Verknüpfte Daten wandern in den Papierkorb.", bestaetigenLabel: "Löschen" })) {
+                  deleteMutation.mutate();
+                }
+              },
+            },
+          ]
+        : []),
+    ];
+    return (
+      <div className="space-y-4 @container">
+        <FeldDetailKopf
+          titel={profil.bezeichnung}
+          ueber={
+            !profil.aktiv ? (
+              <span className="rounded-[var(--radius-ap-pill)] bg-fill px-2 py-0.5 text-meta font-medium text-label">inaktiv</span>
+            ) : undefined
+          }
+          unter={
+            <>
+              {profil.kunde && (
+                <VerknuepfungsLink to={`/kunden/${profil.kunde.id}`} className="text-fliess">
+                  {profil.kunde.name}
+                </VerknuepfungsLink>
+              )}
+              <AdresseBearbeiten standortId={id!} adresse={profil.adresse} kannVerwalten={kannVerwalten} />
+            </>
+          }
+          menue={
+            menueEintraege.length > 0 ? <AktionsMenue label="Weitere Aktionen" touch eintraege={menueEintraege} /> : undefined
+          }
+        />
+
+        <div className="grid grid-cols-2 gap-2.5">
+          <EckdatenKachel icon={Inbox} label="Vorgänge" wert={String(Object.values(profil.vorgaenge_nach_status).reduce((a, b) => a + b, 0))} zweiteZeile="an diesem Standort" />
+          <EckdatenKachel icon={Boxes} label="Anlagen" wert={String(profil.anlagen.length)} zweiteZeile="Betriebsmittel am Standort" />
+          <EckdatenKachel icon={Repeat} label="Status" wert={profil.aktiv ? "Aktiv" : "Inaktiv"} zweiteZeile={profil.aktiv ? "wird bedient" : "keine neuen Vorgänge"} />
+        </div>
+
+        <Karte titel="Auswertung">
+          {Object.keys(profil.vorgaenge_nach_status).length === 0 ? (
+            <p className="text-sekundaer text-label3">Noch keine Vorgänge an diesem Standort.</p>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {Object.entries(profil.vorgaenge_nach_status).map(([status, anzahl]) => (
+                <VorgangStatusPille key={status} status={status} anzahl={anzahl} />
+              ))}
+            </div>
+          )}
+        </Karte>
+
+        <div>
+          <FeldAbschnitt titel="Anlagen am Standort" rechts={profil.anlagen.length} />
+          {profil.anlagen.length === 0 ? (
+            <EmptyState icon={Boxes} text="Keine Anlagen an diesem Standort." className="py-4" />
+          ) : (
+            <FeldKartenListe className="mb-3">
+              {profil.anlagen.map((a, i) => (
+                <FeldZeile
+                  key={a.id}
+                  kachel={<FeldKachel icon={Boxes} />}
+                  titel={a.bezeichnung}
+                  unter={a.anlagentyp ?? undefined}
+                  rechts={
+                    !a.aktiv ? (
+                      <span className="rounded-[var(--radius-ap-pill)] border border-sep px-2 py-0.5 text-meta text-label">inaktiv</span>
+                    ) : undefined
+                  }
+                  to={`/anlagen/${a.id}`}
+                  last={i === profil.anlagen.length - 1}
+                />
+              ))}
+            </FeldKartenListe>
+          )}
+          <AnlagenVerwaltung
+            standortId={id!}
+            kundeId={profil.kunde_id}
+            vorhandeneAnlageIds={new Set(profil.anlagen.map((a) => a.id))}
+            kannVerwalten={kannVerwalten}
+          />
+        </div>
+
+        <div>
+          <FeldAbschnitt titel="Vorgänge am Standort" rechts={profil.vorgaenge.length} />
+          {profil.vorgaenge.length === 0 ? (
+            <EmptyState icon={Inbox} text="Keine Vorgänge." className="py-4" />
+          ) : (
+            <FeldKartenListe>
+              {profil.vorgaenge.map((v, i) => (
+                <FeldZeile
+                  key={v.id}
+                  titel={v.titel}
+                  unter={
+                    <>
+                      {v.vorgangsnummer}
+                      {v.dauerauftrag_id && (
+                        <>
+                          {" · "}
+                          <Repeat size={12} strokeWidth={1.75} className="inline" aria-label="Dauerauftrag" />
+                        </>
+                      )}
+                    </>
+                  }
+                  rechts={<VorgangStatusPille status={v.status} />}
+                  to={`/vorgaenge/${v.id}`}
+                  last={i === profil.vorgaenge.length - 1}
+                />
+              ))}
+            </FeldKartenListe>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4 @container">

@@ -9,6 +9,7 @@ import { AnlegenPanel } from "../../components/AnlegenPanel";
 import { EmptyState } from "../../components/EmptyState";
 import { FehlerZustand } from "../../components/FehlerZustand";
 import { Feld, FELD_KLASSE, NEU_BUTTON_KLASSE } from "../../components/FormularFeld";
+import { FeldDetailKopf } from "../../components/feld/FeldDetailKopf";
 import { SkeletonList } from "../../components/Skeleton";
 import { useAuth } from "../../context/AuthContext";
 import { istModulAktiv } from "../../utils/module";
@@ -178,22 +179,16 @@ export function DispoBoardPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-4 p-4">
-      <div className="flex items-center justify-between">
-        <button onClick={() => navigate(-1)} className="text-sekundaer text-label2">
-          ← Zurück
-        </button>
-        <h1 className="text-titel-mobil font-bold text-label">Dispo-Board</h1>
-        {istModulAktiv(currentUser, "pruefzyklen") ? (
-          <button
-            onClick={() => navigate("/pruefmittel")}
-            className="text-sekundaer text-tint underline-offset-2 hover:underline "
-          >
-            Prüfmittel →
-          </button>
-        ) : (
-          <span />
-        )}
-      </div>
+      <FeldDetailKopf
+        titel="Dispo-Board"
+        menue={
+          istModulAktiv(currentUser, "pruefzyklen") ? (
+            <button onClick={() => navigate("/pruefmittel")} className="link-fein text-sekundaer text-label">
+              Prüfmittel →
+            </button>
+          ) : undefined
+        }
+      />
 
       <div className="space-y-2 md:hidden">
         <div className="card-ap flex items-center justify-between p-2">

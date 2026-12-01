@@ -270,13 +270,13 @@ function StandardKalkulation({ layout }: { layout: "kompakt" | "dicht" }) {
           setGewinnWagnis(einstellungen.standard_gewinn_wagnis_prozent);
           setOffen((v) => !v);
         }}
-        className="btn-touch flex w-full items-center gap-2 px-3 py-2.5 text-left"
+        className={`btn-touch flex w-full items-center gap-2 px-3 py-2.5 text-left ${layout === "dicht" ? "" : "flex-wrap"}`}
       >
         <Settings2 size={15} strokeWidth={2} className="shrink-0 text-label2" />
         <span className="flex-1 text-sekundaer font-semibold text-label">
           Standard-Kalkulation für neue Positionen
         </span>
-        <span className="text-meta text-label2">
+        <span className={layout === "dicht" ? "text-meta text-label2" : "basis-full pl-[23px] text-meta text-label3"}>
           Gemeinkosten {einstellungen.standard_lohn_gemeinkosten_prozent}% · Gewinn/Wagnis{" "}
           {einstellungen.standard_gewinn_wagnis_prozent}%
         </span>

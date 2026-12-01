@@ -1,5 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { EckdatenKachel } from "../../components/apple/EckdatenKachel";
+import { Karte } from "../../components/apple/Karte";
+import { FeldDetailKopf } from "../../components/feld/FeldDetailKopf";
+import { istOfficeHost } from "../../office/hostname";
 import { VerknuepfungsLink } from "../../components/apple/VerknuepfungsLink";
 import { heuteIso } from "../../utils/format";
 import { useZuletztGeoeffnetMerken } from "../../components/suche/zuletztGeoeffnet";
@@ -445,9 +448,64 @@ export function AnlageProfilePage() {
   if (ladeFehler && !profil) return <FehlerZustand fehler={ladeFehler} was="Die Anlage" zurueck onErneut={() => void neuLaden()} className="py-6" />;
   if (isLoading || !profil) return <DetailSkeleton />;
 
+  const office = istOfficeHost();
 
   return (
     <div className="space-y-4 @container">
+      {!office && (
+        <>
+          <FeldDetailKopf
+            titel={profil.bezeichnung}
+            ueber={profil.anlagentyp ?? undefined}
+            unter={
+              profil.kunde ? (
+                <VerknuepfungsLink to={`/kunden/${profil.kunde.id}`} className="text-fliess">
+                  {profil.kunde.name}
+                </VerknuepfungsLink>
+              ) : (
+                <span>Internes Objekt (kein Kundenbezug)</span>
+              )
+            }
+            menue={kannVerwalten ? (
+            <AktionsMenue
+              label="Weitere Aktionen"
+              touch
+              eintraege={[
+                {
+                  label: "Anlage löschen",
+                  icon: Trash2,
+                  destruktiv: true,
+                  onClick: async () => {
+                    if (
+                      await bestaetigen({ titel: `${profil.bezeichnung} löschen?`, text: `Das kann nicht rückgängig gemacht werden.`, bestaetigenLabel: "Löschen" })
+                    ) {
+                      deleteMutation.mutate();
+                    }
+                  },
+                },
+              ]}
+            />
+            ) : undefined}
+          />
+          {deleteError && <p className="text-fliess text-st-fehlt ">{deleteError}</p>}
+          <Karte titel="Stammdaten">
+            <AdresseBearbeiten anlageId={id!} adresse={profil.adresse} kannVerwalten={kannVerwalten} />
+            {profil.qr_code && <p className="mt-2 text-sekundaer text-label2">QR-Code: {profil.qr_code}</p>}
+            {profil.tags.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-1">
+                {profil.tags.map((t) => (
+                  <span key={t.id} className="rounded-[var(--radius-ap-pill)] border border-sep px-2 py-0.5 text-meta text-label">
+                    #{t.label}
+                  </span>
+                ))}
+              </div>
+            )}
+            <DetailsBearbeiten profil={profil} kannVerwalten={kannVerwalten} />
+          </Karte>
+        </>
+      )}
+      {office && (
+        <>
       <button onClick={() => navigate(-1)} className="text-sekundaer text-label2">
         ← Zurück
       </button>
@@ -505,6 +563,9 @@ export function AnlageProfilePage() {
         )}
         <DetailsBearbeiten profil={profil} kannVerwalten={kannVerwalten} />
       </div>
+
+        </>
+      )}
 
       <div className="grid grid-cols-2 gap-2.5 @2xl:grid-cols-3">
         <EckdatenKachel icon={Inbox} label="Vorgänge" wert={String(Object.values(profil.vorgaenge_nach_status).reduce((a, b) => a + b, 0))} zweiteZeile="an dieser Anlage" />

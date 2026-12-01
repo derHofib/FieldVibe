@@ -13,6 +13,8 @@ import { FehlerZustand } from "../../components/FehlerZustand";
 import { useBestaetigung } from "../../components/ConfirmDialog";
 import { DetailSkeleton } from "../../components/Skeleton";
 import { AktionsMenue } from "../../components/AktionsMenue";
+import { FeldDetailKopf } from "../../components/feld/FeldDetailKopf";
+import { istOfficeHost } from "../../office/hostname";
 
 export function DauerauftragDetailPage() {
   const uid = useId();
@@ -92,11 +94,58 @@ export function DauerauftragDetailPage() {
   if (isLoading || !dauerauftrag) return <DetailSkeleton />;
 
 
+  const office = istOfficeHost();
+
   return (
     <div className="space-y-4 @container">
-      <button onClick={() => navigate(-1)} className="text-sekundaer text-label2">
-        ← Zurück
-      </button>
+      {office ? (
+        <button onClick={() => navigate(-1)} className="text-sekundaer text-label2">
+          ← Zurück
+        </button>
+      ) : (
+        <FeldDetailKopf
+          titel={dauerauftrag.titel}
+          ueber={
+            !dauerauftrag.aktiv ? (
+              <span className="rounded-[var(--radius-ap-pill)] bg-fill px-2 py-0.5 text-meta font-medium text-label">pausiert</span>
+            ) : undefined
+          }
+          unter={
+            kunde ? (
+              <VerknuepfungsLink to={`/kunden/${kunde.id}`} className="text-fliess">
+                {kunde.name}
+              </VerknuepfungsLink>
+            ) : undefined
+          }
+          menue={
+            kannVerwalten ? (
+              <AktionsMenue
+                label="Weitere Aktionen"
+                touch
+                eintraege={[
+                  {
+                    label: dauerauftrag.aktiv ? "Dauer-Auftrag pausieren" : "Dauer-Auftrag reaktivieren",
+                    icon: Repeat,
+                    disabled: toggleAktivMutation.isPending,
+                    onClick: () => toggleAktivMutation.mutate(),
+                  },
+                  {
+                    label: "Dauer-Auftrag löschen",
+                    icon: Trash2,
+                    destruktiv: true,
+                    disabled: deleteMutation.isPending,
+                    onClick: async () => {
+                      if (await bestaetigen({ titel: "Dauer-Auftrag löschen?", text: "Bereits erzeugte Vorgänge bleiben erhalten.", bestaetigenLabel: "Löschen" })) {
+                        deleteMutation.mutate();
+                      }
+                    },
+                  },
+                ]}
+              />
+            ) : undefined
+          }
+        />
+      )}
 
       <div className="grid grid-cols-2 gap-2.5 @2xl:grid-cols-4">
         <EckdatenKachel icon={Repeat} label="Intervall" wert={`alle ${dauerauftrag.intervall_tage} Tage`} zweiteZeile={dauerauftrag.modus === "fest" ? "feste Termine" : "rollierend ab Erledigung"} />
@@ -111,6 +160,7 @@ export function DauerauftragDetailPage() {
       </div>
 
       <div className="card-ap p-4">
+        {office && (
         <div className="flex items-start justify-between">
           <div>
             <h1 className="font-heading text-titel-desktop font-semibold text-label">{dauerauftrag.titel}</h1>
@@ -128,6 +178,7 @@ export function DauerauftragDetailPage() {
             </span>
           )}
         </div>
+        )}
         {dauerauftrag.beschreibung && (
           <p className="mt-2 text-fliess text-label">{dauerauftrag.beschreibung}</p>
         )}
@@ -304,7 +355,7 @@ export function DauerauftragDetailPage() {
           )}
         </div>
 
-        {kannVerwalten && (
+        {office && kannVerwalten && (
           <div className="mt-3 space-y-2">
             <button
               onClick={() => toggleAktivMutation.mutate()}

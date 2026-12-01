@@ -31,6 +31,7 @@ import { FormulaBuilder } from "../../components/formModul/FormulaBuilder";
 import { SeitenPanel } from "../../components/SeitenPanel";
 import type { FormLogicEffekt, FormLogicRule, FormSchemaDetail, FormView, Leistungstyp } from "../../types";
 import { StatusPille } from "../../components/apple/StatusPille";
+import { FeldDetailKopf } from "../../components/feld/FeldDetailKopf";
 import { AusgefuelltTab } from "../../office/formulare/AusgefuelltTab";
 import { FORM_SCHEMA_STATUS_LABEL, FORM_SCHEMA_STATUS_TOKEN, FORM_VIEW_TYP_LABEL, LEISTUNGSTYP_LABEL } from "../../utils/formular";
 import { describeCondition } from "../../utils/ruleConditionBuilder";
@@ -397,6 +398,27 @@ export function FormSchemaEditorPage({ layout = "feld" }: { layout?: "feld" | "o
 
   return (
     <div className="space-y-4 pb-8">
+      {layout !== "office" ? (
+        <FeldDetailKopf
+          titel={schema.name}
+          onZurueck={() => navigate("/form-schemas")}
+          ueber={
+            <span className="inline-flex flex-wrap items-center gap-2">
+              <StatusPille status={FORM_SCHEMA_STATUS_TOKEN[schema.status]} label={FORM_SCHEMA_STATUS_LABEL[schema.status]} />
+              <span>Version {schema.version}</span>
+              {schema.erstellt_via === "ki" && <ClaudeMarke label="von Claude entworfen" klein />}
+            </span>
+          }
+          aktionen={
+            schema.status === "draft" ? (
+              <button onClick={() => publishMutation.mutate()} disabled={publishMutation.isPending} className="btn-touch btn-ap-primary px-4 disabled:opacity-50">
+                Veröffentlichen
+              </button>
+            ) : undefined
+          }
+        />
+      ) : (
+        <>
       <button onClick={() => navigate("/form-schemas")} className="text-sekundaer text-label2">
         {layout === "office" ? "‹ Formulare" : "← Zurück"}
       </button>
@@ -416,6 +438,8 @@ export function FormSchemaEditorPage({ layout = "feld" }: { layout?: "feld" | "o
           </button>
         )}
       </div>
+        </>
+      )}
       {fehler && <p role="alert" className="text-fliess text-st-fehlt ">{fehler}</p>}
 
       <div role="tablist" aria-label="Bereiche der Vorlage" className="flex gap-5 border-b-[0.5px] border-sepstrong overflow-x-auto">

@@ -12,6 +12,8 @@ import { useNavigate } from "react-router-dom";
 import { ApiError } from "../../api/client";
 import { planSymboleApi } from "../../api/endpoints";
 import { AktionsMenue } from "../../components/AktionsMenue";
+import { Karte } from "../../components/apple/Karte";
+import { FeldDetailKopf } from "../../components/feld/FeldDetailKopf";
 import { useBestaetigung } from "../../components/ConfirmDialog";
 import { SkeletonList } from "../../components/Skeleton";
 import { EmptyState } from "../../components/EmptyState";
@@ -134,20 +136,13 @@ export function PlanSymbolePage() {
 
   return (
     <div className="space-y-4">
-      <button onClick={() => navigate("/form-schemas")} className="text-sekundaer text-label2">
-        ← Zurück
-      </button>
+      <FeldDetailKopf titel="Plan-Symbole" onZurueck={() => navigate("/form-schemas")} />
+      <p className="text-sekundaer text-label2">
+        Eigene Symbol-Bibliothek für den Feldtyp „Foto (Plan)" — z. B. Wallbox, Leitungsschutzschalter, Zähler.
+        Beim Anlegen eines solchen Feldes wählt man aus, welche dieser Symbole dort zur Verfügung stehen.
+      </p>
 
-      <div>
-        <h1 className="text-titel-mobil font-bold text-label">Plan-Symbole</h1>
-        <p className="mt-1 text-sekundaer text-label2">
-          Eigene Symbol-Bibliothek für den Feldtyp „Foto (Plan)" — z. B. Wallbox, Leitungsschutzschalter, Zähler.
-          Beim Anlegen eines solchen Feldes wählt man aus, welche dieser Symbole dort zur Verfügung stehen.
-        </p>
-      </div>
-
-      <div className="space-y-2 card-ap p-4">
-        <p className="text-meta font-bold text-label2">Neues Symbol</p>
+      <Karte titel="Neues Symbol">
         <div className="flex flex-col gap-2 sm:flex-row">
           <label className="btn-touch flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-[var(--radius-ap-md)] border border-dashed border-sepstrong px-3 py-2 text-sekundaer text-label hover:bg-fill">
             <Upload size={15} strokeWidth={1.5} />
@@ -179,7 +174,7 @@ export function PlanSymbolePage() {
           </button>
         </div>
         {fehler && <p className="text-sekundaer text-st-fehlt ">{fehler}</p>}
-      </div>
+      </Karte>
 
       {isLoading ? (
         <SkeletonList count={4} />
