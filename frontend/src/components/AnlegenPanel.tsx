@@ -14,16 +14,19 @@ export function AnlegenPanel({
   titel,
   onClose,
   children,
+  fuss,
 }: {
   offen: boolean;
   titel: string;
   onClose: () => void;
   children: ReactNode;
+  /** Fußleiste, nur im Office-Seitenpanel (in der Feld-App trägt das Sheet seine Aktion selbst). */
+  fuss?: ReactNode;
 }) {
   if (!offen) return null;
   if (istOfficeHost()) {
     return (
-      <SeitenPanel title={titel} onClose={onClose}>
+      <SeitenPanel title={titel} onClose={onClose} fuss={fuss}>
         {children}
       </SeitenPanel>
     );

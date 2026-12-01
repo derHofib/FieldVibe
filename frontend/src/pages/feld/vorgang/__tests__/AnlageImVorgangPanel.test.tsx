@@ -132,8 +132,13 @@ describe("AnlageImVorgangPanel: Neu anlegen", () => {
     expect(eingabe("Seriennummer").value).toBe("");
     expect(eingabe("Hersteller").value).toBe("ABL");
     expect(eingabe("Anlagentyp").value).toBe("Ladestation");
-    expect(eingabe("Ladeleistung").value).toBe("11");
+    // Text-Zusatzfelder werden nicht übernommen, der Vorwert steht als Platzhalter da
+    expect(eingabe("Ladeleistung").value).toBe("");
+    expect(eingabe("Ladeleistung").placeholder).toBe("wie vorige: 11");
     expect(onClose).not.toHaveBeenCalled();
+    // Inline-Bestätigung statt Toast, Fokus auf die Seriennummer
+    expect(screen.getByRole("status").textContent).toBe("Wallbox Stellplatz 3 angelegt");
+    expect(document.activeElement).toBe(eingabe("Seriennummer"));
   });
 
   it("Feld: 'Speichern' schließt das Sheet", async () => {

@@ -1,5 +1,5 @@
 import { Building2, Lock, MapPin, ScanLine } from "lucide-react";
-import { useId } from "react";
+import { useId, type Ref } from "react";
 
 import { FilterChip } from "../../../components/apple/FilterChip";
 import { Select } from "../../../components/apple/Select";
@@ -43,6 +43,8 @@ export function AnlageNeuFormular({
   fehler,
   zweispaltig,
   bezeichnungHinweis,
+  zusatzPlatzhalter = {},
+  seriennummerRef,
   onScanSeriennummer,
   onScanQr,
 }: {
@@ -63,6 +65,10 @@ export function AnlageNeuFormular({
   fehler: { bezeichnung?: string; standort?: string };
   zweispaltig: boolean;
   bezeichnungHinweis: string | null;
+  /** Vorwerte nicht übernommener Text-Zusatzfelder (Serienerfassung), als "wie vorige: …". */
+  zusatzPlatzhalter?: Record<string, string>;
+  /** Fokusziel nach "+ Nächste": die Seriennummer ist das Feld, das sich pro Gerät ändert. */
+  seriennummerRef?: Ref<HTMLInputElement>;
   onScanSeriennummer: () => void;
   onScanQr: () => void;
 }) {
@@ -153,6 +159,7 @@ export function AnlageNeuFormular({
                   <FilterChip
                     key={t}
                     groesse={zweispaltig ? "desktop" : "feld"}
+                    aktivAlsAktion
                     label={t}
                     aktiv={werte.anlagentyp.trim() === t}
                     onClick={() => setze({ anlagentyp: werte.anlagentyp.trim() === t ? "" : t })}
@@ -179,6 +186,7 @@ export function AnlageNeuFormular({
             <div className="flex gap-2">
               <input
                 {...p}
+                ref={seriennummerRef}
                 value={werte.seriennummer}
                 onChange={(e) => setze({ seriennummer: e.target.value })}
                 placeholder="Typenschild scannen oder tippen"
@@ -221,6 +229,7 @@ export function AnlageNeuFormular({
                     inputMode={f.feld_typ === "zahl" ? "decimal" : undefined}
                     step={f.feld_typ === "zahl" ? "any" : undefined}
                     value={werte.zusatz[f.feld_name] ?? ""}
+                    placeholder={zusatzPlatzhalter[f.feld_name] ? `wie vorige: ${zusatzPlatzhalter[f.feld_name]}` : undefined}
                     onChange={(e) => setze({ zusatz: { ...werte.zusatz, [f.feld_name]: e.target.value } })}
                     className={FELD_KLASSE}
                   />

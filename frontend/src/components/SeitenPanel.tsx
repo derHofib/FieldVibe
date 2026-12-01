@@ -21,9 +21,13 @@ interface SeitenPanelProps {
   // rechter Rand sichtbar hinter dem neuen Panel hervorschaut statt
   // komplett verdeckt zu werden (siehe FormBuilderCanvas.tsx).
   versatzRechtsPx?: number;
+  // Fußleiste mit Hauptaktionen: steht außerhalb des Scrollbereichs, damit
+  // darunter nichts durchscheint (sticky im gepolsterten Scrollbereich ließ
+  // einen Streifen Inhalt unter der Leiste sichtbar).
+  fuss?: ReactNode;
 }
 
-export function SeitenPanel({ onClose, title, children, breit = false, versatzRechtsPx = 0 }: SeitenPanelProps) {
+export function SeitenPanel({ onClose, title, children, breit = false, versatzRechtsPx = 0, fuss }: SeitenPanelProps) {
   // Panel wird zunaechst ausserhalb des sichtbaren Bereichs gerendert und
   // erst im naechsten Frame eingeblendet, damit die CSS-Transition beim
   // OEFFNEN greift (ein sofort gesetztes translate-x-0 haette keinen
@@ -59,6 +63,7 @@ export function SeitenPanel({ onClose, title, children, breit = false, versatzRe
           </button>
         </div>
         <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
+        {fuss && <div className="shrink-0 rounded-b-[var(--radius-ap-blatt)] border-t border-sep bg-gbg px-5 py-3.5">{fuss}</div>}
       </div>
     </div>
   );

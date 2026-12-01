@@ -50,17 +50,29 @@ export function naechsteBezeichnung(bezeichnung: string): string {
   return vorne + String(Number(zahl) + 1).padStart(zahl.length, "0");
 }
 
-/** Serienerfassung: Typ, Hersteller, Modell und Zusatzfelder bleiben, Seriennummer und QR-Code
- * sind pro Gerät verschieden und werden geleert. */
-export function werteFuerNaechste(w: AnlageFormWerte): AnlageFormWerte {
+/** Serienerfassung: Typ, Hersteller, Modell und Zusatzfelder (Zahl, Datum) bleiben, Seriennummer und QR-Code
+ * sind pro Gerät verschieden und werden geleert. Text-Zusatzfelder (oft gerätebezogen, z. B. Zählernummer)
+ * werden ebenfalls geleert; ihr Vorwert steht über `vorwerteText` als Platzhalter bereit. */
+export function werteFuerNaechste(w: AnlageFormWerte, felder: AnlagenFeldDefinition[] = []): AnlageFormWerte {
+  const textFelder = new Set(felder.filter((f) => f.feld_typ === "text").map((f) => f.feld_name));
   return {
     ...leereWerte(),
     bezeichnung: naechsteBezeichnung(w.bezeichnung),
     anlagentyp: w.anlagentyp,
     hersteller: w.hersteller,
     modell: w.modell,
-    zusatz: { ...w.zusatz },
+    zusatz: Object.fromEntries(Object.entries(w.zusatz).filter(([name]) => !textFelder.has(name))),
   };
+}
+
+/** Vorwerte der nicht übernommenen Text-Zusatzfelder, als Platzhalter "wie vorige: …" anzeigbar. */
+export function vorwerteText(w: AnlageFormWerte, felder: AnlagenFeldDefinition[]): Record<string, string> {
+  const ergebnis: Record<string, string> = {};
+  for (const f of felder) {
+    const wert = (w.zusatz[f.feld_name] ?? "").trim();
+    if (f.feld_typ === "text" && wert) ergebnis[f.feld_name] = wert;
+  }
+  return ergebnis;
 }
 
 /** Typ-Vorschläge: zuerst Typen mit Zusatzfeld-Definitionen, dann bereits bei Anlagen des Kunden genutzte. */

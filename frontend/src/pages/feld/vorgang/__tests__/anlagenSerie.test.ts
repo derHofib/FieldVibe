@@ -7,14 +7,20 @@ import {
   leereWerte,
   naechsteBezeichnung,
   typVorschlaege,
+  vorwerteText,
   werteFuerNaechste,
 } from "../anlagenSerie";
 
-const def = (anlagentyp: string, feld_name: string, reihenfolge = 0): AnlagenFeldDefinition => ({
+const def = (
+  anlagentyp: string,
+  feld_name: string,
+  reihenfolge = 0,
+  feld_typ: AnlagenFeldDefinition["feld_typ"] = "text",
+): AnlagenFeldDefinition => ({
   id: `${anlagentyp}-${feld_name}`,
   anlagentyp,
   feld_name,
-  feld_typ: "text",
+  feld_typ,
   reihenfolge,
   created_at: "",
   updated_at: "",
@@ -35,19 +41,26 @@ describe("naechsteBezeichnung", () => {
 });
 
 describe("werteFuerNaechste", () => {
-  it("behält Typ, Hersteller, Modell und Zusatzfelder, leert Seriennummer und QR", () => {
-    const w = {
-      ...leereWerte(),
-      bezeichnung: "Wallbox 3",
-      anlagentyp: "Ladestation",
-      hersteller: "ABL",
-      modell: "eMH1",
-      seriennummer: "SN1",
-      qr_code: "qr-1",
-      notiz: "x",
-      zusatz: { Ladeleistung: "11" },
-    };
-    expect(werteFuerNaechste(w)).toMatchObject({
+  const felder = [
+    def("Ladestation", "Zählernummer", 0, "text"),
+    def("Ladestation", "Ladeleistung", 1, "zahl"),
+    def("Ladestation", "Eichfrist", 2, "datum"),
+  ];
+  const w = {
+    ...leereWerte(),
+    bezeichnung: "Wallbox 3",
+    anlagentyp: "Ladestation",
+    hersteller: "ABL",
+    modell: "eMH1",
+    seriennummer: "SN1",
+    qr_code: "qr-1",
+    notiz: "x",
+    zusatz: { Zählernummer: "Z-77", Ladeleistung: "11", Eichfrist: "2027-03-05" },
+  };
+
+  it("behält Typ, Hersteller, Modell sowie Zahl- und Datum-Zusatzfelder, leert Seriennummer, QR und Text-Zusatzfelder", () => {
+    const naechste = werteFuerNaechste(w, felder);
+    expect(naechste).toMatchObject({
       bezeichnung: "Wallbox 4",
       anlagentyp: "Ladestation",
       hersteller: "ABL",
@@ -55,8 +68,14 @@ describe("werteFuerNaechste", () => {
       seriennummer: "",
       qr_code: "",
       notiz: "",
-      zusatz: { Ladeleistung: "11" },
+      zusatz: { Ladeleistung: "11", Eichfrist: "2027-03-05" },
     });
+    expect(naechste.zusatz).not.toHaveProperty("Zählernummer");
+  });
+
+  it("vorwerteText liefert nur gefüllte Text-Zusatzfelder als Platzhalter-Vorwerte", () => {
+    expect(vorwerteText(w, felder)).toEqual({ Zählernummer: "Z-77" });
+    expect(vorwerteText({ ...w, zusatz: { Zählernummer: "  " } }, felder)).toEqual({});
   });
 });
 

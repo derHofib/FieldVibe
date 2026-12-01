@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 
 import { ApiError } from "../../../api/client";
@@ -23,6 +23,7 @@ import {
   naechsteBezeichnung,
   stammdatenAusWerten,
   typVorschlaege as berechneTypVorschlaege,
+  vorwerteText,
   werteAusAnlage,
   werteFuerNaechste,
   type AnlageFormWerte,
@@ -131,11 +132,24 @@ function PanelInhalt({
   const [behalten, setBehalten] = useState(false);
   const [fehler, setFehler] = useState<{ bezeichnung?: string; standort?: string; allgemein?: string }>({});
   const [zuletztAngelegt, setZuletztAngelegt] = useState<string | null>(null);
+  const [serieZaehler, setSerieZaehler] = useState(0);
+  const seriennummerRef = useRef<HTMLInputElement>(null);
+  const [zusatzPlatzhalter, setZusatzPlatzhalter] = useState<Record<string, string>>({});
   const [gewaehlt, setGewaehlt] = useState<Set<string>>(new Set());
   const [scanner, setScanner] = useState<null | "seriennummer" | "qr-neu" | "qr-suche">(null);
   const [qrCode, setQrCode] = useState<string | null>(null);
   // Eine Client-ID pro Anlage: schlägt Senden mit Netzfehler fehl, geht derselbe Versuch idempotent erneut raus.
   const versuchId = useRef<string>(crypto.randomUUID());
+
+  // Die Bestätigung ersetzt den Toast, der in der Feld-App das Seriennummer-Feld verdeckt hätte.
+  useEffect(() => {
+    if (!zuletztAngelegt) return;
+    const timer = window.setTimeout(() => setZuletztAngelegt(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [zuletztAngelegt, serieZaehler]);
+  useEffect(() => {
+    if (serieZaehler > 0) seriennummerRef.current?.focus();
+  }, [serieZaehler]);
 
   const effektiveStandortWahl = standortWahl || (waehlbareStandorte.length === 1 ? waehlbareStandorte[0].id : "");
   const felder = felderFuerTyp(definitionen, werte.anlagentyp);
@@ -172,14 +186,16 @@ function PanelInhalt({
     },
     onSuccess: ({ weiter, offline }) => {
       invalidieren();
-      toast.erfolg(offline ? "Anlage gespeichert, wird synchronisiert" : "Anlage angelegt");
       versuchId.current = crypto.randomUUID();
       if (weiter) {
-        setZuletztAngelegt(werte.bezeichnung.trim());
-        setWerte(werteFuerNaechste(werte));
+        setZuletztAngelegt(`${werte.bezeichnung.trim()} angelegt${offline ? ", wird synchronisiert" : ""}`);
+        setSerieZaehler((n) => n + 1);
+        setWerte(werteFuerNaechste(werte, felder));
+        setZusatzPlatzhalter(vorwerteText(werte, felder));
         setBezeichnungHinweis(null);
         setFehler({});
       } else {
+        toast.erfolg(offline ? "Anlage gespeichert, wird synchronisiert" : "Anlage angelegt");
         onClose();
       }
     },
@@ -258,6 +274,11 @@ function PanelInhalt({
 
   const inhalt = (
     <div className="space-y-4 p-4 md:p-0 md:py-1">
+      {zuletztAngelegt && (
+        <p role="status" className="rounded-[var(--radius-ap-md)] bg-fill px-3 py-2 text-fliess text-label">
+          {zuletztAngelegt}
+        </p>
+      )}
       {office && !bearbeiten && (
         <p className="text-sekundaer text-label2">Wird automatisch dem Vorgang {vorgang.vorgangsnummer} zugeordnet.</p>
       )}
@@ -281,11 +302,6 @@ function PanelInhalt({
 
       {modus === "neu" && (
         <form id={FORM_ID} onSubmit={formularAbsenden} noValidate>
-          {zuletztAngelegt && (
-            <p role="status" className="mb-3 rounded-[var(--radius-ap-md)] bg-fill px-3 py-2 text-fliess text-label">
-              „{zuletztAngelegt}“ angelegt. Nächste Anlage:
-            </p>
-          )}
           <AnlageNeuFormular
             werte={werte}
             setWerte={setWerte}
@@ -302,6 +318,8 @@ function PanelInhalt({
             fehler={fehler}
             zweispaltig={office}
             bezeichnungHinweis={bezeichnungHinweis}
+            zusatzPlatzhalter={zusatzPlatzhalter}
+            seriennummerRef={seriennummerRef}
             onScanSeriennummer={() => setScanner("seriennummer")}
             onScanQr={() => setScanner("qr-neu")}
           />
@@ -360,11 +378,13 @@ function PanelInhalt({
   if (office) {
     const hauptLabel = bearbeiten ? "Speichern" : modus === "vorhanden" ? zuordnenLabel : "Anlage anlegen";
     return (
-      <AnlegenPanel offen titel={titel} onClose={onClose}>
-        <div className="flex min-h-full flex-col">
-          <div className="flex-1">{inhalt}</div>
-          {modus !== "qr" && (
-            <div className="sticky bottom-0 -mx-5 -mb-4 mt-4 flex items-center gap-3 border-t border-sep bg-gbg px-5 py-3.5">
+      <AnlegenPanel
+        offen
+        titel={titel}
+        onClose={onClose}
+        fuss={
+          modus === "qr" ? undefined : (
+            <div className="flex items-center gap-3">
               {modus === "neu" && !bearbeiten && (
                 <label className="flex min-w-0 flex-1 items-center gap-2.5 text-sekundaer text-label2">
                   <Switch checked={behalten} onChange={setBehalten} ariaLabel="Werte für nächste behalten" />
@@ -385,8 +405,10 @@ function PanelInhalt({
                 </button>
               </div>
             </div>
-          )}
-        </div>
+          )
+        }
+      >
+        {inhalt}
         {scannerEl}
       </AnlegenPanel>
     );
