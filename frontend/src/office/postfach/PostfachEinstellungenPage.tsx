@@ -404,8 +404,8 @@ export function PostfachEinstellungenPage() {
 
   const kopf = (
     <>
-      <Link to="/postfach" className="mb-1 inline-block text-sekundaer font-medium text-tint">
-        ‹ Postfach
+      <Link to="/postfach" className="mb-1.5 inline-block text-sekundaer text-label2 hover:text-label">
+        ← Postfach
       </Link>
       <SeitenKopf titel="Postfach-Einstellungen" />
     </>

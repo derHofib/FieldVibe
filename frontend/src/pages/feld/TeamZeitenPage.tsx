@@ -49,10 +49,18 @@ export function TeamZeitenPage() {
     setTimeout(() => URL.revokeObjectURL(url), 30_000);
   }
 
+  const office = istOfficeHost();
+
   return (
     <div className="space-y-4">
-      {istOfficeHost() ? (
-        <SeitenKopf titel="Team-Zeiten" />
+      {office ? (
+        <SeitenKopf titel="Team-Zeiten" untertitel="Wochenübersicht der erfassten Arbeitszeiten je Techniker.">
+          {technikerId && kannAuswerten && (
+            <button type="button" onClick={exportieren} className="btn-ap-primary">
+              <FileText size={14} strokeWidth={1.75} aria-hidden="true" /> Als PDF exportieren
+            </button>
+          )}
+        </SeitenKopf>
       ) : (
         <h1 className="text-titel-mobil font-bold text-label">Team-Zeiten</h1>
       )}
@@ -61,7 +69,7 @@ export function TeamZeitenPage() {
         <FehlerZustand fehler={usersFehler} was="Die Techniker" onErneut={() => void usersNeu()} />
       )}
 
-      <div>
+      <div className={office ? "max-w-xs" : ""}>
         <label htmlFor={`${uid}-0`} className="mb-1 block text-fliess font-medium text-label">
           Techniker
         </label>
@@ -79,7 +87,7 @@ export function TeamZeitenPage() {
       </div>
 
       {technikerId && (
-        <div className="card-ap p-3">
+        <div className={office ? "card-ap p-4" : "card-ap p-3"}>
           <div className="mb-2 flex items-center justify-between">
             <button
               onClick={() => {
@@ -87,7 +95,7 @@ export function TeamZeitenPage() {
                 vorherigeWoche.setDate(wocheMontag.getDate() - 7);
                 setWocheMontag(vorherigeWoche);
               }}
-              className="btn-touch rounded-md bg-fill px-3 py-1.5 text-sekundaer text-label "
+              className={office ? "btn-ap" : "btn-touch rounded-md bg-fill px-3 py-1.5 text-sekundaer text-label "}
             >
               ← Woche
             </button>
@@ -100,7 +108,7 @@ export function TeamZeitenPage() {
                 naechsteWoche.setDate(wocheMontag.getDate() + 7);
                 setWocheMontag(naechsteWoche);
               }}
-              className="btn-touch rounded-md bg-fill px-3 py-1.5 text-sekundaer text-label "
+              className={office ? "btn-ap" : "btn-touch rounded-md bg-fill px-3 py-1.5 text-sekundaer text-label "}
             >
               Woche →
             </button>
@@ -119,7 +127,7 @@ export function TeamZeitenPage() {
             />
           )}
 
-          {kannAuswerten && (
+          {kannAuswerten && !office && (
             <div className="mt-2 flex items-center justify-end border-t border-sep pt-2 ">
               <button
                 onClick={exportieren}

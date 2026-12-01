@@ -182,7 +182,7 @@ export function AuftragDetailPanel({ auftrag, onClose }: { auftrag: Auftrag; onC
                     onClick={toggeln}
                     aria-haspopup="dialog"
                     aria-expanded={offen}
-                    className="-mx-1.5 inline-flex min-h-8 min-w-0 items-center gap-1 rounded-[var(--radius-ap-sm)] px-1.5 text-left hover:bg-fill"
+                    className="-mx-1.5 inline-flex min-h-8 max-w-full min-w-0 items-center gap-1 rounded-[var(--radius-ap-sm)] px-1.5 text-left hover:bg-fill"
                   >
                     <span className={`truncate ${projektName ? "" : "text-label2"}`}>{projektName ?? "Kein Projekt"}</span>
                     <ChevronDown size={13} strokeWidth={2} aria-hidden="true" className="shrink-0 text-label3" />

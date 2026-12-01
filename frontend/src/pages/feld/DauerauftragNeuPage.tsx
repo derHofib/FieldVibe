@@ -7,6 +7,8 @@ import { anlagenApi, dauerauftraegeApi, kundenApi } from "../../api/endpoints";
 import { ApiError } from "../../api/client";
 import type { DauerauftragModus, Leistungstyp, VorgangAbrechnungsart } from "../../types";
 import { Select } from "../../components/apple/Select";
+import { DetailKopf } from "../../office/DetailKopf";
+import { istOfficeHost } from "../../office/hostname";
 
 const LEISTUNGSTYPEN: { value: Leistungstyp; label: string }[] = [
   { value: "wartung", label: "Wartung" },
@@ -92,16 +94,29 @@ export function DauerauftragNeuPage() {
     createMutation.mutate();
   }
 
+  const office = istOfficeHost();
+
   return (
-    <div className="space-y-4">
-      <button onClick={() => navigate(-1)} className="text-sekundaer text-label2">
-        ← Zurück
-      </button>
-      <h1 className="text-titel-mobil font-bold text-label">Neuer Dauer-Auftrag</h1>
-      <p className="text-sekundaer text-label2">
-        Erzeugt automatisch einen neuen Vorgang, sobald das eingestellte Intervall ab dem Abschluss
-        des jeweils letzten erzeugten Vorgangs erreicht ist.
-      </p>
+    <div className="max-w-3xl space-y-4">
+      {office ? (
+        <DetailKopf
+          zurueckLabel="Daueraufträge"
+          zurueckZiel="/dauerauftraege"
+          titel="Neuer Dauer-Auftrag"
+          meta="Erzeugt automatisch einen neuen Vorgang, sobald das eingestellte Intervall ab dem Abschluss des jeweils letzten erzeugten Vorgangs erreicht ist."
+        />
+      ) : (
+        <>
+          <button onClick={() => navigate(-1)} className="text-sekundaer text-label2">
+            ← Zurück
+          </button>
+          <h1 className="text-titel-mobil font-bold text-label">Neuer Dauer-Auftrag</h1>
+          <p className="text-sekundaer text-label2">
+            Erzeugt automatisch einen neuen Vorgang, sobald das eingestellte Intervall ab dem Abschluss
+            des jeweils letzten erzeugten Vorgangs erreicht ist.
+          </p>
+        </>
+      )}
 
       <form
         onSubmit={handleSubmit}
@@ -297,7 +312,7 @@ export function DauerauftragNeuPage() {
         <button
           type="submit"
           disabled={createMutation.isPending}
-          className="btn-touch w-full rounded-md btn-ap-primary py-2 font-medium disabled:opacity-50"
+          className={office ? "btn-ap-primary ml-auto flex w-fit disabled:opacity-50" : "btn-touch w-full rounded-md btn-ap-primary py-2 font-medium disabled:opacity-50"}
         >
           Dauer-Auftrag anlegen
         </button>
