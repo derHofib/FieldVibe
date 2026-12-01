@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { datumZuIso } from "../../utils/format";
-import { AlertTriangle, CalendarX, ChevronLeft, ChevronRight } from "lucide-react";
+import { AlertTriangle, CalendarX, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -9,7 +9,8 @@ import { AnlegenPanel } from "../../components/AnlegenPanel";
 import { EmptyState } from "../../components/EmptyState";
 import { FehlerZustand } from "../../components/FehlerZustand";
 import { Feld, FELD_KLASSE, NEU_BUTTON_KLASSE } from "../../components/FormularFeld";
-import { FeldDetailKopf } from "../../components/feld/FeldDetailKopf";
+import { FeldSeitenkopf } from "../../components/feld/FeldSeitenkopf";
+import { RundKnopf } from "../../components/feld/RundKnopf";
 import { SkeletonList } from "../../components/Skeleton";
 import { useAuth } from "../../context/AuthContext";
 import { istModulAktiv } from "../../utils/module";
@@ -177,18 +178,33 @@ export function DispoBoardPage() {
     }))
     .filter((z) => z.eintraege.length > 0);
 
+  const neuerTerminOeffnen = () => {
+          setShowForm(true);
+          setFormVersucht(false);
+          const start = new Date();
+          start.setMinutes(0, 0, 0);
+          start.setHours(start.getHours() + 1);
+          const ende = new Date(start.getTime() + 60 * 60 * 1000);
+          setForm({
+            vorgangId: "",
+            technikerId: technikers[0]?.id ?? "",
+            titel: "",
+            start: toLocalInputValue(start),
+            ende: toLocalInputValue(ende),
+          });
+  };
+
   return (
     <div className="mx-auto max-w-6xl space-y-4 p-4">
-      <FeldDetailKopf
+      <FeldSeitenkopf
         titel="Dispo-Board"
-        menue={
-          istModulAktiv(currentUser, "pruefzyklen") ? (
-            <button onClick={() => navigate("/pruefmittel")} className="link-fein text-sekundaer text-label">
-              Prüfmittel →
-            </button>
-          ) : undefined
-        }
+        aktionen={<RundKnopf icon={Plus} label="Neuer Termin" onClick={neuerTerminOeffnen} primaer />}
       />
+      {istModulAktiv(currentUser, "pruefzyklen") && (
+        <button onClick={() => navigate("/pruefmittel")} className="link-fein text-sekundaer text-label">
+          Prüfmittel →
+        </button>
+      )}
 
       <div className="space-y-2 md:hidden">
         <div className="card-ap flex items-center justify-between p-2">
@@ -257,27 +273,6 @@ export function DispoBoardPage() {
           </button>
         </div>
       )}
-
-      <button
-        onClick={() => {
-          setShowForm(true);
-          setFormVersucht(false);
-          const start = new Date();
-          start.setMinutes(0, 0, 0);
-          start.setHours(start.getHours() + 1);
-          const ende = new Date(start.getTime() + 60 * 60 * 1000);
-          setForm({
-            vorgangId: "",
-            technikerId: technikers[0]?.id ?? "",
-            titel: "",
-            start: toLocalInputValue(start),
-            ende: toLocalInputValue(ende),
-          });
-        }}
-        className={NEU_BUTTON_KLASSE}
-      >
-        + Neuer Termin
-      </button>
 
       <AnlegenPanel
         offen={showForm && !!form}

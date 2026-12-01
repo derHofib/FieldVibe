@@ -7,6 +7,8 @@ import { abwesenheitenApi, usersApi } from "../../api/endpoints";
 import { EmptyState } from "../../components/EmptyState";
 import { FehlerZustand } from "../../components/FehlerZustand";
 import { SkeletonList } from "../../components/Skeleton";
+import { FeldSeitenkopf } from "../../components/feld/FeldSeitenkopf";
+import { RundKnopf } from "../../components/feld/RundKnopf";
 import { useAuth } from "../../context/AuthContext";
 import type { AbwesenheitArt, AbwesenheitStatus } from "../../types";
 import {
@@ -17,6 +19,7 @@ import {
   offeneAntraege,
 } from "../../utils/abwesenheit";
 import { monatsGrenzen, toDateInput } from "../../utils/zeiterfassung";
+import { istOfficeHost } from "../hostname";
 import { AnsichtUmschalter, Karte, SeitenKopf } from "../OfficeUi";
 import { AbwesenheitSheet } from "./AbwesenheitSheet";
 import { AbwesenheitZeile, UrlaubskontoKacheln } from "./AbwesenheitUi";
@@ -49,7 +52,8 @@ export function OfficeAbwesenheitenPage() {
 
   return (
     <div className="space-y-4">
-      <SeitenKopf titel="Abwesenheiten">
+      {istOfficeHost() ? (
+        <SeitenKopf titel="Abwesenheiten">
         <AnsichtUmschalter
           wert={tab}
           onWechsel={setTab}
@@ -60,10 +64,30 @@ export function OfficeAbwesenheitenPage() {
             { wert: "anspruch", label: "Urlaubsanspruch", icon: Settings2 },
           ]}
         />
-        <button type="button" onClick={() => setEintragen(true)} className="btn-ap btn-ap-primary inline-flex items-center gap-1 px-3 py-1.5">
-          <Plus size={14} strokeWidth={2} aria-hidden="true" /> Eintragen
-        </button>
-      </SeitenKopf>
+          <button type="button" onClick={() => setEintragen(true)} className="btn-ap btn-ap-primary inline-flex items-center gap-1 px-3 py-1.5">
+            <Plus size={14} strokeWidth={2} aria-hidden="true" /> Eintragen
+          </button>
+        </SeitenKopf>
+      ) : (
+        <>
+          <FeldSeitenkopf
+            titel="Abwesenheiten"
+            aktionen={<RundKnopf icon={Plus} label="Abwesenheit eintragen" onClick={() => setEintragen(true)} primaer />}
+          />
+          <div className="-mx-4 overflow-x-auto px-4 [&_button]:whitespace-nowrap">
+            <AnsichtUmschalter
+              wert={tab}
+              onWechsel={setTab}
+              optionen={[
+                { wert: "offen", label: "Offene Anträge", icon: ClipboardList },
+                { wert: "kalender", label: "Kalender", icon: CalendarDays },
+                { wert: "alle", label: "Alle Anträge", icon: CalendarCheck },
+                { wert: "anspruch", label: "Urlaubsanspruch", icon: Settings2 },
+              ]}
+            />
+          </div>
+        </>
+      )}
 
       {tab === "offen" && <OffeneAntraege />}
       {tab === "kalender" && <KalenderAnsicht />}
