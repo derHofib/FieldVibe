@@ -594,7 +594,7 @@ export function RechnungDetailPage({ id: idProp }: { id?: string } = {}) {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 @container">
       <div className="flex items-center justify-between">
         <button onClick={() => navigate(-1)} className="text-sekundaer text-label2">
           ← Zurück
@@ -702,6 +702,8 @@ export function RechnungDetailPage({ id: idProp }: { id?: string } = {}) {
         />
       </div>
 
+      <div className="grid items-start gap-4 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,380px)]">
+      <div className="min-w-0 space-y-4 @4xl:order-last">
       <Karte titel="Beträge">
         {istGutschrift && (
           <div className="mb-2 space-y-0.5 text-fliess">
@@ -799,6 +801,8 @@ export function RechnungDetailPage({ id: idProp }: { id?: string } = {}) {
         </div>
       )}
 
+      </div>
+      <div className="min-w-0 space-y-4">
       <Karte
         titel="Positionen"
         aktion={
@@ -1197,6 +1201,8 @@ export function RechnungDetailPage({ id: idProp }: { id?: string } = {}) {
           Stornieren
         </button>
       )}
+      </div>
+      </div>
 
       {gutschriftOffen && (
         <GutschriftSheet

@@ -17,8 +17,11 @@ import { SkeletonList } from "../../components/Skeleton";
 import { EmptyState } from "../../components/EmptyState";
 import type { PlanSymbol } from "../../types";
 import { FehlerZustand } from "../../components/FehlerZustand";
+import { Karte } from "../../components/apple/Karte";
+import { istOfficeHost } from "../../office/hostname";
+import { SeitenKopf } from "../../office/OfficeUi";
 
-const inputClass = "btn-touch w-full border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-2 py-1.5 text-fliess text-label";
+const inputClass = "field-ap";
 
 function SymbolKarte({
   symbol,
@@ -67,7 +70,7 @@ function SymbolKarte({
             value={name}
             onChange={(e) => setName(e.target.value)}
             autoFocus
-            className="min-w-0 flex-1 border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-1.5 py-1 text-sekundaer text-label"
+            className="field-ap min-w-0 flex-1"
           />
           <button
             onClick={() => {
@@ -134,22 +137,35 @@ export function PlanSymbolePage() {
 
   return (
     <div className="space-y-4">
-      <button onClick={() => navigate("/form-schemas")} className="text-sekundaer text-label2">
-        ← Zurück
-      </button>
+      {istOfficeHost() ? (
+        <SeitenKopf
+          titel="Plan-Symbole"
+          anzahl={symbole?.length}
+          untertitel="Eigene Symbol-Bibliothek für den Feldtyp „Foto (Plan)“ – z. B. Wallbox, Leitungsschutzschalter, Zähler. Beim Anlegen eines solchen Feldes wählt man aus, welche dieser Symbole dort zur Verfügung stehen."
+        >
+          <button type="button" onClick={() => navigate("/form-schemas")} className="btn-ap px-3 text-sekundaer">
+            Zurück zu Formularen
+          </button>
+        </SeitenKopf>
+      ) : (
+        <>
+          <button onClick={() => navigate("/form-schemas")} className="text-sekundaer text-label2">
+            ← Zurück
+          </button>
 
-      <div>
-        <h1 className="text-titel-mobil font-bold text-label">Plan-Symbole</h1>
-        <p className="mt-1 text-sekundaer text-label2">
-          Eigene Symbol-Bibliothek für den Feldtyp „Foto (Plan)" — z. B. Wallbox, Leitungsschutzschalter, Zähler.
-          Beim Anlegen eines solchen Feldes wählt man aus, welche dieser Symbole dort zur Verfügung stehen.
-        </p>
-      </div>
+          <div>
+            <h1 className="text-titel-mobil font-bold text-label">Plan-Symbole</h1>
+            <p className="mt-1 text-sekundaer text-label2">
+              Eigene Symbol-Bibliothek für den Feldtyp „Foto (Plan)" — z. B. Wallbox, Leitungsschutzschalter, Zähler.
+              Beim Anlegen eines solchen Feldes wählt man aus, welche dieser Symbole dort zur Verfügung stehen.
+            </p>
+          </div>
+        </>
+      )}
 
-      <div className="space-y-2 card-ap p-4">
-        <p className="text-meta font-bold text-label2">Neues Symbol</p>
+      <Karte titel="Neues Symbol" className={istOfficeHost() ? "max-w-[860px]" : ""}>
         <div className="flex flex-col gap-2 sm:flex-row">
-          <label className="btn-touch flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-[var(--radius-ap-md)] border border-dashed border-sepstrong px-3 py-2 text-sekundaer text-label hover:bg-fill">
+          <label className="btn-touch flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-[var(--radius-ap-input)] border border-dashed border-sepstrong px-3 py-2 text-sekundaer text-label hover:bg-fill">
             <Upload size={15} strokeWidth={1.5} />
             {ausgewaehlteDatei ? ausgewaehlteDatei.name : "Bild wählen (PNG/JPEG/WebP/SVG)"}
             <input
@@ -164,12 +180,15 @@ export function PlanSymbolePage() {
               }}
             />
           </label>
-          <input
-            value={neuerName}
-            onChange={(e) => setNeuerName(e.target.value)}
-            placeholder="Name (z. B. Wallbox)"
-            className={`${inputClass} sm:w-56`}
-          />
+          <div className="sm:w-56">
+            <input
+              value={neuerName}
+              onChange={(e) => setNeuerName(e.target.value)}
+              placeholder="Name (z. B. Wallbox)"
+              aria-label="Name des Symbols"
+              className={inputClass}
+            />
+          </div>
           <button
             onClick={() => uploadMutation.mutate()}
             disabled={!ausgewaehlteDatei || !neuerName.trim() || uploadMutation.isPending}
@@ -178,8 +197,8 @@ export function PlanSymbolePage() {
             <Plus size={15} strokeWidth={1.5} /> Hochladen
           </button>
         </div>
-        {fehler && <p className="text-sekundaer text-st-fehlt ">{fehler}</p>}
-      </div>
+        {fehler && <p className="mt-2 text-sekundaer text-st-fehlt">{fehler}</p>}
+      </Karte>
 
       {isLoading ? (
         <SkeletonList count={4} />
