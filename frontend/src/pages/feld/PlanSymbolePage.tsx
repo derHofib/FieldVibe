@@ -180,12 +180,15 @@ export function PlanSymbolePage() {
               }}
             />
           </label>
-          <input
-            value={neuerName}
-            onChange={(e) => setNeuerName(e.target.value)}
-            placeholder="Name (z. B. Wallbox)"
-            className={`${inputClass} sm:w-56`}
-          />
+          <div className="sm:w-56">
+            <input
+              value={neuerName}
+              onChange={(e) => setNeuerName(e.target.value)}
+              placeholder="Name (z. B. Wallbox)"
+              aria-label="Name des Symbols"
+              className={inputClass}
+            />
+          </div>
           <button
             onClick={() => uploadMutation.mutate()}
             disabled={!ausgewaehlteDatei || !neuerName.trim() || uploadMutation.isPending}

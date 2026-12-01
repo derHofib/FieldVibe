@@ -165,7 +165,7 @@ export function OfficeDatenimportPage() {
   const beschaeftigt = analyseMutation.isPending || probeMutation.isPending || ausfuehrenMutation.isPending;
 
   return (
-    <div className="mx-auto max-w-[1100px] space-y-5">
+    <div className="max-w-[1100px] space-y-4">
       <SeitenKopf titel="Datenimport">
         <button
           type="button"
