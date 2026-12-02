@@ -43,12 +43,14 @@ export async function queueFoto(
   kundensichtbar: boolean,
   clientUuid: string = crypto.randomUUID(),
 ): Promise<string> {
+  const fotoDaten = await file.arrayBuffer();
   const db = await getDb();
   await db.put("outbox", {
     client_uuid: clientUuid,
     vorgang_id: vorgangId,
     kind: "foto",
-    fotoBlob: file,
+    fotoDaten,
+    fotoTyp: file.type || "image/jpeg",
     fotoName,
     kundensichtbar,
     created_at: new Date().toISOString(),
@@ -64,12 +66,14 @@ export async function queueDokument(
   kundensichtbar: boolean,
   clientUuid: string = crypto.randomUUID(),
 ): Promise<string> {
+  const dokumentDaten = await file.arrayBuffer();
   const db = await getDb();
   await db.put("outbox", {
     client_uuid: clientUuid,
     vorgang_id: vorgangId,
     kind: "dokument",
-    dokumentBlob: file,
+    dokumentDaten,
+    dokumentTyp: file.type || "application/octet-stream",
     dokumentName,
     kundensichtbar,
     created_at: new Date().toISOString(),
@@ -164,6 +168,70 @@ export async function getOutboxCount(): Promise<number> {
 
 let syncing = false;
 
+class DateiVerlorenError extends Error {}
+
+const MELDUNG_FOTO_VERLOREN = "Foto ist auf dem Gerät nicht mehr vorhanden, bitte neu aufnehmen";
+const MELDUNG_DOKUMENT_VERLOREN = "Datei ist auf dem Gerät nicht mehr vorhanden, bitte neu anhängen";
+
+function verlorenMeldung(item: OutboxItem): string {
+  return item.kind === "foto" ? MELDUNG_FOTO_VERLOREN : MELDUNG_DOKUMENT_VERLOREN;
+}
+
+/** Liest einen Legacy-Blob; null, wenn die Datei verloren ist (iOS-Verweis ins Leere). */
+async function legacyBytesLesen(blob: Blob | undefined): Promise<ArrayBuffer | null> {
+  if (!blob) return null;
+  try {
+    const daten = await blob.arrayBuffer();
+    return daten.byteLength > 0 ? daten : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Liefert den zu sendenden Blob; Legacy-Eintraege werden bei Erfolg auf *Daten
+ * umgeschrieben, damit sie nicht erneut auf dem fluechtigen Verweis beruhen. */
+async function dateiBlobFuer(item: OutboxItem, db: Awaited<ReturnType<typeof getDb>>): Promise<Blob> {
+  const istFoto = item.kind === "foto";
+  const daten = istFoto ? item.fotoDaten : item.dokumentDaten;
+  const typ = (istFoto ? item.fotoTyp : item.dokumentTyp) ?? "";
+  if (daten) return new Blob([daten], { type: typ });
+
+  const legacy = await legacyBytesLesen(istFoto ? item.fotoBlob : item.dokumentBlob);
+  if (!legacy) throw new DateiVerlorenError();
+  const { fotoBlob: _f, dokumentBlob: _d, ...rest } = item;
+  const neu: OutboxItem = istFoto
+    ? { ...rest, fotoDaten: legacy, fotoTyp: item.fotoBlob?.type || "image/jpeg" }
+    : { ...rest, dokumentDaten: legacy, dokumentTyp: item.dokumentBlob?.type || "application/octet-stream" };
+  await db.put("outbox", neu);
+  return new Blob([legacy], { type: istFoto ? neu.fotoTyp : neu.dokumentTyp });
+}
+
+/** Frueher abgelehnte Datei-Eintraege ("file: Field required" = Datei war beim
+ * Senden schon weg): Ist der Blob inzwischen lesbar, wird der Eintrag erneut
+ * versendbar, sonst bekommt er die lokale Fehlermeldung. */
+async function kaputteDateienWiederherstellen(db: Awaited<ReturnType<typeof getDb>>): Promise<void> {
+  const alle = await db.getAll("outbox");
+  for (const item of alle) {
+    if (item.kind !== "foto" && item.kind !== "dokument") continue;
+    if (!item.failed || item.fotoDaten || item.dokumentDaten) continue;
+    if (!item.errorMessage?.includes("file: Field required")) continue;
+    const istFoto = item.kind === "foto";
+    const legacy = await legacyBytesLesen(istFoto ? item.fotoBlob : item.dokumentBlob);
+    if (legacy) {
+      const { fotoBlob: _f, dokumentBlob: _d, failed: _x, errorMessage: _e, fehlerLokal: _l, ...rest } = item;
+      await db.put(
+        "outbox",
+        istFoto
+          ? { ...rest, fotoDaten: legacy, fotoTyp: item.fotoBlob?.type || "image/jpeg" }
+          : { ...rest, dokumentDaten: legacy, dokumentTyp: item.dokumentBlob?.type || "application/octet-stream" },
+      );
+    } else {
+      await db.put("outbox", { ...item, errorMessage: verlorenMeldung(item), fehlerLokal: true });
+    }
+    notify();
+  }
+}
+
 /** Discards a permanently failed item (the server rejected it outright, a
  * retry would just fail again the same way) so it stops taking up space in
  * the queue and the "nicht synchronisiert" list. */
@@ -184,16 +252,22 @@ export async function syncOutbox(): Promise<void> {
   syncing = true;
   try {
     const db = await getDb();
+    await kaputteDateienWiederherstellen(db);
     const items = (await db.getAll("outbox"))
       .filter((i) => !i.failed)
       .sort((a, b) => (a.created_at < b.created_at ? -1 : 1));
 
     for (const item of items) {
       try {
-        await sendOutboxItem(item);
+        await sendOutboxItem(item, db);
         await db.delete("outbox", item.client_uuid);
         notify();
       } catch (err) {
+        if (err instanceof DateiVerlorenError) {
+          await db.put("outbox", { ...item, failed: true, fehlerLokal: true, errorMessage: verlorenMeldung(item) });
+          notify();
+          continue;
+        }
         if (err instanceof ApiError && err.status >= 400 && err.status < 500) {
           await db.put("outbox", { ...item, failed: true, errorMessage: err.message });
           notify();
@@ -207,7 +281,10 @@ export async function syncOutbox(): Promise<void> {
   }
 }
 
-async function sendOutboxItem(item: OutboxItem): Promise<VorgangEvent | Vorgang | Telefonat | VorgangAnlage> {
+async function sendOutboxItem(
+  item: OutboxItem,
+  db: Awaited<ReturnType<typeof getDb>>,
+): Promise<VorgangEvent | Vorgang | Telefonat | VorgangAnlage> {
   if (item.kind === "vorgang") {
     return apiFetch<Vorgang>("/api/vorgaenge", {
       method: "POST",
@@ -259,14 +336,14 @@ async function sendOutboxItem(item: OutboxItem): Promise<VorgangEvent | Vorgang 
 
   if (item.kind === "dokument") {
     const formData = new FormData();
-    formData.append("file", item.dokumentBlob!, item.dokumentName ?? "dokument");
+    formData.append("file", await dateiBlobFuer(item, db), item.dokumentName ?? "dokument");
     formData.append("kundensichtbar", String(item.kundensichtbar ?? false));
     formData.append("client_uuid", item.client_uuid);
     return apiFetchForm<VorgangEvent>(`/api/vorgaenge/${item.vorgang_id}/events/dokument`, formData);
   }
 
   const formData = new FormData();
-  formData.append("file", item.fotoBlob!, item.fotoName ?? "foto.jpg");
+  formData.append("file", await dateiBlobFuer(item, db), item.fotoName ?? "foto.jpg");
   formData.append("kundensichtbar", String(item.kundensichtbar ?? false));
   formData.append("client_uuid", item.client_uuid);
   return apiFetchForm<VorgangEvent>(`/api/vorgaenge/${item.vorgang_id}/events/foto`, formData);
