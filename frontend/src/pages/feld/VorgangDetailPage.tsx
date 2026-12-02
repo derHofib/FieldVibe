@@ -147,10 +147,21 @@ export function VorgangDetailPage({
   const tabNavMaske = `linear-gradient(to right, ${tabNavRand.links ? "transparent, black 28px" : "black, black 28px"}, ${
     tabNavRand.rechts ? "black calc(100% - 28px), transparent" : "black calc(100% - 28px), black"
   })`;
-  // Aktiver Tab soll beim Mount/Wechsel nie hinter dem Rand verschwinden; kein Effekt, solange die Leiste (Ladezustand) fehlt.
+  // Aktiver Tab soll beim Erscheinen der Leiste/Wechsel nie hinter dem Rand verschwinden -- aber nur
+  // dann: jedes Wischen loest ueber onScroll einen Render aus, ein Zentrieren bei jedem Render
+  // risse die Leiste sofort auf den aktiven Tab zurueck. Leiste (nicht Seite) direkt scrollen,
+  // weil scrollIntoView auf iOS-Safari auch die Seite vertikal mitzieht.
+  const zuletztZentriert = useRef<{ leiste: HTMLElement | null; anker: string }>({ leiste: null, anker: "" });
   useEffect(() => {
     const el = tabNavRef.current;
-    el?.querySelector<HTMLElement>("[data-aktiv]")?.scrollIntoView?.({ inline: "center", block: "nearest" });
+    if (el && (zuletztZentriert.current.leiste !== el || zuletztZentriert.current.anker !== aktiverAnker)) {
+      zuletztZentriert.current = { leiste: el, anker: aktiverAnker };
+      const tab = el.querySelector<HTMLElement>("[data-aktiv]");
+      if (tab) {
+        const versatz = tab.getBoundingClientRect().left - el.getBoundingClientRect().left;
+        el.scrollTo?.({ left: el.scrollLeft + versatz - (el.clientWidth - tab.offsetWidth) / 2 });
+      }
+    }
     tabNavRandAktualisieren();
   });
   const istAktiverTab = (ziel: string) => layout !== "dicht" || desktopTab === ziel;
