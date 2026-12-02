@@ -346,7 +346,10 @@ export function OutboxBubble({ item, onDiscard }: { item: OutboxItem; onDiscard:
       <div className="mb-1 flex items-center justify-between gap-1 text-sekundaer">
         {item.failed ? (
           <span className="flex items-center gap-1 text-st-fehlt">
-            <AlertTriangle size={13} strokeWidth={2} /> Vom Server abgelehnt{item.errorMessage ? `: ${item.errorMessage}` : ""}
+            <AlertTriangle size={13} strokeWidth={2} />{" "}
+            {item.fehlerLokal
+              ? `Nicht sendbar: ${item.errorMessage ?? ""}`
+              : `Vom Server abgelehnt${item.errorMessage ? `: ${item.errorMessage}` : ""}`}
           </span>
         ) : (
           <span className="flex items-center gap-1 text-label2">

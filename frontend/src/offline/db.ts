@@ -15,10 +15,17 @@ export interface OutboxItem {
   body?: string;
   kundensichtbar?: boolean;
   partnerSichtbar?: boolean;
-  // "foto": Blob wird lokal gehalten, bis online gesendet werden kann
+  // "foto": Bytes werden lokal gehalten, bis online gesendet werden kann. Kein
+  // File/Blob direkt: WebKit/iOS legt ein File aus <input type=file> nur als
+  // Verweis auf eine temporaere Datei ab, die nach App-Wechsel/Reload weg ist.
+  // fotoBlob/dokumentBlob bleiben als Legacy-Felder fuer Bestandseintraege.
+  fotoDaten?: ArrayBuffer;
+  fotoTyp?: string;
   fotoBlob?: Blob;
   fotoName?: string;
   // "dokument": analog zu "foto", aber beliebiger Dateityp
+  dokumentDaten?: ArrayBuffer;
+  dokumentTyp?: string;
   dokumentBlob?: Blob;
   dokumentName?: string;
   // "vorgang": Felder fuer die komplette Neuanlage eines Vorgangs offline
@@ -40,6 +47,8 @@ export interface OutboxItem {
   // liefern, darf aber nicht den Rest der Warteschlange blockieren.
   failed?: boolean;
   errorMessage?: string;
+  // Fehler entstand auf dem Geraet (Datei verloren), nicht beim Server.
+  fehlerLokal?: boolean;
 }
 
 interface FieldVibeDB extends DBSchema {
