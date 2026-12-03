@@ -858,9 +858,9 @@ Die Images installieren reproduzierbar: Backend aus den hashgepinnten
 die `.lock`-Dateien nie von Hand editieren.
 
 ```bash
-# Python 3.12 verwenden (wie das Dockerfile) -- die Aufloesung ist
+# Python 3.14 verwenden (wie das Dockerfile) -- die Aufloesung ist
 # interpreter- und plattformabhaengig, Ziel ist linux/amd64.
-python3.12 -m venv /tmp/piptools && /tmp/piptools/bin/pip install pip-tools
+python3.14 -m venv /tmp/piptools && /tmp/piptools/bin/pip install pip-tools
 cd backend
 /tmp/piptools/bin/pip-compile --generate-hashes --strip-extras --allow-unsafe -o requirements.lock requirements.txt
 /tmp/piptools/bin/pip-compile --generate-hashes --strip-extras --allow-unsafe -o requirements-dev.lock requirements-dev.txt

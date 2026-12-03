@@ -23,7 +23,7 @@ Stand:
 ## Tech-Stack
 
 - **DB**: PostgreSQL 16 (UUID-PKs, JSONB, Row Level Security, `pg_trgm`)
-- **Backend**: Python 3.12, FastAPI, SQLAlchemy 2.x (async), Alembic, Pydantic v2
+- **Backend**: Python 3.14, FastAPI, SQLAlchemy 2.x (async), Alembic, Pydantic v2
 - **Frontend**: React 18 + TypeScript, Vite, TanStack Query, Tailwind CSS, PWA (Service Worker + IndexedDB-Offline-Outbox)
 - **Auth**: JWT (Access + Refresh), Argon2id
 - **Objektspeicher**: MinIO (S3-kompatibel) für Fotos
