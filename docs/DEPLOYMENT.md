@@ -774,6 +774,8 @@ Der Standardweg ist `sudo ./scripts/deploy.sh` (auch für Updates, idempotent). 
 2. **Backup** (`scripts/backup.sh`) – schlägt es fehl, **bricht das Deployment ab**,
    bevor etwas verändert wurde. Opt-out nur bewusst: `--ohne-backup`. Erstinstallation
    (noch keine Datenbank): übersprungen.
+   Auf einer Bestandsinstallation mit PostgreSQL 16 folgt hier **einmalig** der Umzug auf
+   PostgreSQL 18 (eigener Abschnitt weiter unten, Ausfallzeit beachten).
 3. **Images bauen** mit dem Commit als Tag (`fieldvibe-backend:<sha>`,
    `fieldvibe-frontend:<sha>`); der bisherige Stand bleibt unter seinem Tag liegen.
 4. **Datenbank und Objektspeicher starten**, MinIO-Service-Account prüfen.
@@ -849,6 +851,83 @@ auf GitHub, ohne selbst irgendetwas auszuführen; zugleich ist es der Release-Ta
 Error-Trackings. `deploy.sh` setzt es selbst; ohne den Wert bleibt die Anzeige auf
 „unknown" stehen, das Update selbst funktioniert trotzdem.
 
+### PostgreSQL 16 -> 18 (einmaliger Umzug)
+
+Das 18er-Image kann das Datenverzeichnis eines 16ers nicht öffnen (und liest PGDATA
+aus einem neuen Layout: Mount `/var/lib/postgresql`, Daten darunter in `18/docker`).
+`docker-compose.yml` nutzt deshalb `postgres:18-alpine` mit einem **neuen Volume
+`postgres-data-18`**; das alte Volume `postgres-data` bleibt deklariert, wird aber nicht
+mehr eingehängt (Rückfallweg). Eine Bestandsinstallation zieht `scripts/deploy.sh` beim
+nächsten Lauf selbst um – per Dump/Restore, nicht per `pg_upgrade`:
+
+1. **Erkennung** (nur wenn alles zutrifft): `POSTGRES_IMAGE` ist in der `.env` nicht gesetzt,
+   `.deploy-state` hat keinen `POSTGRES_UMZUG_18_AM`, das alte Volume
+   (`<compose-projekt>_postgres-data`, vom Container ermittelt) enthält einen Cluster mit
+   `PG_VERSION` < 18. Erstinstallation (kein altes Volume) oder bereits umgezogen: kein Eingriff.
+2. **Backup ist Pflicht** (Abschnitt 6, Schritt 2). Mit `--ohne-backup` bricht der Lauf
+   *vor jeder Änderung* ab. Zusätzlich prüft der Umzug den Plattenplatz (neues Volume neben
+   dem alten, Dump in `BACKUP_DIR`) und baut die Images vorab, damit die Ausfallzeit nur den
+   Datenumzug umfasst.
+3. **Ausfallzeit beginnt**: Backend und Worker werden gestoppt (Frontend/Caddy laufen weiter und
+   zeigen Fehler), der alte Postgres wird sauber beendet. Danach startet ein *temporärer* alter
+   Server (Image des alten Containers, `--network none`) auf dem alten Volume – dort entstehen
+   der Dump `BACKUP_DIR/umzug-pg16-<stamp>.dump` (nach dem Stoppen der Anwendung, es gehen also
+   keine Schreibvorgänge zwischen Backup und Umzug verloren) und eine exakte Zeilenzählung je
+   Tabelle samt alembic-Stand.
+4. **PostgreSQL 18** startet mit dem neuen Volume (initdb), die Rollen werden eingerichtet
+   (`app_rolle_einrichten.sh --nur-rolle`), der Dump wird als Superuser eingespielt
+   (`pg_restore --single-transaction --no-owner --no-acl`), Eigentum und Rechte werden gesetzt
+   (`--nur-besitz`), die Besitzprüfung und der **Abgleich der Zeilenzahlen und des
+   alembic-Stands alt/neu** laufen.
+5. **Erfolg**: `POSTGRES_UMZUG_18_AM`, `POSTGRES_UMZUG_18_ALTES_VOLUME` und `..._DUMP` landen in
+   `.deploy-state`; danach laufen wie gewohnt Rollen-Einrichtung, Migration und Rollout.
+   Die Ausfallzeit reicht bis zum Rollout, bei kleinen/mittleren Datenbanken meist wenige Minuten
+   (Dump + Restore + initdb + Migration).
+
+**Prüfen** nach dem Lauf: `./scripts/backup-pruefen.sh`, Login in Feld-App/Office, stichprobenartig
+Daten ansehen; `docker compose exec postgres psql -U "$POSTGRES_USER" -c 'SHOW server_version'`.
+
+**Altes Volume löschen** (gibt Platz frei; erst nach einigen Tagen Betrieb ohne Auffälligkeiten
+und einem erfolgreichen Backup-Test; danach gibt es keinen Rückweg mehr):
+
+```bash
+grep POSTGRES_UMZUG .deploy-state      # nennt altes Volume und Dump
+docker volume rm <projekt>_postgres-data
+rm /opt/fieldvibe-backups/umzug-pg16-<stamp>.dump
+```
+
+**Bei Fehlern** (Dump, Start von 18, Restore, Besitz, Zeilenzahlen) nimmt das Skript den Umzug
+selbst zurück: das neue Volume wird verworfen, der alte Postgres läuft mit dem unveränderten
+alten Volume wieder (per Umgebungsvariablen nur für diesen Aufruf, die `.env` bleibt
+unverändert), Backend/Worker werden gestartet, der Dump bleibt liegen, der Lauf endet mit
+Exit-Code ≠ 0. Ursache beheben, `./scripts/deploy.sh` erneut starten; der Umzug beginnt von vorn.
+Lässt sich der alte Stand nicht automatisch starten, gibt das Skript den Befehl aus:
+
+```bash
+POSTGRES_IMAGE=postgres:16-alpine POSTGRES_DATEN_MOUNT=postgres-data:/var/lib/postgresql/data \
+  docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --no-build --no-deps postgres
+docker compose -f docker-compose.yml -f docker-compose.prod.yml start backend worker
+```
+
+**Auf 16 bleiben (Opt-out/Notausgang)**: beide Zeilen in die `.env` schreiben, `deploy.sh` zieht dann
+nicht um und alles läuft wie bisher (kein Support für Dauerbetrieb, nur zum Zeitgewinn):
+
+```
+POSTGRES_IMAGE=postgres:16-alpine
+POSTGRES_DATEN_MOUNT=postgres-data:/var/lib/postgresql/data
+```
+
+Zum späteren Umzug beide Zeilen entfernen und `deploy.sh` ausführen. **Unklarer Zustand**
+(neues Volume enthält schon einen Cluster, aber der Umzug ist nicht vermerkt, z. B. weil
+jemand ohne `deploy.sh` `docker compose up` gestartet hat): `deploy.sh` bricht ab, ohne etwas zu
+ändern, und nennt die Prüfschritte. Lokale Entwicklung: dort greift der Umzug nicht
+(`docker compose up` startet 18 mit einer frischen Datenbank); Entwicklungsdaten neu aufsetzen
+(`docker compose down -v`) oder per `scripts/deploy.sh`-Logik von Hand umziehen.
+
+Backups: Sätze von PostgreSQL 16 lassen sich auf 18 einspielen (`restore.sh`, neuer `pg_restore`
+liest ältere Archive); ein auf 18 erzeugter Dump nicht mehr auf 16 – für den Notausgang also
+den Dump `umzug-pg16-*.dump` bzw. das Backup vor dem Umzug verwenden.
+
 ### Abhängigkeiten aktualisieren (Lockfiles)
 
 Die Images installieren reproduzierbar: Backend aus den hashgepinnten
@@ -858,9 +937,9 @@ Die Images installieren reproduzierbar: Backend aus den hashgepinnten
 die `.lock`-Dateien nie von Hand editieren.
 
 ```bash
-# Python 3.12 verwenden (wie das Dockerfile) -- die Aufloesung ist
+# Python 3.14 verwenden (wie das Dockerfile) -- die Aufloesung ist
 # interpreter- und plattformabhaengig, Ziel ist linux/amd64.
-python3.12 -m venv /tmp/piptools && /tmp/piptools/bin/pip install pip-tools
+python3.14 -m venv /tmp/piptools && /tmp/piptools/bin/pip install pip-tools
 cd backend
 /tmp/piptools/bin/pip-compile --generate-hashes --strip-extras --allow-unsafe -o requirements.lock requirements.txt
 /tmp/piptools/bin/pip-compile --generate-hashes --strip-extras --allow-unsafe -o requirements-dev.lock requirements-dev.txt
@@ -1025,7 +1104,7 @@ App-Rolle laufen und scheitern. Lokal mit `docker-compose.override.yml` gibt es 
 Zeile `DB_GETRENNTER_OWNER` entfernen und `deploy.sh` erneut ausführen.
 
 **Teststand:** Der CI-Job `db-owner-umstellung` (`scripts/tests/test_db_owner_echt.sh`) läuft gegen
-ein echtes Postgres 16 und das echte alembic. Er prüft: (a) Besitz-SQL und unabhängige Zählung, (b) DML,
+ein echtes PostgreSQL und das echte alembic. Er prüft: (a) Besitz-SQL und unabhängige Zählung, (b) DML,
 Sequenz-USAGE und dass `DISABLE/NO FORCE RLS`, `DROP POLICY`, `CREATE TABLE` für die App-Rolle scheitern,
 (c) RLS-Isolation zweier Mandanten, (d) zweiter Lauf ist No-op, (e) Migration als Owner mit
 Default-Privilegien, (f) Startprüfung ohne Warnung; dazu fehlende `.env.migration`, `backup.sh` →
@@ -1064,7 +1143,7 @@ Routenvorlage).
 den gewählten Dienst: nur **EU-gehostet oder selbst betrieben** (z. B. GlitchTip auf eigenem Server),
 Auftragsverarbeitungsvertrag (AVV) und Eintrag im Verzeichnis der Verarbeitungstätigkeiten nicht vergessen.
 Übertragen werden keine Bodies, Cookies, Header-Werte, Query-Strings, SQL, Nutzer-/E-Mail-Daten (Backend:
-`send_default_pii=False` plus eigener Filter; Frontend: schlanker Eigenbau ohne Session-Replay); Tokens,
+restriktives `data_collection` (sentry-sdk 3) plus eigener Filter; Frontend: schlanker Eigenbau ohne Session-Replay); Tokens,
 Passwörter und IBANs in Texten werden geschwärzt. Mandant-ID und Request-ID gehen als Tags mit. Die
 Content-Security-Policy öffnet `connect-src` nur für den Host aus `VITE_SENTRY_DSN` (`SENTRY_CSP_HOST`,
 von `deploy.sh` gesetzt).
@@ -1089,8 +1168,8 @@ Branch, `GITHUB_BRANCH` steuert nur die Update-Anzeige.
 ## 7. Deinstallieren
 
 `scripts/uninstall.sh` entfernt eine Installation vollständig: alle
-Container, die Docker-Volumes (**Postgres-Datenbank und alle
-MinIO-Fotos!**), die gebauten Images und den Backup-Cron-Eintrag. Fragt
+Container, die Docker-Volumes (**Postgres-Datenbank, auch ein nach dem
+Postgres-Umzug noch vorhandenes altes `postgres-data`, und alle MinIO-Fotos!**), die gebauten Images und den Backup-Cron-Eintrag. Fragt
 vor der Ausführung eine wörtliche Bestätigung ab und rührt vorhandene
 Backups in `BACKUP_DIR` standardmäßig nicht an.
 

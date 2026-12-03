@@ -159,7 +159,7 @@ function Flaeche(props: OrganigrammDiagrammProps) {
   useEffect(() => {
     if (eingepasst.current || !vermessen) return;
     eingepasst.current = true;
-    const frame = requestAnimationFrame(() => fitView({ padding: 0.2, maxZoom: 1 }));
+    const frame = requestAnimationFrame(() => fitView({ padding: "16%", maxZoom: 1 }));
     return () => cancelAnimationFrame(frame);
   }, [vermessen, fitView]);
 

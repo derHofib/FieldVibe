@@ -1,9 +1,7 @@
 import {
   createColumnHelper,
   flexRender,
-  getCoreRowModel,
-  getSortedRowModel,
-  useReactTable,
+  useTable,
   type SortingState,
 } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
@@ -16,10 +14,11 @@ import { vorgangStatusZuToken } from "../../components/apple/status";
 import { STATUS_LABEL, istUeberfaellig, prioritaetText } from "../../config/vorgangDarstellung";
 import type { FeedCard } from "../../types";
 import { Karte } from "../OfficeUi";
+import { tabellenFeatures } from "../tabellenFeatures";
 
-const spalten = createColumnHelper<FeedCard>();
+const spalten = createColumnHelper<typeof tabellenFeatures, FeedCard>();
 
-const SPALTEN = [
+const SPALTEN = spalten.columns([
   spalten.accessor("vorgangsnummer", {
     header: "Nr.",
     cell: (info) => <span className="whitespace-nowrap">{info.getValue()}</span>,
@@ -62,7 +61,7 @@ const SPALTEN = [
     },
   }),
   spalten.accessor((v) => v.zugewiesener_name ?? "—", { id: "zugewiesen", header: "Zugewiesen" }),
-];
+]);
 
 /** Sortierbare, filterbare Tabellen-Ansicht der Vorgaenge -- die Filter
  * (Kunde/Anlage/Projekt/Status/...) laufen serverseitig ueber dieselbe
@@ -72,13 +71,12 @@ export function VorgaengeTabelle({ vorgaenge }: { vorgaenge: FeedCard[] }) {
   const navigate = useNavigate();
   const [sorting, setSorting] = useState<SortingState>([]);
 
-  const table = useReactTable({
+  const table = useTable({
+    features: tabellenFeatures,
     data: vorgaenge,
     columns: SPALTEN,
     state: { sorting },
     onSortingChange: setSorting,
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
   });
 
   return (
@@ -118,7 +116,7 @@ export function VorgaengeTabelle({ vorgaenge }: { vorgaenge: FeedCard[] }) {
               onClick={() => navigate(`/vorgaenge/${row.original.id}/vollbild`)}
               className="cursor-pointer border-b border-sep last:border-b-0 hover:bg-fill"
             >
-              {row.getVisibleCells().map((cell) => (
+              {row.getAllCells().map((cell) => (
                 <td key={cell.id} className="px-3 py-2 text-label">
                   {flexRender(cell.column.columnDef.cell, cell.getContext())}
                 </td>

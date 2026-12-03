@@ -125,6 +125,6 @@ describe("OrganigrammDiagramm", () => {
     rendere();
     frames.splice(0).forEach((cb) => cb(0));
     expect(flow.fitView).toHaveBeenCalledTimes(1);
-    expect(flow.fitView).toHaveBeenCalledWith({ padding: 0.2, maxZoom: 1 });
+    expect(flow.fitView).toHaveBeenCalledWith({ padding: "16%", maxZoom: 1 });
   });
 });

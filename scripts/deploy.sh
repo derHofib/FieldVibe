@@ -25,7 +25,8 @@ set -euo pipefail
 # erneut ausgefuehrt werden.
 #
 # Reihenfolge eines Updates (Details und Rollback: docs/DEPLOYMENT.md, docs/BETRIEB.md):
-#   Vorab-Check -> Backup (Abbruch bei Fehlschlag) -> Images bauen -> Datenbank-
+#   Vorab-Check -> Backup (Abbruch bei Fehlschlag) -> einmaliger Postgres-Umzug 16 -> 18 (nur
+#   Bestandsinstallation, siehe Abschnitt 7d) -> Images bauen -> Datenbank-
 #   Migration VOR dem Rollout -> Rollout -> Health-Gate (/health/ready) -> bei
 #   Fehlschlag automatischer Rollback auf die vorherigen Image-Tags (.deploy-state).
 #
@@ -43,7 +44,7 @@ while [[ $# -gt 0 ]]; do
     --ohne-backup)      DEPLOY_OHNE_BACKUP=1 ;;
     --nicht-interaktiv) NICHT_INTERAKTIV=1 ;;
     --health-timeout)   shift; [[ $# -gt 0 && "$1" =~ ^[0-9]+$ ]] || { echo "--health-timeout braucht eine Zahl (Sekunden)." >&2; exit 1; }; DEPLOY_HEALTH_TIMEOUT="$1" ;;
-    -h|--help)          sed -n '4,36p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help)          sed -n '4,37p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *)                  echo "Unbekannte Option: $1 (siehe --help)" >&2; exit 1 ;;
   esac
   shift
@@ -308,6 +309,16 @@ deploy_backup || err "Abbruch wegen fehlgeschlagenem Backup (siehe oben)."
 DEPLOY_BACKUP_ERLEDIGT=1
 export DEPLOY_BACKUP_ERLEDIGT
 
+# --- 7d. PostgreSQL-Major-Umzug (16 -> 18) ------------------------------------------
+# Das 18er-Image oeffnet das alte Datenvolume nicht. Eine Bestandsinstallation (altes Volume
+# mit Postgres < 18, Umzug noch nicht vermerkt) wird einmalig per dump/restore in ein neues
+# Volume umgezogen -- vor der Rollen-Einrichtung und der Migration. Das alte Volume bleibt
+# unveraendert liegen; bei jedem Fehler wird der alte Stand wieder gestartet. Die
+# Owner-Umstellung (Abschnitt 8) wird vorher erkannt, weil der Umzug die Rollen schon anlegt.
+OWNER_UMSTELLUNG=0
+if deploy_owner_umstellung_ansteht && deploy_postgres_laeuft; then OWNER_UMSTELLUNG=1; fi
+deploy_postgres_umzug_ausfuehren "$IMAGE_TAG" || err "Abbruch beim PostgreSQL-Umzug (Details siehe oben, docs/DEPLOYMENT.md, \"PostgreSQL 16 -> 18\")."
+
 # --- 8. Datenbank-Rolle absichern ------------------------------------------
 # Das offizielle postgres-Image macht POSTGRES_USER zum Bootstrap-Superuser,
 # dem sich SUPERUSER/BYPASSRLS nicht entziehen lassen -- und ein Superuser
@@ -325,9 +336,7 @@ log "Richte die Datenbank-Rolle für die Anwendung ein (Voraussetzung für wirks
 # Rolle kann RLS nicht per ALTER TABLE abschalten. Die Moduswahl liegt in
 # app_rolle_einrichten.sh (DB_GETRENNTER_OWNER=0 in der .env schaltet sie ab).
 # Eine Bestandsinstallation wird dabei einmalig umgestellt -- ohne frisches Backup nicht.
-OWNER_UMSTELLUNG=0
-if deploy_owner_umstellung_ansteht && deploy_postgres_laeuft; then
-  OWNER_UMSTELLUNG=1
+if [[ $OWNER_UMSTELLUNG -eq 1 ]]; then
   if [[ "$DEPLOY_OHNE_BACKUP" == "1" ]]; then
     err "Die einmalige Umstellung auf die getrennte Datenbank-Owner-Rolle (Eigentumswechsel an allen Tabellen) braucht ein Backup. Ohne --ohne-backup erneut starten, oder die Umstellung bewusst abschalten: DB_GETRENNTER_OWNER=0 in die .env schreiben (siehe docs/DEPLOYMENT.md)."
   fi

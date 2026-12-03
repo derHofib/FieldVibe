@@ -11,9 +11,6 @@ from app.core.error_tracking import init_error_tracking, scrub_breadcrumb, scrub
 from app.core.logging_config import kontext_neu
 from app.core.request_middleware import RequestKontextMiddleware
 
-pytestmark = pytest.mark.filterwarnings("ignore:Function transports:DeprecationWarning")
-
-
 @pytest.fixture(autouse=True)
 def _sdk_zuruecksetzen():
     yield
@@ -51,9 +48,20 @@ def test_init_setzt_release_environment_sampling_und_keine_pii(monkeypatch):
     assert optionen["environment"] == "staging"
     assert optionen["sample_rate"] == 0.5
     assert optionen["traces_sample_rate"] == 0.0
-    assert optionen["send_default_pii"] is False
     assert optionen["max_request_body_size"] == "never"
-    assert optionen["include_local_variables"] is False
+    dc = optionen["data_collection"]
+    assert dc["user_info"] is False
+    assert dc["http_bodies"] == []
+    assert dc["cookies"]["mode"] == "off"
+    assert dc["url_query_params"]["mode"] == "off"
+    assert dc["http_headers"]["request"]["mode"] == "allowlist"
+    assert set(dc["http_headers"]["request"]["terms"]) == set(error_tracking._ERLAUBTE_HEADER)
+    assert dc["database_query_data"] is False and dc["queues"] is False
+    assert dc["graphql"] == {"document": False, "variables": False}
+    assert dc["gen_ai"] == {"inputs": False, "outputs": False}
+    assert dc["mcp"] == {"inputs": False, "outputs": False}
+    assert dc["stack_frame_variables"] is False
+    assert dc["frame_context_lines"] == 0
 
 
 def test_release_faellt_auf_git_commit_zurueck(monkeypatch):
@@ -77,7 +85,8 @@ def test_scrub_event_entfernt_bodies_cookies_query_header_und_user():
         },
         "user": {"id": "u1", "email": "a@b.de", "ip_address": "1.2.3.4"},
         "server_name": "host-01",
-        "exception": {"values": [{"value": "Login password=hunter2 fehlgeschlagen", "stacktrace": {"frames": [{"vars": {"x": 1}}]}}]},
+        "exception": {"values": [{"value": "Login password=hunter2 fehlgeschlagen", "stacktrace": {"frames": [{"vars": {"x": 1}, "context_line": "x = 1"}]}}]},
+        "extra": {"iban": "DE89", "ok": 1},
         "breadcrumbs": {"values": [
             {"category": "query", "message": "SELECT * FROM users WHERE email='a@b.de'"},
             {"category": "logger", "message": "Authorization: Bearer abc.def", "data": {"x": 1}},
@@ -90,7 +99,9 @@ def test_scrub_event_entfernt_bodies_cookies_query_header_und_user():
     assert set(k.lower() for k in req["headers"]) == {"user-agent", "x-request-id"}
     assert "user" not in bereinigt and "server_name" not in bereinigt
     assert "hunter2" not in bereinigt["exception"]["values"][0]["value"]
-    assert "vars" not in bereinigt["exception"]["values"][0]["stacktrace"]["frames"][0]
+    frame = bereinigt["exception"]["values"][0]["stacktrace"]["frames"][0]
+    assert "vars" not in frame and "context_line" not in frame
+    assert bereinigt["extra"] == {"iban": "[Filtered]", "ok": 1}
     krumen = bereinigt["breadcrumbs"]["values"]
     assert len(krumen) == 1 and "abc.def" not in krumen[0]["message"] and "data" not in krumen[0]
 
@@ -137,6 +148,65 @@ async def test_unbehandelte_exception_wird_gemeldet_ohne_pii(monkeypatch):
     assert event["tags"]["request_id"] == "req-sentry-0001"
     assert event["tags"]["komponente"] == "backend"
     assert event["exception"]["values"][0]["type"] == "RuntimeError"
+
+
+async def test_event_aus_request_traegt_keine_nutzdaten(monkeypatch):
+    from sqlalchemy import create_engine, text
+
+    monkeypatch.setattr(get_settings(), "sentry_dsn", "https://k@errors.example.eu/1")
+    ereignisse: list[dict] = []
+    assert init_error_tracking(komponente="backend", transport=ereignisse.append)
+    engine = create_engine("sqlite://")
+
+    app = FastAPI()
+    app.add_middleware(RequestKontextMiddleware)
+
+    @app.post("/boom")
+    async def boom():
+        lokal_geheim = "lokalgeheim"  # noqa: F841
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 'sqlgeheim'"))
+        raise RuntimeError("kaputt")
+
+    transport = httpx.ASGITransport(app=app, raise_app_exceptions=False)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as c:
+        resp = await c.post(
+            "/boom?access_token=querygeheim",
+            json={"passwort": "bodygeheim"},
+            headers={"Authorization": "Bearer jwt.jwt.jwt", "Cookie": "refresh=cookiegeheim", "X-Api-Key": "keygeheim"},
+        )
+    assert resp.status_code == 500
+    sentry_sdk.flush()
+    event = ereignisse[0]
+    roh = str(event)
+    for geheim in ("querygeheim", "bodygeheim", "jwt.jwt.jwt", "cookiegeheim", "keygeheim", "lokalgeheim", "sqlgeheim"):
+        assert geheim not in roh, geheim
+    req = event["request"]
+    assert "data" not in req and "cookies" not in req and "query_string" not in req
+    assert "?" not in req["url"]
+    assert {k.lower() for k in req.get("headers", {})} <= set(error_tracking._ERLAUBTE_HEADER)
+    assert "user" not in event
+    for exc in event["exception"]["values"]:
+        for frame in exc["stacktrace"]["frames"]:
+            assert "vars" not in frame and "context_line" not in frame and "pre_context" not in frame
+    assert not [b for b in event.get("breadcrumbs", {}).get("values", []) if b.get("category") == "query"]
+
+
+def test_scrub_span_entfernt_sql_und_query_strings():
+    span = {
+        "name": "SELECT * FROM users WHERE email = 'a@b.de'",
+        "attributes": {
+            "db.query.text": {"value": "SELECT 1", "type": "string"},
+            "db.params": {"value": "x", "type": "string"},
+            "url.query": {"value": "token=abc", "type": "string"},
+            "url.full": {"value": "https://x.de/a?token=abc#f", "type": "string"},
+            "http.method": {"value": "GET", "type": "string"},
+        },
+    }
+    sauber = error_tracking.scrub_span(span)
+    assert sauber["name"] == "db"
+    assert set(sauber["attributes"]) == {"url.full", "http.method"}
+    assert sauber["attributes"]["url.full"]["value"] == "https://x.de/a"
 
 
 async def test_http_4xx_wird_nicht_gemeldet(monkeypatch):
