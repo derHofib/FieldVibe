@@ -1064,7 +1064,7 @@ Routenvorlage).
 den gewählten Dienst: nur **EU-gehostet oder selbst betrieben** (z. B. GlitchTip auf eigenem Server),
 Auftragsverarbeitungsvertrag (AVV) und Eintrag im Verzeichnis der Verarbeitungstätigkeiten nicht vergessen.
 Übertragen werden keine Bodies, Cookies, Header-Werte, Query-Strings, SQL, Nutzer-/E-Mail-Daten (Backend:
-`send_default_pii=False` plus eigener Filter; Frontend: schlanker Eigenbau ohne Session-Replay); Tokens,
+restriktives `data_collection` (sentry-sdk 3) plus eigener Filter; Frontend: schlanker Eigenbau ohne Session-Replay); Tokens,
 Passwörter und IBANs in Texten werden geschwärzt. Mandant-ID und Request-ID gehen als Tags mit. Die
 Content-Security-Policy öffnet `connect-src` nur für den Host aus `VITE_SENTRY_DSN` (`SENTRY_CSP_HOST`,
 von `deploy.sh` gesetzt).
