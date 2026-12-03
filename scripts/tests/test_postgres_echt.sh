@@ -115,7 +115,7 @@ lauf "$REPO/scripts/backup.sh"
 assert_rc 0 "backup.sh mit echtem pg_dump"
 S="$(neuester_stamp "$BD")"
 if pg_restore -l "$BD/db-$S.dump" >/dev/null 2>&1; then _fv_ok; else _fv_schlecht "Dump ist kein gueltiges Custom-Format-Archiv"; fi
-assert_regex "$BD/manifest-$S.json" '"postgres_version": "16\.' "echte Postgres-Version im Manifest"
+assert_regex "$BD/manifest-$S.json" '"postgres_version": "[0-9]+\.' "echte Postgres-Version im Manifest"
 
 lauf "$REPO/scripts/backup-pruefen.sh"
 assert_rc 0 "backup-pruefen.sh (Test-Restore in Wegwerf-DB)"
@@ -194,5 +194,32 @@ if gpg_verfuegbar; then
 else
   skip "gpg nicht verfuegbar"
 fi
+
+szenario "echter Postgres: Umzugs-Zaehlung (deploy-lib) und Restore mit den Umzugs-Optionen in frische DB"
+testdb_neu
+NEUDB="${TESTDB}_umzug"
+ZD="$(mktemp -d "${TMPDIR:-/tmp}/fvumzug.XXXXXX")"
+dropdb --if-exists "$NEUDB" 2>/dev/null
+createdb "$NEUDB"
+zaehlen() { # db
+  psql -d "$1" -Atq -v ON_ERROR_STOP=1 -c "$PG_UMZUG_ZAEHL_SQL" | LC_ALL=C sort
+  psql -d "$1" -Atq -v ON_ERROR_STOP=1 -c "$PG_UMZUG_ALEMBIC_SQL"
+}
+# shellcheck disable=SC2034  # von deploy-lib.sh erwartet, hier ohne Verwendung
+REPO_DIR="$FV_SCRIPTS_DIR/.."
+# shellcheck disable=SC2034
+COMPOSE=(true)
+# shellcheck source=scripts/deploy-lib.sh
+source "$FV_SCRIPTS_DIR/deploy-lib.sh"
+if zaehlen "$TESTDB" >"$ZD/alt.txt" \
+   && pg_dump -Fc "$TESTDB" >"$ZD/umzug.dump" \
+   && pg_restore -d "$NEUDB" --exit-on-error --single-transaction --no-owner --no-acl <"$ZD/umzug.dump" \
+   && zaehlen "$NEUDB" >"$ZD/neu.txt"; then _fv_ok; else _fv_schlecht "Zaehlung/Dump/Restore mit den Umzugs-Optionen scheiterte"; fi
+assert_enthaelt "$ZD/alt.txt" "users|5" "Zaehlung liefert Zeilenzahl trotz FORCE RLS"
+assert_enthaelt "$ZD/alt.txt" "alembic_version_stand|0099_test" "alembic-Stand"
+assert_eq "$(cat "$ZD/alt.txt")" "$(cat "$ZD/neu.txt")" "Zaehlung alt == neu nach dem Restore"
+dropdb --if-exists "$NEUDB" 2>/dev/null || true
+rm -rf "$ZD"
+aufraeumen
 
 test_ende

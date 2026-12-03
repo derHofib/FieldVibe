@@ -29,7 +29,7 @@ jobs:
         shard: [0, 1, 2, 3]
     services:
       postgres:
-        image: postgres:16-alpine
+        image: postgres:18-alpine
         env:
           POSTGRES_USER: fieldvibe
           POSTGRES_PASSWORD: fieldvibe
@@ -141,7 +141,7 @@ jobs:
     runs-on: ubuntu-24.04
     services:
       postgres:
-        image: postgres:16-alpine
+        image: postgres:18-alpine
         env:
           POSTGRES_USER: fieldvibe
           POSTGRES_PASSWORD: fieldvibe
@@ -349,7 +349,7 @@ jobs:
     # ohne erreichbaren Server ueberspringt er sich selbst.
     services:
       postgres:
-        image: postgres:16-alpine
+        image: postgres:18-alpine
         env:
           POSTGRES_USER: fieldvibe
           POSTGRES_PASSWORD: fieldvibe
@@ -365,16 +365,23 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Werkzeuge installieren
-        # postgresql-client-16 ausdruecklich: Der Client muss zur Server-Major (postgres:16
+        # postgresql-client-18 ausdruecklich: Der Client muss zur Server-Major (postgres:18
         # in docker-compose.yml) passen. Ein neuerer pg_dump schreibt Optionen
         # (z. B. transaction_timeout), die ein aelterer Server nicht kennt -- das hat
         # den Job schon einmal rot gemacht, als ubuntu-latest auf ein neueres Image sprang.
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck postgresql-client-16 gnupg
+        # Ubuntu 24.04 liefert nur Postgres 16 selbst; 18 kommt aus dem PGDG-Repository, das
+        # das Skript aus postgresql-common explizit einrichtet (nicht auf dem Runner-Image
+        # vorausgesetzt).
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq shellcheck postgresql-client-18 gnupg
 
       # Faengt Versionsdrift ab, bevor die Shell-Tests kryptisch scheitern.
       - name: Client-Version gegen Server-Major pruefen
         run: |
-          server=$(grep -oP 'image:\s*postgres:\K[0-9]+' docker-compose.yml | head -1)
+          server=$(grep -oP 'POSTGRES_IMAGE:-postgres:\K[0-9]+' docker-compose.yml | head -1)
           client=$(pg_dump --version | grep -oP '\d+' | head -1)
           echo "Server-Major (docker-compose.yml): $server, pg_dump-Major: $client"
           [[ -n "$server" && "$server" == "$client" ]] || { echo "pg_dump passt nicht zur Postgres-Server-Major" >&2; exit 1; }
@@ -389,7 +396,7 @@ jobs:
 
   # Echter Test der getrennten Datenbank-Owner-Rolle (Standard, scripts/app_rolle_einrichten.sh):
   # Umstellung einer Bestandsinstallation, Besitz/DML-Rechte/RLS-Isolation, Migration als Owner,
-  # Restore, backup-pruefen.sh und Abschalten laufen gegen ein echtes Postgres 16 und das
+  # Restore, backup-pruefen.sh und Abschalten laufen gegen ein echtes Postgres 18 und das
   # echte alembic (docker ist dabei durch einen Shim ersetzt). Ersetzt den frueheren Hinweis
   # "nicht gegen eine echte Datenbank getestet". In scripts-tests (ohne Python-Abhaengigkeiten)
   # ueberspringt sich der Test selbst; hier ist ein SKIP per FV_ECHT_PFLICHT=1 ein Fehler.
@@ -397,7 +404,7 @@ jobs:
     runs-on: ubuntu-24.04
     services:
       postgres:
-        image: postgres:16-alpine
+        image: postgres:18-alpine
         env:
           POSTGRES_USER: fieldvibe
           POSTGRES_PASSWORD: fieldvibe
@@ -423,9 +430,14 @@ jobs:
           python -m pip install --upgrade pip
           pip install --require-hashes -r backend/requirements-dev.lock
 
-      # Client-Major muss zum Server (postgres:16) passen, siehe scripts-tests.
+      # Client-Major muss zum Server (postgres:18) passen, siehe scripts-tests (dort auch
+      # die Begruendung fuer das PGDG-Repository).
       - name: Werkzeuge installieren
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-16 gnupg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-client-18 gnupg
 
       # python/alembic liegen durch setup-python im PATH, FV_PYTHON_BIN bleibt leer.
       - name: Owner-Umstellung gegen echtes Postgres testen
