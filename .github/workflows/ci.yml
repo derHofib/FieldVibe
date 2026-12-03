@@ -377,6 +377,8 @@ jobs:
           sudo apt-get install -y -qq postgresql-common
           sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
           sudo apt-get install -y -qq shellcheck postgresql-client-18 gnupg
+          # Der Runner hat schon einen 16er-Cluster; pg_wrapper waehlt dessen Client statt 18.
+          echo /usr/lib/postgresql/18/bin >> "$GITHUB_PATH"
 
       # Faengt Versionsdrift ab, bevor die Shell-Tests kryptisch scheitern.
       - name: Client-Version gegen Server-Major pruefen
@@ -438,6 +440,8 @@ jobs:
           sudo apt-get install -y -qq postgresql-common
           sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
           sudo apt-get install -y -qq postgresql-client-18 gnupg
+          # Der Runner hat schon einen 16er-Cluster; pg_wrapper waehlt dessen Client statt 18.
+          echo /usr/lib/postgresql/18/bin >> "$GITHUB_PATH"
 
       # python/alembic liegen durch setup-python im PATH, FV_PYTHON_BIN bleibt leer.
       - name: Owner-Umstellung gegen echtes Postgres testen
