@@ -1052,7 +1052,7 @@ export function VorgangDetailPage({
   const positionenAnzahl =
     (materialBedarfe?.length ?? 0) + (materialVerwendungen?.length ?? 0) + (lvVerwendungen?.length ?? 0);
 
-  const timerLaeuftHier = laufenderTimer && laufenderTimer.vorgang_id === id;
+  const timerLaeuftHier = !!laufenderTimer && laufenderTimer.vorgang_id === id;
   const gestartetAm = (zeiterfassungListe ?? []).map((e) => e.start_at).sort()[0];
   const positionenNettoRoh = verknuepfung?.rueckmeldung.positionen_netto;
   const positionenNettoText = positionenNettoRoh != null && positionenAnzahl > 0 ? formatEuro(positionenNettoRoh) : null;
@@ -1063,7 +1063,7 @@ export function VorgangDetailPage({
     null;
   const routeZiel = adresseAlsZeile(anzeigeAdresse);
   const routeHref = routeZiel ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(routeZiel)}` : null;
-  const timerLaeuftAnderswo = laufenderTimer && laufenderTimer.vorgang_id !== id;
+  const timerLaeuftAnderswo = !!laufenderTimer && laufenderTimer.vorgang_id !== id;
 
   // Eine klare Primäraktion statt vieler gleich gewichteter Text-Links --
   // je nach Zustand des Vorgangs genau EIN naheliegender naechster Schritt,

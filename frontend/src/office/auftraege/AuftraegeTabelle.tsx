@@ -1,9 +1,7 @@
 import {
   createColumnHelper,
   flexRender,
-  getCoreRowModel,
-  getSortedRowModel,
-  useReactTable,
+  useTable,
   type SortingState,
 } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
@@ -12,6 +10,7 @@ import { useMemo, useState } from "react";
 import type { Auftrag, AuftragStatus } from "../../types";
 import { projektLink } from "../../utils/verknuepfung";
 import { Karte } from "../OfficeUi";
+import { tabellenFeatures } from "../tabellenFeatures";
 import { StatusPille } from "../../components/apple/StatusPille";
 import type { StatusKey } from "../../components/apple/status";
 import { VerknuepfungsLink } from "../../components/apple/VerknuepfungsLink";
@@ -34,12 +33,12 @@ const AUFTRAG_STATUS_TOKEN: Record<AuftragStatus, StatusKey> = {
   storniert: "geplant",
 };
 
-const spalten = createColumnHelper<Auftrag>();
+const spalten = createColumnHelper<typeof tabellenFeatures, Auftrag>();
 
 // Projektname bevorzugt vom Server (projekt_name), sonst aus der Projektliste der Seite.
 function baueSpalten(projektNamen: Map<string, string> | undefined) {
   const projektName = (a: Auftrag) => a.projekt_name ?? (a.projekt_id ? projektNamen?.get(a.projekt_id) : undefined) ?? null;
-  return [
+  return spalten.columns([
     spalten.accessor("titel", { header: "Titel" }),
     spalten.accessor((a) => a.kunde_name ?? "—", {
       id: "kunde",
@@ -85,7 +84,7 @@ function baueSpalten(projektNamen: Map<string, string> | undefined) {
       header: "Erstellt am",
       cell: (info) => new Date(info.getValue()).toLocaleDateString("de-DE"),
     }),
-  ];
+  ]);
 }
 
 /** Sortierbare Tabellen-Ansicht aller Auftraege -- gleiches Muster wie
@@ -109,13 +108,12 @@ export function AuftraegeTabelle({
   const SPALTEN = useMemo(() => baueSpalten(projektNamen), [projektNamen]);
   const [sorting, setSorting] = useState<SortingState>([]);
 
-  const table = useReactTable({
+  const table = useTable({
+    features: tabellenFeatures,
     data: auftraege,
     columns: SPALTEN,
     state: { sorting },
     onSortingChange: setSorting,
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
   });
 
   return (
@@ -157,7 +155,7 @@ export function AuftraegeTabelle({
               onClick={() => onZeileKlick(row.original)}
               className="cursor-pointer border-b border-sep last:border-b-0 hover:bg-fill"
             >
-              {row.getVisibleCells().map((cell) => (
+              {row.getAllCells().map((cell) => (
                 <td key={cell.id} className="px-3 py-2 text-label">
                   {flexRender(cell.column.columnDef.cell, cell.getContext())}
                 </td>
