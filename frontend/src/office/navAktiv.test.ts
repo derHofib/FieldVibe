@@ -7,10 +7,10 @@ const seiten = fuerOffice(NAV_SEITEN);
 const seite = (key: string) => seiten.find((s) => s.key === key);
 
 describe("aktiverNavKey", () => {
-  it("markiert die Vorgangsliste und ihre Detailseiten", () => {
-    expect(aktiverNavKey("/vorgaenge", seiten)).toBe("feed");
-    expect(aktiverNavKey("/vorgaenge/abc", seiten)).toBe("feed");
-    expect(aktiverNavKey("/neu", seiten)).toBe("feed");
+  it("markiert die Auftragsliste und ihre Detailseiten", () => {
+    expect(aktiverNavKey("/auftraege", seiten)).toBe("auftraege");
+    expect(aktiverNavKey("/auftraege/abc/einsaetze/def", seiten)).toBe("auftraege");
+    expect(aktiverNavKey("/neu", seiten)).toBe("auftraege");
   });
 
   it("markiert Unterseiten unter dem Eintrag, zu dem sie gehören", () => {

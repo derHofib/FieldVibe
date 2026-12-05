@@ -243,7 +243,7 @@ export function GlobaleSuche({ anfang, onSchliessen }: { anfang: string; onSchli
             spellCheck={false}
             value={eingabe}
             onChange={(e) => setEingabe(e.target.value)}
-            placeholder="Suchen nach Kunde, Vorgang, Anlage, Rechnung, #Tag …"
+            placeholder="Suchen nach Kunde, Auftrag, Anlage, Rechnung, #Tag …"
             className="suche-eingabe min-w-0 flex-1 bg-transparent text-titel-mobil text-label outline-none placeholder:text-label3"
           />
           <Taste>esc</Taste>

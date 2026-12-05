@@ -21,7 +21,6 @@ import {
   Phone,
   Plug,
   Receipt,
-  Rss,
   ScrollText,
   Sparkles,
   Star,
@@ -81,15 +80,6 @@ export interface NavSeite {
 
 export const NAV_SEITEN: NavSeite[] = [
   {
-    key: "feed",
-    label: "Vorgänge",
-    icon: Rss,
-    tone: "sky",
-    route: "/feed",
-    kategorie: "Kommunikation",
-    sichtbar: () => true,
-  },
-  {
     key: "profil",
     label: "Profil",
     icon: User,
@@ -97,6 +87,18 @@ export const NAV_SEITEN: NavSeite[] = [
     route: "/profil",
     kategorie: "Verwaltung",
     sichtbar: () => true,
+  },
+  {
+    key: "auftraege",
+    label: "Aufträge",
+    icon: Layers,
+    tone: "teal",
+    route: "/auftraege",
+    kategorie: "Arbeit",
+    // Der Auftrag ist die zentrale Akte (docs/konzepte/AUFTRAG_ZENTRAL.md); /api/auftraege nutzt
+    // den Bereich vorgaenge. Die Feld-App hat dafuer einen eigenen Reiter, kein Mehr-Eintrag.
+    nurOffice: true,
+    sichtbar: ({ hatRecht }) => hatRecht("vorgaenge", "sehen"),
   },
   {
     key: "boards",
@@ -140,18 +142,6 @@ export const NAV_SEITEN: NavSeite[] = [
     // "Meine Zeitpläne" statt der Projektliste (pages/feld/ProjektePageMobil.tsx).
     nurFeld: true,
     sichtbar: ({ hatRecht }) => hatRecht("projekte", "zeitplan_sehen") && !hatRecht("projekte", "sehen"),
-  },
-  {
-    key: "auftraege",
-    label: "Aufträge",
-    icon: Layers,
-    tone: "teal",
-    route: "/auftraege",
-    kategorie: "Arbeit",
-    // Tabellen-Ansicht mit Sortierung -- wie "projekte" am Desktop gebaut,
-    // nutzt denselben Rechte-Bereich (siehe app/models/auftrag.py).
-    nurOffice: true,
-    sichtbar: ({ hatRecht }) => hatRecht("projekte", "sehen"),
   },
   {
     key: "meine-aufgaben",
@@ -232,7 +222,7 @@ export const NAV_SEITEN: NavSeite[] = [
   },
   {
     key: "anfragen",
-    label: "Vorgangsanfragen",
+    label: "Auftragsanfragen",
     icon: Inbox,
     tone: "amber",
     route: "/anfragen",
@@ -540,7 +530,7 @@ export interface Workspace {
 }
 
 // Seiten, die in jedem Workspace erreichbar bleiben (taegliche Kommunikation).
-export const WORKSPACE_GEMEINSAM = ["feed", "boards", "postfach", "profil"];
+export const WORKSPACE_GEMEINSAM = ["boards", "postfach", "profil"];
 
 export const WORKSPACES: Workspace[] = [
   {

@@ -3,23 +3,18 @@ import { seiteInWorkspace, type NavSeite, type Workspace } from "../config/navSe
 /** localStorage-Schlüssel des gemerkten Workspaces (Seitenleiste und Startdashboard der Kennzahlen). */
 export const WORKSPACE_STORAGE_KEY = "fieldvibe-office-workspace";
 
-/** Die Office-Seitenleiste zeigt die Vorgangsliste unter ihrem eigenen Namen.
- * In config/navSeiten.ts heißt der Eintrag "Feed" und zeigt auf /feed (die
- * Handy-Startseite); im Office leitet /feed nur auf /vorgaenge um, ein Link
- * dorthin wäre daher nie als aktiv erkennbar. */
+/** Das Office kennt nur "Aufträge" als Einstieg in die Arbeit (kein eigener Vorgänge-Eintrag mehr). */
 export function fuerOffice(seiten: NavSeite[]): NavSeite[] {
   // "Meldungen" gibt es nur in der Feld-App (Tab-Bar); das Office hat weder Route noch Eintrag.
-  return seiten.filter((seite) => seite.key !== "meldungen").map((seite) =>
-    seite.key === "feed" ? { ...seite, label: "Vorgänge", route: "/vorgaenge" } : seite,
-  );
+  return seiten.filter((seite) => seite.key !== "meldungen");
 }
 
 // Unterseiten, die zu einem Eintrag gehören, aber nicht unter dessen Route
-// liegen (Angebote hängen an "Rechnungen", Neuanlage an "Vorgänge" usw.).
+// liegen (Angebote hängen an "Rechnungen", Neuanlage an "Aufträge" usw.).
 const ROUTEN_ZUORDNUNG: [route: string, key: string][] = [
-  ["/neu", "feed"],
-  ["/form-submissions", "feed"],
-  ["/dauerauftraege", "feed"],
+  ["/neu", "auftraege"],
+  ["/form-submissions", "auftraege"],
+  ["/dauerauftraege", "auftraege"],
   ["/angebote", "rechnungen"],
   ["/bestellungen", "material"],
   ["/standorte", "kunden"],
