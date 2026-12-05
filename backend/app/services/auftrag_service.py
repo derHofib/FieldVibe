@@ -75,7 +75,9 @@ async def sichtbarkeits_klausel(session: AsyncSession, auth: AuthContext):
     """WHERE-Klausel fuer Auftrag-Abfragen (None = unbeschraenkt)."""
     scope = await vorgang_scope_filter(session, auth)
     if scope is None:
-        return None
+        # Vorgaenge-Scope "mandant" hebt den Kunden-Scope nicht auf (nur_zugewiesene_kunden); Auftraege ohne Kunde bleiben sichtbar.
+        kunden = await erlaubte_kunde_ids(session, auth)
+        return None if kunden is None else or_(Auftrag.kunde_id.is_(None), Auftrag.kunde_id.in_(kunden))
     sichtbare_einsaetze = select(Vorgang.auftrag_id).where(*await einsatz_basis_bedingungen(session, auth), scope)
     bedingungen = [Auftrag.id.in_(sichtbare_einsaetze)]
     kunden = await erlaubte_kunde_ids(session, auth)
