@@ -17,6 +17,9 @@ SYSTEM_SESSION_ALLOWLIST: dict[str, str] = {
     # --- Worker ---
     "app/services/job_runner.py": "job_laeufe-Zeilen ohne Mandant (System-Jobs), Laden aller Laeufe",
     "app/services/health_service.py": "mandantenuebergreifende Heartbeat-/Lauf-Pruefung des Workers",
+    "app/services/dateispeicher_service.py": "Dateispeicher-Einstellung (plattform_integrationen, ohne Policy) fuer Backend und Worker",
+    "app/services/speicher_umzug_service.py": "Worker: Dateispeicher-Umzuege (speicher_umzuege) und Rechnungsfristen ueber alle Mandanten",
+    "app/speicher_status.py": "Backup-Skript: Dateispeicher-Zustand lesen (plattform_integrationen)",
     # --- Super-Admin-Requests ---
     "app/api/deps.py": "get_db: Session fuer super_admin-Requests (plattformweite Verwaltung)",
     # --- CLI / Seed / Skripte ---
