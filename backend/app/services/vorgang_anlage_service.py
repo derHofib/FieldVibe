@@ -185,7 +185,7 @@ async def vorgang_anlegen(session: AsyncSession, auth: AuthContext, body: Vorgan
             event_type="system",
             author_user_id=auth.user_id,
             is_system=True,
-            body="Vorgang angelegt",
+            body="Einsatz angelegt",
             payload=mit_ki_kennzeichnung(auth, {"status": vorgang.status}),
         )
     )

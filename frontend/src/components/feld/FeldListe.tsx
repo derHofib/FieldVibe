@@ -55,6 +55,7 @@ export function FeldZeile({
   onClick,
   last = false,
   pfeil = true,
+  titelZweizeilig = false,
 }: {
   kachel?: ReactNode;
   titel: ReactNode;
@@ -64,12 +65,14 @@ export function FeldZeile({
   onClick?: () => void;
   last?: boolean;
   pfeil?: boolean;
+  // Lange Titel neben breiter Pille (z. B. Einsätze im Auftrag) sonst nach wenigen Zeichen abgeschnitten.
+  titelZweizeilig?: boolean;
 }) {
   const inhalt = (
     <>
       {kachel}
       <span className="min-w-0 flex-1 text-left">
-        <span className="block truncate text-[16px] font-semibold tracking-[-0.01em] text-label">{titel}</span>
+        <span className={`block ${titelZweizeilig ? "line-clamp-2" : "truncate"} text-[16px] font-semibold tracking-[-0.01em] text-label`}>{titel}</span>
         {unter && <span className="block truncate text-[13.5px] text-label3">{unter}</span>}
       </span>
       {rechts}

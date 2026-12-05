@@ -293,6 +293,7 @@ export function AuftragDetailPage() {
                 <FeldZeile
                   kachel={<FeldKachel initialen={String(e.einsatz_position)} groesse={36} />}
                   titel={e.titel}
+                  titelZweizeilig
                   unter={unter}
                   rechts={<StatusPille groesse="feld" status={vorgangStatusZuToken(e.status)} label={STATUS_LABEL[e.status]} />}
                   onClick={e.nur_kurz ? undefined : () => navigate(`/vorgaenge/${e.id}`)}
