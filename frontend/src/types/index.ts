@@ -2129,6 +2129,93 @@ export interface PlattformIntegration {
   updated_at: string;
 }
 
+// --- Dateispeicher (Plattform: lokal/MinIO oder externer S3) ----------------
+
+export type DateispeicherAdressierung = "path" | "virtual";
+export type DateispeicherVerschluesselung = "aes256" | "aus";
+export type DateispeicherRechnungenSperre = "off" | "governance" | "compliance";
+
+export interface DateispeicherVorlage {
+  schluessel: string;
+  name: string;
+  endpoint_url: string;
+  region: string;
+  addressing_style: DateispeicherAdressierung;
+  verschluesselung: DateispeicherVerschluesselung;
+  hinweis: string | null;
+}
+
+export interface DateispeicherKonfig {
+  vorlage: string;
+  endpoint_url: string;
+  public_url_base: string;
+  region: string;
+  bucket: string;
+  access_key: string;
+  hat_secret: boolean;
+  addressing_style: DateispeicherAdressierung;
+  verschluesselung: DateispeicherVerschluesselung;
+  rechnungen_sperre: DateispeicherRechnungenSperre;
+}
+
+export interface DateispeicherKonfigSpeichern {
+  vorlage: string;
+  endpoint_url: string;
+  public_url_base?: string | null;
+  region: string;
+  bucket: string;
+  access_key: string;
+  secret?: string | null;
+  addressing_style: DateispeicherAdressierung;
+  verschluesselung: DateispeicherVerschluesselung;
+  rechnungen_sperre: DateispeicherRechnungenSperre;
+}
+
+export interface DateispeicherPruefSchritt {
+  schluessel: string;
+  titel: string;
+  ok: boolean;
+  warnung: boolean;
+  meldung: string | null;
+}
+
+export interface DateispeicherPruefung {
+  geprueft_am: string;
+  ok: boolean;
+  schritte: DateispeicherPruefSchritt[];
+}
+
+export type DateispeicherUmzugRichtung = "nach_extern" | "nach_lokal" | "lokal_loeschen";
+export type DateispeicherUmzugPhase = "kopieren" | "kopiert" | "umschalten" | "fertig" | "abgebrochen" | "fehler";
+
+export interface DateispeicherUmzug {
+  id: string;
+  richtung: DateispeicherUmzugRichtung;
+  phase: DateispeicherUmzugPhase;
+  dateien_gesamt: number | null;
+  dateien_kopiert: number;
+  bytes_gesamt: number | null;
+  bytes_kopiert: number;
+  fehler_anzahl: number;
+  fehler_text: string | null;
+  gestartet_am: string;
+  aktualisiert_am: string;
+  fertig_am: string | null;
+}
+
+export interface DateispeicherStatus {
+  aktiv: "lokal" | "extern";
+  nur_env: boolean;
+  konfig: DateispeicherKonfig | null;
+  pruefung: DateispeicherPruefung | null;
+  umzug: DateispeicherUmzug | null;
+  umgeschaltet_am: string | null;
+  lokal_loeschbar_ab: string | null;
+  lokal_geloescht_am: string | null;
+  uploads_gesperrt: boolean;
+  vorlagen: DateispeicherVorlage[];
+}
+
 // --- Postfach (persoenlicher IMAP/SMTP-Mailclient) --------------------------
 
 export type MailVerschluesselung = "ssl" | "starttls" | "keine";

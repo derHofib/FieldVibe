@@ -175,6 +175,8 @@ import type {
   PartnerNachweisTyp,
   PlanSymbol,
   PlattformIntegration,
+  DateispeicherStatus,
+  DateispeicherKonfigSpeichern,
   Projekt,
   ProjektAufgabe,
   ProjektSpalte,
@@ -2499,6 +2501,29 @@ export const plattformIntegrationenApi = {
       body: JSON.stringify(body),
     }),
   delete: (id: string) => apiFetch<void>(`/api/plattform/integrationen/${id}`, { method: "DELETE" }),
+};
+
+export const dateispeicherApi = {
+  status: () => apiFetch<DateispeicherStatus>("/api/plattform/dateispeicher"),
+  konfigSpeichern: (body: DateispeicherKonfigSpeichern) =>
+    apiFetch<DateispeicherStatus>("/api/plattform/dateispeicher/konfig", {
+      method: "PUT",
+      body: JSON.stringify(body),
+    }),
+  pruefen: () => apiFetch<DateispeicherStatus>("/api/plattform/dateispeicher/pruefen", { method: "POST" }),
+  umzugStarten: (richtung: "nach_extern" | "nach_lokal") =>
+    apiFetch<DateispeicherStatus>("/api/plattform/dateispeicher/umzug", {
+      method: "POST",
+      body: JSON.stringify({ richtung }),
+    }),
+  umzugAbbrechen: () =>
+    apiFetch<DateispeicherStatus>("/api/plattform/dateispeicher/umzug/abbrechen", { method: "POST" }),
+  umschalten: () => apiFetch<DateispeicherStatus>("/api/plattform/dateispeicher/umschalten", { method: "POST" }),
+  lokalLoeschen: () =>
+    apiFetch<DateispeicherStatus>("/api/plattform/dateispeicher/lokal-loeschen", {
+      method: "POST",
+      body: JSON.stringify({ bestaetigung: "LÖSCHEN" }),
+    }),
 };
 
 export const mailApi = {
