@@ -897,6 +897,13 @@ export interface FeedCard {
   zugewiesener_name: string | null;
   projekt_name?: string | null;
   auftrag_titel?: string | null;
+  // Auftrag als zentrale Einheit: Bezug und Termin für "07:30–15:00 · Einsatz 2 von 4" (optional, ältere Server).
+  auftrag_id?: string | null;
+  auftragsnummer?: string | null;
+  einsatz_position?: number;
+  auftrag_einsaetze_gesamt?: number;
+  termin_start?: string | null;
+  termin_ende?: string | null;
   einheit?: string | null;
   hauptkontakt_vor_ort?: VorOrtHauptkontaktKurz | null;
 }

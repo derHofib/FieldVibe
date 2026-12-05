@@ -9,7 +9,7 @@ import { VorgangStatusPille } from "../../../components/VorgangStatusPille";
 import type { CurrentUser, Kunde, Vorgang, VorgangStatus } from "../../../types";
 import { heuteIso } from "../../../utils/format";
 import { ABRECHNUNGSART_LABEL, LEISTUNGSTYP_LABEL, VORGANG_STATUS_GESCHLOSSEN } from "./konstanten";
-import { VerknuepfungPfad } from "./VerknuepfungPfad";
+import { EinsatzAuftragZeile } from "./EinsatzAuftragZeile";
 import { VorgangStatusAktionen } from "./VorgangStatusAktionen";
 import { VorgangStatusKarte } from "./VorgangStatusKarte";
 import { ZuordnungPanel } from "./ZuordnungPanel";
@@ -19,7 +19,7 @@ function tageUeberfaellig(faelligkeitAm: string): number {
 }
 
 /** Schnellaktion der Feld-App: quadratische Kachel mit Symbol und Beschriftung. */
-const SCHNELL = "flex min-h-[64px] flex-col items-center justify-center gap-1.5 rounded-[var(--radius-ap-card)] bg-card text-sekundaer font-medium text-label2 shadow-card active:bg-fill";
+export const SCHNELL = "flex min-h-[64px] flex-col items-center justify-center gap-1.5 rounded-[var(--radius-ap-card)] bg-card text-sekundaer font-medium text-label2 shadow-card active:bg-fill";
 
 export function VorgangKopf({
   vorgang,
@@ -100,10 +100,10 @@ export function VorgangKopf({
   const menue: PulldownItem[] = [
     ...(onGanzeSeite ? [{ label: "In ganzer Seite öffnen", icon: ExternalLink, onSelect: onGanzeSeite }] : []),
     { label: "Link kopieren", icon: Link2, onSelect: onLinkKopieren },
-    { label: "Folge-Vorgang anlegen", icon: GitBranch, onSelect: onFolgeVorgang },
+    { label: "Weiteren Einsatz anlegen", icon: GitBranch, onSelect: onFolgeVorgang },
     { label: "Kunde / Anlage ändern", icon: Pencil, onSelect: onZuordnungAendern },
     ...(zuordnungAenderbar ? [{ label: "Zuordnung ändern", icon: FolderTree, onSelect: () => setZuordnungOffen(true) }] : []),
-    ...(kannLoeschen ? (["trenner", { label: "Vorgang löschen", icon: Trash2, destruktiv: true, onSelect: onLoeschen }] as PulldownItem[]) : []),
+    ...(kannLoeschen ? (["trenner", { label: "Einsatz löschen", icon: Trash2, destruktiv: true, onSelect: onLoeschen }] as PulldownItem[]) : []),
   ];
 
   const ueberfaellig = !!vorgang.faelligkeit_am && vorgang.faelligkeit_am.slice(0, 10) < heuteIso() && !geschlossen;
@@ -184,7 +184,7 @@ export function VorgangKopf({
             {breit && (
               <>
                 <button type="button" onClick={onZurueck} className="inline-flex items-center gap-1.5 hover:text-label">
-                  ← Vorgänge
+                  ← Einsätze
                 </button>
                 <span className="text-label3" aria-hidden="true">/</span>
               </>
@@ -194,7 +194,7 @@ export function VorgangKopf({
             {!breit && (vorgang.projekt_name || vorgang.auftrag_titel) && (
               <>
                 <span className="text-label3" aria-hidden="true">·</span>
-                <VerknuepfungPfad vorgang={vorgang} linksAktiv={pfadLinksAktiv} navigate={navigate} className="mb-0!" />
+                <EinsatzAuftragZeile vorgang={vorgang} layout={layout} linksAktiv={pfadLinksAktiv} navigate={navigate} className="mb-0!" />
               </>
             )}
           </div>
@@ -222,10 +222,10 @@ export function VorgangKopf({
       )}
 
       <div>
-        {dicht && breit && <VerknuepfungPfad vorgang={vorgang} linksAktiv={pfadLinksAktiv} navigate={navigate} />}
+        {dicht && breit && <EinsatzAuftragZeile vorgang={vorgang} layout={layout} linksAktiv={pfadLinksAktiv} navigate={navigate} />}
         {!dicht && (
           <>
-            <VerknuepfungPfad vorgang={vorgang} linksAktiv={pfadLinksAktiv} navigate={navigate} />
+            <EinsatzAuftragZeile vorgang={vorgang} layout={layout} linksAktiv={pfadLinksAktiv} navigate={navigate} />
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-sekundaer text-label2">{vorgang.vorgangsnummer}</span>
               <VorgangStatusPille status={vorgang.status} />
@@ -246,7 +246,7 @@ export function VorgangKopf({
           </div>
           {dicht && breit && (
             <button type="button" onClick={onFolgeVorgang} className="btn-ap px-3 text-sekundaer">
-              <GitBranch size={14} strokeWidth={1.75} aria-hidden="true" /> Folge-Vorgang
+              <GitBranch size={14} strokeWidth={1.75} aria-hidden="true" /> Weiterer Einsatz
             </button>
           )}
         </div>

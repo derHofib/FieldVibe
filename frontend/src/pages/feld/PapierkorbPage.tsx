@@ -23,7 +23,7 @@ const ENTITY_TYP_LABEL: Record<PapierkorbEntityTyp, string> = {
   kunde: "Kunde",
   anlage: "Anlage",
   vertrag: "Vertrag",
-  vorgang: "Vorgang",
+  vorgang: "Einsatz",
   standort: "Standort",
   termin: "Termin",
   pruefzyklus: "Prüfzyklus",
@@ -40,7 +40,7 @@ const ENTITY_TYP_LABEL: Record<PapierkorbEntityTyp, string> = {
   inventurzyklus: "Inventurzyklus",
   fahrzeug_zuweisung: "Fahrzeug-Zuweisung",
   tag: "Tag",
-  vorgang_anfrage: "Vorgangsanfrage",
+  vorgang_anfrage: "Auftragsanfrage",
   vor_ort_kontakt: "Kontakt vor Ort",
 };
 

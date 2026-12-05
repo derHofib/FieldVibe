@@ -54,6 +54,6 @@ describe("VorgangStatusAktionen", () => {
     render(<VorgangStatusAktionen status="neu" darfAendern pending={false} onWaehle={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: /Status ändern/ }));
     expect(screen.queryByRole("menuitem", { name: /Abgerechnet/ })).toBeNull();
-    expect(screen.getByRole("menuitem", { name: /Vorgang stornieren/ })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: /Einsatz stornieren/ })).toBeTruthy();
   });
 });

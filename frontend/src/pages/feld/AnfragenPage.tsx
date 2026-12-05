@@ -60,7 +60,7 @@ function AnfrageKarte({ anfrage }: { anfrage: VorgangAnfrage }) {
       )}
       {anfrage.status === "angenommen" && anfrage.vorgang_id && (
         <Link to={`/vorgaenge/${anfrage.vorgang_id}`} className="mt-2 inline-block text-sekundaer font-medium text-tint-text hover:underline">
-          Zum Vorgang {anfrage.vorgang_nummer ?? ""}
+          Zum Einsatz {anfrage.vorgang_nummer ?? ""}
         </Link>
       )}
       {anfrage.ablehnungsgrund && (
@@ -115,7 +115,7 @@ function AnfrageKarte({ anfrage }: { anfrage: VorgangAnfrage }) {
                   disabled={annehmen.isPending}
                   className="btn-touch btn-ap-primary flex-1 disabled:opacity-50"
                 >
-                  Vorgang anlegen
+                  Auftrag anlegen
                 </button>
                 <button
                   onClick={() => setZeigeAnnehmen(false)}
@@ -192,7 +192,7 @@ export function AnfragenPage() {
 
   return (
     <div className="space-y-4">
-      <FeldSeitenkopf titel="Vorgangsanfragen" />
+      <FeldSeitenkopf titel="Auftragsanfragen" />
       {anfragen && anfragen.length > 0 && (
         <FilterLeiste felder={felder} zustand={zustand} suchPlatzhalter="Anfragen durchsuchen…" />
       )}

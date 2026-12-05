@@ -6,7 +6,7 @@ import { Logo } from "./brand/Logo";
 const TEXTE = {
   app: {
     titel: ["Der ganze Betrieb.", "Ein Blick."],
-    text: "Vorgänge, Termine, Zeiten und Rechnungen für Handwerksbetriebe, im Büro und auf der Baustelle.",
+    text: "Einsätze, Termine, Zeiten und Rechnungen für Handwerksbetriebe, im Büro und auf der Baustelle.",
   },
   portal: {
     titel: ["Ihre Aufträge.", "Immer im Blick."],

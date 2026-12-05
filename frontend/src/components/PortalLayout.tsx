@@ -9,7 +9,7 @@ import { SeitenGrenze } from "./ErrorBoundary";
 
 const NAV_ITEMS = [
   { to: "/portal/uebersicht", label: "Übersicht" },
-  { to: "/portal/vorgaenge", label: "Aufträge" },
+  { to: "/portal/auftraege", label: "Aufträge" },
   { to: "/portal/anfragen", label: "Anfragen" },
   { to: "/portal/angebote", label: "Angebote" },
   { to: "/portal/rechnungen", label: "Rechnungen" },

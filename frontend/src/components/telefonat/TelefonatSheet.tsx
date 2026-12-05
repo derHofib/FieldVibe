@@ -374,12 +374,12 @@ function TelefonatSheetInhalt({
             )}
             {!vorgangFest && erkannt.offene_vorgaenge.length > 1 && (
               <p>
-                Offene Vorgänge: {erkannt.offene_vorgaenge.map((v) => v.vorgangsnummer).join(", ")} – unten auswählen.
+                Offene Einsätze: {erkannt.offene_vorgaenge.map((v) => v.vorgangsnummer).join(", ")} – unten auswählen.
               </p>
             )}
             {!vorgangFest && erkannt.offene_vorgaenge.length === 1 && (
               <p>
-                Offener Vorgang: {erkannt.offene_vorgaenge[0].vorgangsnummer} · {erkannt.offene_vorgaenge[0].titel}
+                Offener Einsatz: {erkannt.offene_vorgaenge[0].vorgangsnummer} · {erkannt.offene_vorgaenge[0].titel}
               </p>
             )}
             <button type="button" onClick={uebernimmErkennung} className="btn-touch font-semibold underline-offset-2 hover:underline">
@@ -487,10 +487,10 @@ function TelefonatSheetInhalt({
         </Feld>
 
         {kundeId && !vorgangFest && !istBearbeiten && (
-          <Feld label="Vorgang (optional)">
+          <Feld label="Einsatz (optional)">
             {(p) => (
               <Select id={p.id} value={form.vorgangId} onChange={(e) => aendere({ vorgangId: e.target.value })}>
-                <option value="">Ohne Vorgang</option>
+                <option value="">Ohne Einsatz</option>
                 {vorgangOptionen.map((v) => (
                   <option key={v.id} value={v.id}>
                     {v.vorgangsnummer} · {v.titel}
@@ -581,7 +581,7 @@ function TelefonatSheetInhalt({
               <IconBadge icon={Bell} tone="violet" size="sm" />
               <div className="min-w-0 flex-1">
                 <div id={`${uid}-rueckruf`} className="text-zeile text-label">Rückruf</div>
-                <div className="text-meta text-label2">Erinnert dich und zeigt „Rückruf“ am Vorgang</div>
+                <div className="text-meta text-label2">Erinnert dich und zeigt „Rückruf“ am Einsatz</div>
               </div>
               <Switch ariaLabel="Rückruf" checked={form.rueckrufAn} onChange={(rueckrufAn) => aendere({ rueckrufAn })} />
             </GroupedListRow>
@@ -611,7 +611,7 @@ function TelefonatSheetInhalt({
                 <div className="min-w-0 flex-1">
                   <div className="text-zeile text-label">Als Arbeitszeit buchen</div>
                   <div className="text-meta text-label2">
-                    {!Number.isNaN(dauerMin) && dauerMin > 0 ? `${Math.ceil(dauerMin)} Min` : "Dauer eintragen"} auf diesen Vorgang, abrechenbar
+                    {!Number.isNaN(dauerMin) && dauerMin > 0 ? `${Math.ceil(dauerMin)} Min` : "Dauer eintragen"} auf diesen Einsatz, abrechenbar
                   </div>
                 </div>
                 <Switch ariaLabel="Als Arbeitszeit buchen" checked={form.arbeitszeit} onChange={(arbeitszeit) => aendere({ arbeitszeit })} />

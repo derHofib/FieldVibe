@@ -90,7 +90,7 @@ export function AnlageQrSuche({
           {fremderKunde ? (
             <p className="mt-2 text-sekundaer text-st-fehlt">Diese Anlage gehört zu einem anderen Kunden und kann nicht zugeordnet werden.</p>
           ) : schonDa ? (
-            <p className="mt-2 text-sekundaer text-label2">Ist diesem Vorgang bereits zugeordnet.</p>
+            <p className="mt-2 text-sekundaer text-label2">Ist diesem Einsatz bereits zugeordnet.</p>
           ) : (
             <button
               type="button"
@@ -98,7 +98,7 @@ export function AnlageQrSuche({
               onClick={() => onZuordnen(treffer.id)}
               className="btn-touch btn-ap-primary mt-2 px-4"
             >
-              Dem Vorgang zuordnen
+              Dem Einsatz zuordnen
             </button>
           )}
         </div>

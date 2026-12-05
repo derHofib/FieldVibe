@@ -87,7 +87,7 @@ export function ProfilArbeitszeitKarte() {
           className="mb-3 flex items-center gap-2 rounded-[var(--radius-ap-md)] bg-live-bg px-3 py-2.5 text-fliess text-label"
         >
           <span className="min-w-0 flex-1 truncate">
-            {laufend.vorgangsnummer ?? "Ohne Vorgang"}
+            {laufend.vorgangsnummer ?? "Ohne Einsatz"}
             {laufend.taetigkeit ? ` · ${laufend.taetigkeit}` : ""}
           </span>
           <span className="shrink-0 text-sekundaer tabular-nums text-label2">seit {formatUhrzeit(laufend.start_at)}</span>
@@ -210,11 +210,11 @@ export function ProfilVorgaengeKarte({ listeLink, kurzliste = false }: { listeLi
   if (!data) return null;
 
   return (
-    <section className="card-ap flex h-full flex-col p-4" aria-label="Meine offenen Vorgänge">
+    <section className="card-ap flex h-full flex-col p-4" aria-label="Meine offenen Einsätze">
       <KartenKopf
         icon={ListChecks}
         tone="indigo"
-        titel="Meine offenen Vorgänge"
+        titel="Meine offenen Einsätze"
         rechts={<span className="text-fliess text-label2">{mehr ? `${items.length}+` : items.length}</span>}
       />
       {items.length === 0 ? (

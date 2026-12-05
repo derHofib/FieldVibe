@@ -105,7 +105,7 @@ export function KundeVorOrtTab({
                 if (
                   await bestaetigen({
                     titel: `${name} löschen?`,
-                    text: "Der Kontakt wird auch von allen Aufträgen und Vorgängen entfernt.",
+                    text: "Der Kontakt wird auch von allen Aufträgen und Einsätzen entfernt.",
                     bestaetigenLabel: "Löschen",
                     destruktiv: true,
                   })
@@ -161,7 +161,7 @@ export function KundeVorOrtTab({
           text={
             gefiltert
               ? "Kein Kontakt vor Ort gefunden."
-              : "Noch keine Kontakte vor Ort. Sie entstehen an Aufträgen und Vorgängen oder hier direkt am Kunden."
+              : "Noch keine Kontakte vor Ort. Sie entstehen an Aufträgen und Einsätzen oder hier direkt am Kunden."
           }
         />
       ) : (

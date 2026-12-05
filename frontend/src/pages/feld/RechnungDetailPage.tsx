@@ -117,7 +117,7 @@ function PositionsVorschlaege({ rechnungId, vorgangId }: { rechnungId: string; v
     <div className="mb-3 rounded-[var(--radius-ap-md)] bg-fill p-3">
       <div className="mb-2 flex items-center gap-1.5">
         <ListChecks size={13} strokeWidth={2} className="text-label2" />
-        <p className="text-sekundaer font-bold text-label">Vorschläge aus dem Vorgang</p>
+        <p className="text-sekundaer font-bold text-label">Vorschläge aus dem Einsatz</p>
       </div>
       <div className="space-y-1.5">
         {(vorschlaege ?? []).map((v: RechnungPositionVorschlag, i) => (
@@ -822,7 +822,7 @@ export function RechnungDetailPage({ id: idProp }: { id?: string } = {}) {
                 onClick={() => setShowVorgang(true)}
                 className="btn-touch text-sekundaer font-medium text-tint-text"
               >
-                + Vorgang
+                + Einsatz
               </button>
               <button
                 onClick={() => {

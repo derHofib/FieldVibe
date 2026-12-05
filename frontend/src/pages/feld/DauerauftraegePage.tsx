@@ -50,7 +50,7 @@ export function DauerauftraegePage() {
         <SeitenKopf
           titel="Daueraufträge"
           anzahl={dauerauftraege?.length}
-          untertitel="Wiederkehrende Aufträge im Überblick. Die daraus erzeugten Vorgänge erscheinen zusätzlich ganz normal in der Vorgangsliste."
+          untertitel="Wiederkehrende Aufträge im Überblick. Die daraus erzeugten Aufträge erscheinen zusätzlich ganz normal in der Auftragsliste."
         >
           <button type="button" onClick={() => navigate("/dauerauftraege/neu")} className="btn-ap-primary">
             <Plus size={14} strokeWidth={2.5} aria-hidden="true" />
@@ -64,7 +64,7 @@ export function DauerauftraegePage() {
         ) : !dauerauftraege || dauerauftraege.length === 0 ? (
           <EmptyState
             icon={Repeat}
-            text="Noch keine Dauer-Aufträge angelegt. Ein Dauer-Auftrag erzeugt wiederkehrende Vorgänge automatisch."
+            text="Noch keine Dauer-Aufträge angelegt. Ein Dauer-Auftrag erzeugt wiederkehrende Aufträge automatisch."
           />
         ) : (
           <SortierbareTabelle
@@ -86,7 +86,7 @@ export function DauerauftraegePage() {
         aktionen={<RundKnopf icon={Plus} label="Neuer Dauer-Auftrag" to="/dauerauftraege/neu" primaer />}
       />
       <p className="text-sekundaer text-label2">
-        Wiederkehrende Aufträge im Überblick – die daraus erzeugten Vorgänge erscheinen zusätzlich
+        Wiederkehrende Aufträge im Überblick – die daraus erzeugten Aufträge erscheinen zusätzlich
         ganz normal im Feed.
       </p>
 
@@ -97,7 +97,7 @@ export function DauerauftraegePage() {
       ) : !dauerauftraege || dauerauftraege.length === 0 ? (
         <EmptyState
           icon={Repeat}
-          text="Noch keine Dauer-Aufträge angelegt. Ein Dauer-Auftrag erzeugt wiederkehrende Vorgänge automatisch."
+          text="Noch keine Dauer-Aufträge angelegt. Ein Dauer-Auftrag erzeugt wiederkehrende Aufträge automatisch."
           action={
             <button type="button" onClick={() => navigate("/dauerauftraege/neu")} className={NEU_BUTTON_KLASSE}>
               + Neuer Dauer-Auftrag

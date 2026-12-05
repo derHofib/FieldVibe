@@ -75,7 +75,7 @@ export function SearchPage() {
           groesse="mobil"
           value={eingabe}
           onChange={setEingabe}
-          placeholder="Kunde, Anlage, Vorgangsnummer, #Tag…"
+          placeholder="Kunde, Anlage, Einsatznummer, #Tag…"
           className="flex-1"
         />
         <button type="button" onClick={() => navigate(-1)} className="btn-touch shrink-0 text-zeile text-tint-text">

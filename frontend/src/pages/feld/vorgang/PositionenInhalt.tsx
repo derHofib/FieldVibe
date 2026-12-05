@@ -424,7 +424,7 @@ export function PositionenInhalt({
             disabled={angebotAusVorgangMutation.isPending}
             className="btn-touch mb-2 btn-ap w-full px-3 py-1.5 text-sekundaer"
           >
-            + Angebot aus diesem Vorgang erstellen
+            + Angebot aus diesem Einsatz erstellen
           </button>
         )}
 
@@ -434,7 +434,7 @@ export function PositionenInhalt({
             disabled={rechnungAusVorgangMutation.isPending}
             className="btn-touch mb-2 btn-ap w-full px-3 py-1.5 text-sekundaer"
           >
-            + Rechnung aus diesem Vorgang erstellen
+            + Rechnung aus diesem Einsatz erstellen
           </button>
         )}
 
