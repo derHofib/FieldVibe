@@ -9,6 +9,7 @@ from app.models.anlage import Anlage
 from app.models.auftrag import Auftrag
 from app.models.kunde import Kunde
 from app.models.projekt import Projekt
+from app.models.user import User
 from app.models.vorgang import Vorgang
 from app.models.vorgang_event import VorgangEvent
 from app.schemas.anlage import AnlageRead, AuftragAnlageRead, AuftragAnlageVorgang
@@ -243,7 +244,10 @@ async def create_auftrag_kommentar(
         "auftrag_event",
         {"auftrag_id": str(auftrag.id), "event_id": event.id, "event_type": "kommentar"},
     )
-    return to_read_model(event, AuftragVerlaufEintrag)
+    eintrag = to_read_model(event, AuftragVerlaufEintrag)
+    autor = await session.get(User, auth.user_id)
+    eintrag.autor_name = autor.name if autor else None
+    return eintrag
 
 
 @router.put(

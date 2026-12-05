@@ -619,10 +619,15 @@ async def verlauf(
             z[0]: z[1]
             for z in await session.execute(select(Vorgang.id, Vorgang.vorgangsnummer).where(Vorgang.id.in_(vorgang_ids)))
         }
+    autoren: dict[UUID, str] = {}
+    autor_ids = {e.author_user_id for e in events if e.author_user_id}
+    if autor_ids:
+        autoren = {z[0]: z[1] for z in await session.execute(select(User.id, User.name).where(User.id.in_(autor_ids)))}
     ergebnis = []
     for e in events:
         eintrag = to_read_model(e, AuftragVerlaufEintrag)
         eintrag.vorgangsnummer = nummern.get(e.vorgang_id) if e.vorgang_id else None
+        eintrag.autor_name = autoren.get(e.author_user_id) if e.author_user_id else None
         ergebnis.append(eintrag)
     return ergebnis
 
@@ -656,7 +661,10 @@ def liste_stmt(
     if status_liste:
         stmt = stmt.where(Auftrag.status.in_(status_liste))
     if nur_offen:
-        stmt = stmt.where(Auftrag.status.in_(OFFENE_AUFTRAG_STATUS))
+        # Ein Auftrag ohne Einsaetze behaelt seinen Status; "in Arbeit" ohne jeden Einsatz waere aber irrefuehrend
+        # offen (Reste nach dem Umhaengen des letzten Einsatzes).
+        hat_einsatz = exists().where(Vorgang.auftrag_id == Auftrag.id, Vorgang.geloescht_am.is_(None))
+        stmt = stmt.where(Auftrag.status.in_(OFFENE_AUFTRAG_STATUS), or_(Auftrag.status != "in_arbeit", hat_einsatz))
     if kunde_id:
         stmt = stmt.where(Auftrag.kunde_id == kunde_id)
     if projekt_id:

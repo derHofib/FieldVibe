@@ -217,6 +217,8 @@ class AuftragVerlaufEintrag(VorgangEventRead):
     vorgang_id: UUID | None = None
     vorgangsnummer: str | None = None
     auftrag_id: UUID | None = None
+    # Name des Autors (Nutzer); None bei System-/Portal-Eintraegen. Spart dem Office das Laden der Nutzerliste.
+    autor_name: str | None = None
 
 
 class AuftragKommentarCreate(BaseModel):

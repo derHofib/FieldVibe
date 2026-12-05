@@ -3,7 +3,7 @@ Anlage-Event. Gemeinsam fuer POST /api/vorgaenge und POST /api/auftraege (erster
 from uuid import UUID
 
 from fastapi import HTTPException, status
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -227,3 +227,38 @@ async def eigenen_auftrag_anlegen(
     await session.flush()
     await session.refresh(auftrag)
     return auftrag
+
+
+async def einsatz_umgehaengt(session: AsyncSession, auth: AuthContext, vorgang: Vorgang, alter_auftrag_id: UUID) -> None:
+    """Folgen eines Umhaengens in einen anderen Auftrag: der Verlauf des Einsatzes zieht mit, und ein leerer, vom
+    System angelegter Auftrag (keine Einsaetze, Belege, Kommentare, Aufgaben oder Kontakte; Titel = Titel des
+    Einsatzes) kommt in den Papierkorb, damit keine Leichen entstehen. Ein von Hand angelegter oder benutzter leerer
+    Auftrag bleibt bestehen."""
+    from app.models.angebot import Angebot
+    from app.models.projekt import ProjektAufgabe
+    from app.models.rechnung import Rechnung
+    from app.models.vor_ort_kontakt import VorOrtKontaktZuordnung
+    from app.services import papierkorb_service
+
+    await session.flush()
+    await session.execute(
+        update(VorgangEvent)
+        .where(VorgangEvent.vorgang_id == vorgang.id, VorgangEvent.auftrag_id != vorgang.auftrag_id)
+        .values(auftrag_id=vorgang.auftrag_id)
+        .execution_options(synchronize_session=False)
+    )
+    alter = await session.get(Auftrag, alter_auftrag_id)
+    if alter is None or alter.geloescht_am is not None or alter.titel != vorgang.titel:
+        return
+    belegt = [
+        select(Vorgang.id).where(Vorgang.auftrag_id == alter.id, Vorgang.geloescht_am.is_(None)),
+        select(Angebot.id).where(Angebot.auftrag_id == alter.id, Angebot.geloescht_am.is_(None)),
+        select(Rechnung.id).where(Rechnung.auftrag_id == alter.id, Rechnung.geloescht_am.is_(None)),
+        select(VorgangEvent.id).where(VorgangEvent.auftrag_id == alter.id),
+        select(ProjektAufgabe.id).where(ProjektAufgabe.auftrag_id == alter.id, ProjektAufgabe.geloescht_am.is_(None)),
+        select(VorOrtKontaktZuordnung.id).where(VorOrtKontaktZuordnung.auftrag_id == alter.id),
+    ]
+    for stmt in belegt:
+        if await session.scalar(stmt.limit(1)) is not None:
+            return
+    await papierkorb_service.soft_delete(session, entity_typ="auftrag", entity_id=alter.id, actor_user_id=auth.user_id)

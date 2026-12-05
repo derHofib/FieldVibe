@@ -48,6 +48,7 @@ from app.schemas.vorgang_abhaengigkeit import (
 )
 from app.services.vorgang_anlage_service import (
     eigenen_auftrag_anlegen,
+    einsatz_umgehaengt,
     naechste_einsatz_position,
     validate_anlage_fuer_kunde,
     vorgang_anlegen,
@@ -840,7 +841,9 @@ async def update_vorgang(
             detail="Projekt nicht gefunden oder gehört nicht zum eigenen Mandanten",
         )
 
-    if changes.get("auftrag_id") is not None and await session.get(Auftrag, changes["auftrag_id"]) is None:
+    if changes.get("auftrag_id") is not None and not (
+        (ziel := await session.get(Auftrag, changes["auftrag_id"])) is not None and ziel.geloescht_am is None
+    ):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Auftrag nicht gefunden oder gehört nicht zum eigenen Mandanten",
@@ -873,6 +876,8 @@ async def update_vorgang(
         neu=(vorgang.projekt_id, vorgang.auftrag_id),
         author_user_id=auth.user_id,
     )
+    if alte_zuordnung[1] is not None and vorgang.auftrag_id != alte_zuordnung[1]:
+        await einsatz_umgehaengt(session, auth, vorgang, alte_zuordnung[1])
 
     if (
         "zugewiesener_user_id" in changes
