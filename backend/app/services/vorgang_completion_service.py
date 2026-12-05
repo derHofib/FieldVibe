@@ -190,6 +190,8 @@ async def create_folge_vorgang(
         standort_id=quelle.standort_id,
         vertrag_id=quelle.vertrag_id,
         parent_vorgang_id=quelle.id,
+        # Der Trigger legt den Folge-Vorgang in den Auftrag der Quelle; das Projekt folgt dem Auftrag (0118).
+        projekt_id=quelle.projekt_id,
         titel=quelle.titel,
         beschreibung=quelle.beschreibung,
         abrechnungsart=quelle.abrechnungsart,

@@ -152,6 +152,11 @@ class VorgangRead(BaseModel):
     # vorgaenge.eigenstaendig_setzen serverseitig null.
     projekt_name: str | None = None
     auftrag_titel: str | None = None
+    # Auftragsnummer (A-00001) und Stellung im Auftrag fuer "Einsatz 2 von 4"; wie auftrag_titel bei
+    # eigenstaendig gefuehrten Vorgaengen ohne Recht ausgeblendet (auftragsnummer null, Anzahl 0).
+    auftragsnummer: str | None = None
+    einsatz_position: int = 0
+    auftrag_einsaetze_gesamt: int = 0
     # Feed/Listen: Hauptkontakt der naechsten Ebene (Vorgang, Auftrag, Projekt), im Batch gesetzt.
     hauptkontakt_vor_ort: VorOrtHauptkontaktKurz | None = None
     # Nur im Detail (GET /api/vorgaenge/{id}): alle effektiven Kontakte vor Ort mit Herkunft sowie

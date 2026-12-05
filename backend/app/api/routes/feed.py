@@ -335,10 +335,17 @@ async def get_feed(
         zeilen = await session.execute(select(Projekt.id, Projekt.name).where(Projekt.id.in_(projekt_ids)))
         projekt_namen = {z[0]: z[1] for z in zeilen}
     auftrag_titel: dict[UUID, str] = {}
+    auftrag_nummern: dict[UUID, str] = {}
+    einsaetze_gesamt: dict[UUID, int] = {}
     auftrag_ids = {v.auftrag_id for v in page if v.auftrag_id}
     if auftrag_ids:
-        zeilen = await session.execute(select(Auftrag.id, Auftrag.titel).where(Auftrag.id.in_(auftrag_ids)))
-        auftrag_titel = {z[0]: z[1] for z in zeilen}
+        zeilen = await session.execute(
+            select(Auftrag.id, Auftrag.titel, Auftrag.auftragsnummer).where(Auftrag.id.in_(auftrag_ids))
+        )
+        for auftrag_id, titel, nummer in zeilen:
+            auftrag_titel[auftrag_id] = titel
+            auftrag_nummern[auftrag_id] = nummer
+        einsaetze_gesamt = await vorgang_verknuepfung_service.einsaetze_je_auftrag(session, auftrag_ids)
 
     hauptkontakte = await hauptkontakte_fuer_vorgaenge(
         session,
@@ -448,6 +455,11 @@ async def get_feed(
                 zugewiesener_name=zugewiesener_name,
                 projekt_name=projekt_namen.get(vorgang.projekt_id) if zuordnung_sichtbar and vorgang.projekt_id else None,
                 auftrag_titel=auftrag_titel.get(vorgang.auftrag_id) if zuordnung_sichtbar and vorgang.auftrag_id else None,
+                auftragsnummer=auftrag_nummern.get(vorgang.auftrag_id) if zuordnung_sichtbar and vorgang.auftrag_id else None,
+                einsatz_position=vorgang.einsatz_position,
+                auftrag_einsaetze_gesamt=(
+                    einsaetze_gesamt.get(vorgang.auftrag_id, 0) if zuordnung_sichtbar and vorgang.auftrag_id else 0
+                ),
             )
         )
 

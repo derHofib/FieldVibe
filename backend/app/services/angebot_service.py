@@ -246,12 +246,16 @@ async def _auftrag_zur_annahme(session: AsyncSession, angebot: Angebot, mandant_
     if angebot.vorgang_id is not None:
         bestehender = await session.get(Vorgang, angebot.vorgang_id)
         if bestehender is not None and bestehender.geloescht_am is None:
+            if angebot.auftrag_id is None:
+                angebot.auftrag_id = bestehender.auftrag_id
             return bestehender.id
 
     vorgang = Vorgang(
         mandant_id=mandant_id,
         vorgangsnummer=await next_vorgangsnummer(session, mandant_id),
         kunde_id=angebot.kunde_id,
+        # Hat das Angebot schon einen Auftrag, wird der Einsatz dort angelegt, sonst legt der Trigger einen an.
+        auftrag_id=angebot.auftrag_id,
         titel=f"Auftrag aus Angebot {angebot.angebotsnummer}",
         beschreibung="Automatisch angelegt nach Annahme des Angebots.",
         abrechnungsart="festpreis",
@@ -262,6 +266,8 @@ async def _auftrag_zur_annahme(session: AsyncSession, angebot: Angebot, mandant_
     )
     session.add(vorgang)
     await session.flush()
+    if angebot.auftrag_id is None:
+        angebot.auftrag_id = vorgang.auftrag_id
     session.add(
         VorgangEvent(
             mandant_id=mandant_id,

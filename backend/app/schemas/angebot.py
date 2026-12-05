@@ -182,6 +182,7 @@ class AngebotRead(BaseModel):
     erstellt_via: Literal["app", "ki"] = "app"
     kunde_id: UUID
     vorgang_id: UUID | None
+    auftrag_id: UUID | None = None
     angebotsnummer: str
     status: str
     mwst_satz: Decimal

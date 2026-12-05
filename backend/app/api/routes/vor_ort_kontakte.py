@@ -5,7 +5,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import AuthContext, get_current_user, get_db, require_recht, require_roles
-from app.api.routes.auftraege import _require_auftrag
+from app.services.auftrag_service import require_auftrag as _require_auftrag
 from app.api.routes.projekte import _require_projekt
 from app.models.kunde import Kunde
 from app.models.vor_ort_kontakt import VorOrtKontakt, VorOrtKontaktZuordnung

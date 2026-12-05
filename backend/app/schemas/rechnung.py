@@ -204,6 +204,9 @@ class AbrechenbarerVorgang(BaseModel):
 class RechnungCreate(BaseModel):
     kunde_id: UUID
     vorgang_id: UUID | None = None
+    # Auftrag, dem die Rechnung zugeordnet wird (z. B. Sammelrechnung ueber mehrere Einsaetze); mit vorgang_id
+    # muss der Vorgang in diesem Auftrag liegen, ohne vorgang_id bleibt die Rechnung am Auftrag.
+    auftrag_id: UUID | None = None
     # betrag_netto bleibt der einfache Weg fuer eine einzelne Abschlussrechnung
     # ohne eigene Positionen (unveraendertes Verhalten aus Phase 6). Werden
     # positionen mitgegeben, wird betrag_netto beim Lesen durch deren Summe
@@ -307,6 +310,7 @@ class RechnungRead(BaseModel):
     erstellt_via: Literal["app", "ki"] = "app"
     kunde_id: UUID
     vorgang_id: UUID | None
+    auftrag_id: UUID | None = None
     rechnungsnummer: str
     betrag_netto: Decimal
     mwst_satz: Decimal

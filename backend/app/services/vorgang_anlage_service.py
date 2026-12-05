@@ -3,6 +3,7 @@ Anlage-Event. Gemeinsam fuer POST /api/vorgaenge und POST /api/auftraege (erster
 from uuid import UUID
 
 from fastapi import HTTPException, status
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -200,3 +201,29 @@ async def vorgang_anlegen(session: AsyncSession, auth: AuthContext, body: Vorgan
         auth.mandant_id, "feed_update", {"vorgang_id": str(vorgang.id), "reason": "erstellt"}
     )
     return vorgang
+
+
+async def naechste_einsatz_position(session: AsyncSession, auftrag_id: UUID) -> int:
+    return (await session.scalar(select(func.coalesce(func.max(Vorgang.einsatz_position), 0)).where(Vorgang.auftrag_id == auftrag_id)) or 0) + 1
+
+
+async def eigenen_auftrag_anlegen(
+    session: AsyncSession, auth: AuthContext, vorgang: Vorgang, *, projekt_id: UUID | None
+) -> Auftrag:
+    """Neuer Auftrag mit den Daten des Vorgangs (wie der Trigger beim Anlegen), fuer das Herausloesen eines
+    Einsatzes aus seinem bisherigen Auftrag."""
+    auftrag = Auftrag(
+        mandant_id=vorgang.mandant_id,
+        projekt_id=projekt_id,
+        kunde_id=vorgang.kunde_id,
+        standort_id=vorgang.standort_id,
+        einheit=vorgang.einheit,
+        titel=vorgang.titel,
+        beschreibung=vorgang.beschreibung,
+        erstellt_von=auth.user_id,
+        erstellt_via=erstellt_via_aus(auth),
+    )
+    session.add(auftrag)
+    await session.flush()
+    await session.refresh(auftrag)
+    return auftrag

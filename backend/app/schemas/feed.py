@@ -35,6 +35,9 @@ class FeedCard(BaseModel):
     # vorgaenge.eigenstaendig_setzen (siehe vorgang_verknuepfung_service).
     projekt_name: str | None = None
     auftrag_titel: str | None = None
+    auftragsnummer: str | None = None
+    einsatz_position: int = 0
+    auftrag_einsaetze_gesamt: int = 0
 
 
 class FeedResponse(BaseModel):

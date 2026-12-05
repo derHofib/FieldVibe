@@ -46,7 +46,12 @@ from app.schemas.vorgang_abhaengigkeit import (
     VorgangAbhaengigkeitenListe,
     VorgangAbhaengigkeitRead,
 )
-from app.services.vorgang_anlage_service import validate_anlage_fuer_kunde, vorgang_anlegen
+from app.services.vorgang_anlage_service import (
+    eigenen_auftrag_anlegen,
+    naechste_einsatz_position,
+    validate_anlage_fuer_kunde,
+    vorgang_anlegen,
+)
 from app.services import berechtigung_service, papierkorb_service, vor_ort_kontakt_service, vorgang_anlagen_service
 from app.services.audit_service import ki_schreibzugriff_protokollieren, log_action
 from app.services.audit_service import export_protokollieren
@@ -726,6 +731,16 @@ async def update_vorgang(
     alter_kunde_id = vorgang.kunde_id
     alte_zuordnung = (vorgang.projekt_id, vorgang.auftrag_id)
 
+    if "auftrag_id" in changes and changes["auftrag_id"] is None:
+        # Jeder Einsatz braucht einen Auftrag: auftrag_id=null loest ihn in einen neuen, eigenen Auftrag heraus
+        # (Daten vom Vorgang). Das Projekt bleibt, es sei denn, dasselbe PATCH setzt ein anderes.
+        if vorgang.verknuepfung_eigenstaendig:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Vorgang wird eigenständig geführt")
+        eigener = await eigenen_auftrag_anlegen(
+            session, auth, vorgang, projekt_id=changes.get("projekt_id", vorgang.projekt_id)
+        )
+        changes["auftrag_id"] = eigener.id
+
     if "projekt_id" in changes or "auftrag_id" in changes:
         # Regel "eine Kette": der Auftrag bestimmt das Projekt. Unveraenderte
         # Werte (PATCH mit vollem Formular) sind kein Zuordnungswechsel.
@@ -746,6 +761,7 @@ async def update_vorgang(
                     status_code=status.HTTP_409_CONFLICT, detail="Vorgang wird eigenständig geführt"
                 )
             changes["projekt_id"], changes["auftrag_id"] = neue_zuordnung
+            changes["einsatz_position"] = await naechste_einsatz_position(session, neue_zuordnung[1])
 
     if "kunde_id" in changes:
         neuer_kunde_id = changes["kunde_id"]
