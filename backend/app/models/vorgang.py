@@ -108,7 +108,7 @@ class Vorgang(SoftDeleteMixin, TimestampMixin, Base):
         UUID(as_uuid=True), ForeignKey("auftraege.id"), nullable=True, server_default=FetchedValue()
     )
     # Reihenfolge im Auftrag; 0 = der Trigger setzt max+1.
-    einsatz_position: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    einsatz_position: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
     # "Eigenstaendig fuehren": Zuordnung zu Projekt/Auftrag ist eingefroren
     # (kein Mitziehen beim Projektwechsel des Auftrags, kein Zuordnungswechsel)
     # und wird Nutzern ohne Recht vorgaenge.eigenstaendig_setzen ausgeblendet.
