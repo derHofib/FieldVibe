@@ -376,6 +376,7 @@ async def delete_prefix(prefix: str) -> int:
     Praefixbildung darf nie einen ganzen Bereich leeren."""
     if not prefix.endswith("/") or prefix.count("/") < 2 or prefix.startswith("/"):
         raise ValueError(f"Unzulaessiger Praefix fuer das Loeschen: {prefix!r}")
+    _schreiben_erlaubt()
     return await run_in_threadpool(_delete_prefix, prefix)
 
 
