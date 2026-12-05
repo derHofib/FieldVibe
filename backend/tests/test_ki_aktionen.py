@@ -215,15 +215,15 @@ async def test_rueckgaengig_konflikt_aendert_nichts(client, make_mandant, make_u
     # Jemand ordnet den Vorgang manuell wieder dem alten Auftrag zu -> Wert ist nicht mehr "nachher".
     async with system_session(grund="test") as session:
         v = await session.get(Vorgang, vorgang.id)
-        v.auftrag_id = None
+        v.auftrag_id = alt_id
     antwort = await client.post(f"/api/ki/aktionen/{aktion.id}/rueckgaengig", headers=h)
     assert antwort.status_code == 409, antwort.text
     detail = antwort.json()["detail"]
     assert detail["konflikte"] == [
-        {"label": "V Test", "feld_label": "Auftrag", "erwartet_anzeige": "Sanierung Lindenstraße", "aktuell_anzeige": None}
+        {"label": "V Test", "feld_label": "Auftrag", "erwartet_anzeige": "Sanierung Lindenstraße", "aktuell_anzeige": "Wartung 2026"}
     ]
     assert "geändert" in detail["meldung"]
-    assert (await _vorgang(vorgang.id)).auftrag_id is None
+    assert (await _vorgang(vorgang.id)).auftrag_id == alt_id
     assert (await client.get(f"/api/ki/aktionen/{aktion.id}", headers=h)).json()["status"] == "ausgefuehrt"
 
 
