@@ -1,4 +1,5 @@
 """DB-seitige Festschreibung versendeter Rechnungen und SHA-256 der Archivobjekte."""
+import dataclasses
 import hashlib
 from datetime import date, datetime, timezone
 from decimal import Decimal
@@ -282,7 +283,10 @@ async def test_object_lock_retention_bis_fristende_wenn_aktiviert(client, make_m
     bucket = "fieldvibe-lock-test"
     storage_service._internal_client.create_bucket(Bucket=bucket, ObjectLockEnabledForBucket=True)
     monkeypatch.setattr(storage_service, "BUCKET", bucket)
-    monkeypatch.setattr(storage_service._settings, "s3_rechnungen_retention", "governance")
+    # Der Sperrmodus kommt aus dem aktiven Speicherziel, nicht mehr direkt aus den Settings.
+    monkeypatch.setattr(
+        storage_service, "_ZIEL", dataclasses.replace(storage_service._ZIEL, rechnungen_sperre="governance")
+    )
 
     _, _, h, rechnung_id = await _versendete_rechnung(client, make_mandant, make_user, make_kunde)
     async with system_session(grund="test") as session:
