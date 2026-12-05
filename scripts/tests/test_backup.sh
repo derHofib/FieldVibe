@@ -357,4 +357,63 @@ lauf "$REPO/scripts/backup.sh"
 assert_rc 1 "local-Ziel identisch mit BACKUP_DIR"
 testumgebung_loeschen
 
+# --- (m) externer Dateispeicher ------------------------------------------------------------------------
+szenario "(m) externer Dateispeicher: kein MinIO-Archiv, Markierung und Manifest-Vermerk, Satz bleibt vollstaendig"
+testumgebung_anlegen
+LAUF_ENV=(STUB_SPEICHER=extern)
+lauf "$REPO/scripts/backup.sh"
+assert_rc 0 "Lauf bei extern"
+S="$(neuester_stamp "$BD")"
+assert_datei "$BD/db-$S.dump" "DB-Dump"
+assert_datei "$BD/minio-$S.extern.txt" "Markierung statt MinIO-Archiv"
+assert_keine_datei "$BD/minio-$S.tar.gz" "kein MinIO-Archiv"
+assert_enthaelt "$BD/manifest-$S.json" '"objektspeicher": "extern"' "Manifest-Vermerk"
+assert_enthaelt "$BD/manifest-$S.json" "minio-$S.extern.txt" "Markierung im Manifest"
+assert_enthaelt "$OUT" "externen S3-Anbieter" "Log-Hinweis"
+assert_enthaelt_nicht "$T/stub.log" "tar czf" "MinIO-Archiv nicht angefordert"
+assert_eq "vollstaendig" "$(ls "$BD" | "$BASH" -c 'source "$1/scripts/backup/lib.sh"; satz_analyse' _ "$REPO" | cut -f1 | sort -u)" "Satz gilt als vollstaendig"
+lauf "$REPO/scripts/backup-pruefen.sh" --nur-pruefsummen
+assert_rc 0 "Pruefsummen-Pruefung akzeptiert Satz ohne MinIO-Archiv"
+lauf "$REPO/scripts/backup-pruefen.sh"
+assert_rc 0 "Test-Restore akzeptiert Satz ohne MinIO-Archiv"
+assert_enthaelt "$OUT" "externen S3-Anbieter" "Hinweis in der Pruefung"
+lauf "$REPO/scripts/restore.sh" minio --stamp "$S" --von lokal --ja
+assert_rc 1 "restore minio verweigert mit klarer Meldung"
+assert_enthaelt "$OUT" "kein MinIO-Archiv" "Meldung beim Restore"
+LAUF_ENV=()
+testumgebung_loeschen
+
+szenario "(m2) externer Dateispeicher mit GPG: Markierung bleibt Klartext, Rest verschluesselt, Remote-Satz vollstaendig"
+if gpg_verfuegbar; then
+  testumgebung_anlegen
+  GNUPGHOME="$FV_GNUPGHOME"
+  env_schreiben "BACKUP_GPG_RECIPIENT=$FV_GPG_EMPFAENGER" "BACKUP_TARGETS=rclone:fake:bucket/e"
+  LAUF_ENV=(STUB_SPEICHER=extern)
+  lauf "$REPO/scripts/backup.sh"
+  assert_rc 0 "verschluesselter Lauf bei extern"
+  S="$(neuester_stamp "$BD")"
+  assert_datei "$BD/db-$S.dump.gpg" "DB verschluesselt"
+  assert_datei "$BD/secrets-$S.tar.gpg" "Secrets verschluesselt"
+  assert_datei "$BD/minio-$S.extern.txt" "Markierung im Klartext"
+  assert_datei "$T/rclone-root/bucket/e/minio-$S.extern.txt" "Markierung im Ziel"
+  assert_eq "vollstaendig" "$(ls "$T/rclone-root/bucket/e" | "$BASH" -c 'source "$1/scripts/backup/lib.sh"; satz_analyse' _ "$REPO" | cut -f1 | sort -u)" "Remote-Satz vollstaendig"
+  LAUF_ENV=()
+  unset GNUPGHOME
+  testumgebung_loeschen
+else
+  skip "gpg nicht verfuegbar"
+fi
+
+szenario "(n) Status unbekannt oder lokal: MinIO-Archiv wie bisher"
+testumgebung_anlegen
+LAUF_ENV=(STUB_SPEICHER=fehler)
+lauf "$REPO/scripts/backup.sh"
+assert_rc 0 "Lauf bei unbekanntem Status"
+S="$(neuester_stamp "$BD")"
+assert_datei "$BD/minio-$S.tar.gz" "MinIO-Archiv trotzdem gesichert"
+assert_enthaelt "$OUT" "Dateispeicher-Status nicht ermittelbar" "Warnung"
+assert_enthaelt "$BD/manifest-$S.json" '"objektspeicher": "unbekannt"' "Vermerk unbekannt"
+LAUF_ENV=()
+testumgebung_loeschen
+
 test_ende

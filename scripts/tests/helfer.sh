@@ -198,6 +198,11 @@ if [[ "$1" == "compose" ]]; then
       shift # Dienstname (postgres)
       cmd="$1"; shift
       case "$cmd" in
+        python)
+          # app.speicher_status: STUB_SPEICHER = lokal (Standard) | extern | fehler
+          if [[ "${STUB_SPEICHER:-lokal}" == "fehler" ]]; then echo "unbekannt"; exit 1; fi
+          echo "${STUB_SPEICHER:-lokal}"
+          ;;
         pg_dump)
           if [[ -n "${STUB_DUMP_SLEEP:-}" ]]; then : >"$FV_T/dump-gestartet"; sleep "$STUB_DUMP_SLEEP"; fi
           if [[ "${STUB_DUMP_FAIL:-0}" == "1" ]]; then echo "pg_dump: stub-fehler" >&2; exit 1; fi

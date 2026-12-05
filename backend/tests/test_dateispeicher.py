@@ -651,3 +651,14 @@ async def test_rechnungsarchiv_bekommt_beim_kopieren_retention(client, admin, ma
     kopf = _lokal_client().head_object(Bucket=bucket, Key=pdf_key)
     assert kopf["ObjectLockMode"] == "GOVERNANCE"
     assert kopf["ObjectLockRetainUntilDate"].year > datetime.now(timezone.utc).year + 7
+
+
+async def test_speicher_status_fuer_das_backup(client, admin, lokal_keys, monkeypatch):
+    from app import speicher_status
+
+    assert await speicher_status._ermitteln() == "lokal"
+    await _einrichten(client, admin, _bucket_anlegen())
+    await _komplett_umschalten(client, admin, "nach_extern")
+    assert await speicher_status._ermitteln() == "extern"
+    monkeypatch.setattr(get_settings(), "speicher_nur_env", True)
+    assert await speicher_status._ermitteln() == "lokal"

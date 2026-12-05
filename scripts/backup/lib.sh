@@ -207,6 +207,18 @@ db_besitz_herstellen_und_pruefen() {
   log "Besitzpruefung von $db: $BESITZ_ERGEBNIS"
 }
 
+# stdout: lokal | extern | unbekannt -- wo die Dateien gerade liegen (app/speicher_status.py im
+# Backend-Container). Bei jedem Fehler "unbekannt": dann wird wie bisher das MinIO-Archiv gesichert,
+# statt eine Sicherung stillschweigend auszulassen.
+speicher_status() {
+  local ausgabe
+  ausgabe="$(docker compose exec -T backend python -m app.speicher_status 2>/dev/null </dev/null | tail -n 1 | tr -d '\r')" || true
+  case "$ausgabe" in
+    lokal | extern) printf '%s\n' "$ausgabe" ;;
+    *) printf 'unbekannt\n' ;;
+  esac
+}
+
 # stdout = MinIO-Datenverzeichnis als tar.gz. --volumes-from statt "exec minio
 # tar": das MinIO-Image bringt kein garantiertes tar/sh mit, ein separater
 # Alpine-Container mit geteiltem Volume ist unabhaengig vom Image-Inhalt.
@@ -291,6 +303,10 @@ satz_dateiname() {
   return 1
 }
 
+# Saetze, bei denen die Dateien beim externen S3-Anbieter lagen, haben statt des MinIO-Archivs
+# diese kleine Markierungsdatei (der Anbieter sichert die Dateien, siehe docs/DEPLOYMENT.md).
+satz_extern_markierung() { printf 'minio-%s.extern.txt\n' "$1"; }
+
 stamp_aus_dateiname() {
   local n
   n="$(basename "$1")"
@@ -326,6 +342,7 @@ manifest_schreiben() {
     if [[ -n "$commit" ]]; then printf '  "git_commit": "%s",\n' "$(json_str "$commit")"; else printf '  "git_commit": null,\n'; fi
     if [[ -n "$pgv" ]]; then printf '  "postgres_version": "%s",\n' "$(json_str "$pgv")"; else printf '  "postgres_version": null,\n'; fi
     printf '  "verschluesselt": %s,\n' "$verschl"
+    printf '  "objektspeicher": "%s",\n' "${BACKUP_OBJEKTSPEICHER:-lokal}"
     printf '  "dateien": [\n'
     for name in "$@"; do
       i=$((i + 1))
@@ -405,18 +422,28 @@ satz_erstellen() {
   fi
   mv -f -- "$verz/$db.tmp" "$verz/$db"
 
-  log "MinIO-Objektdaten..."
-  if ! minio_archiv >"$verz/$minio.tmp"; then
-    fehler "MinIO-Archiv fehlgeschlagen."
-    rm -f -- "$verz"/*-"$stamp".*
-    return 1
+  BACKUP_OBJEKTSPEICHER="$(speicher_status)"
+  if [[ "$BACKUP_OBJEKTSPEICHER" == "extern" ]]; then
+    log "Dateien liegen beim externen S3-Anbieter -- MinIO-Archiv wird ausgelassen (die Versionierung/Sicherung der Dateien liegt dort)."
+    minio="$(satz_extern_markierung "$stamp")"
+    printf 'Die Dateien (Fotos, PDFs, Anhaenge) lagen beim Sicherungszeitpunkt bei einem externen S3-Anbieter.\nDieser Satz enthaelt deshalb kein MinIO-Archiv.\n' >"$verz/$minio"
+  else
+    if [[ "$BACKUP_OBJEKTSPEICHER" == "unbekannt" ]]; then
+      warn "Dateispeicher-Status nicht ermittelbar (Backend nicht erreichbar?) -- sichere das MinIO-Archiv wie gewohnt."
+    fi
+    log "MinIO-Objektdaten..."
+    if ! minio_archiv >"$verz/$minio.tmp"; then
+      fehler "MinIO-Archiv fehlgeschlagen."
+      rm -f -- "$verz"/*-"$stamp".*
+      return 1
+    fi
+    if ! gzip -t "$verz/$minio.tmp" 2>/dev/null; then
+      fehler "MinIO-Archiv ist kein lesbares gzip (leer oder abgebrochen)."
+      rm -f -- "$verz"/*-"$stamp".*
+      return 1
+    fi
+    mv -f -- "$verz/$minio.tmp" "$verz/$minio"
   fi
-  if ! gzip -t "$verz/$minio.tmp" 2>/dev/null; then
-    fehler "MinIO-Archiv ist kein lesbares gzip (leer oder abgebrochen)."
-    rm -f -- "$verz"/*-"$stamp".*
-    return 1
-  fi
-  mv -f -- "$verz/$minio.tmp" "$verz/$minio"
 
   # Ohne .env sind nach einem Totalverlust die SSE-verschluesselten MinIO-Objekte
   # (MINIO_KMS_SECRET_KEY) und die Integrations-Zugangsdaten in der DB
@@ -436,6 +463,10 @@ satz_erstellen() {
     log "Verschluessele den Sicherungssatz fuer $BACKUP_GPG_RECIPIENT..."
     local -a verschluesselt=()
     for name in "${teile[@]}"; do
+      if [[ "$name" == *.extern.txt ]]; then
+        verschluesselt+=("$name")  # reine Markierung ohne Inhalt, nichts zu schuetzen
+        continue
+      fi
       if ! datei_verschluesseln "$verz/$name"; then
         rm -f -- "$verz"/*-"$stamp".*
         return 1
@@ -474,7 +505,7 @@ upload_verzeichnis_erstellen() {
 # --- Saetze erkennen und rotieren ---------------------------------------------------
 
 # stdin: Dateinamen. stdout: "<status><TAB><stamp><TAB><name>" je erkannter Datei.
-# status: vollstaendig (Manifest + DB + MinIO), alt (Altformat db-*.sql.gz ohne
+# status: vollstaendig (Manifest + DB + MinIO-Archiv bzw. Extern-Markierung), alt (Altformat db-*.sql.gz ohne
 # Manifest) oder unvollstaendig. Fremde Dateinamen werden ignoriert -- damit
 # fasst die Rotation nie etwas an, was nicht zu einem Sicherungssatz gehoert.
 satz_analyse() {
@@ -495,7 +526,7 @@ satz_analyse() {
       manifest:json) hat_manifest[$stamp]=1 ;;
       db:dump | db:dump.gpg) hat_db[$stamp]=1 ;;
       db:sql.gz | db:sql.gz.gpg) hat_alt[$stamp]=1 ;;
-      minio:tar.gz | minio:tar.gz.gpg) hat_minio[$stamp]=1 ;;
+      minio:tar.gz | minio:tar.gz.gpg | minio:extern.txt) hat_minio[$stamp]=1 ;;
       *) ;;
     esac
   done
