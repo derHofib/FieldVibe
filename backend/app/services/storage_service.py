@@ -330,7 +330,6 @@ async def sha256_object(key: str) -> str:
 
 async def delete_object(key: str) -> None:
     _schreiben_erlaubt()
-    _schreiben_erlaubt()
     await run_in_threadpool(_internal_client.delete_object, Bucket=BUCKET, Key=key)
 
 

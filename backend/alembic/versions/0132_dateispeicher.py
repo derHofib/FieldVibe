@@ -31,11 +31,13 @@ branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
 
+# Voller Name inkl. doppeltem Praefix: 0064 hat den Namen ohne op.f() angelegt, die Namenskonvention
+# hat ihn ein zweites Mal vorangestellt.
 def _typ_constraint_setzen(typen: tuple[str, ...]) -> None:
-    op.execute("ALTER TABLE plattform_integrationen DROP CONSTRAINT ck_plattform_integrationen_typ_valid")
+    op.execute("ALTER TABLE plattform_integrationen DROP CONSTRAINT ck_plattform_integrationen_ck_plattform_integrationen_typ_valid")
     op.execute(
-        "ALTER TABLE plattform_integrationen ADD CONSTRAINT ck_plattform_integrationen_typ_valid "
-        f"CHECK (typ IN {typen})"
+        "ALTER TABLE plattform_integrationen ADD CONSTRAINT ck_plattform_integrationen_ck_plattform_integrationen_typ_valid "
+        "CHECK (typ IN (" + ", ".join(f"'{t}'" for t in typen) + "))"
     )
 
 
