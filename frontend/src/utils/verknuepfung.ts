@@ -1,10 +1,12 @@
 import type { StatusKey } from "../components/apple/status";
 import type { Auftrag, AuftragStatus, Vorgang, VorgangStatus } from "../types";
 
-/** Office-Links in die Detail-Panels: die Seiten lesen diese Query-Parameter
- * beim Laden (siehe OfficeProjektePage/OfficeAuftraegePage). */
+/** Office-Link in das Projekt-Panel: die Seite liest den Query-Parameter beim Laden (OfficeProjektePage). */
 export const projektLink = (id: string) => `/projekte?projekt=${id}`;
-export const auftragLink = (id: string) => `/auftraege?auftrag=${id}`;
+/** Auftrag = eigene Detailseite (Seitentyp 3), kein Panel mehr. */
+export const auftragLink = (id: string) => `/auftraege/${id}`;
+/** Einsatz (bisheriger Vorgang) im Auftrag. */
+export const einsatzLink = (auftragId: string, vorgangId: string) => `/auftraege/${auftragId}/einsaetze/${vorgangId}`;
 
 // Storniert zaehlt als erledigt: der Server rechnet vorgaenge_erledigt so (wie vorgaenge_gesamt), sonst
 // wuerden Tabelle und Fortschrittsbalken verschiedene Zahlen zeigen und ein Auftrag nie "x / x" erreichen.

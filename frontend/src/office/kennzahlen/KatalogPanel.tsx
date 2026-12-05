@@ -8,7 +8,7 @@ import type { KennzahlBereich, KennzahlDef } from "../../types/kennzahlen";
 export const MAX_WIDGETS = 30;
 
 export const BEREICHE: { schluessel: KennzahlBereich; label: string; icon: LucideIcon; farbe: KachelFarbe }[] = [
-  { schluessel: "vorgaenge", label: "Vorgänge", icon: ClipboardList, farbe: "blue" },
+  { schluessel: "vorgaenge", label: "Einsätze", icon: ClipboardList, farbe: "blue" },
   { schluessel: "finanzen", label: "Finanzen", icon: Receipt, farbe: "green" },
   { schluessel: "sales", label: "Sales", icon: TrendingUp, farbe: "indigo" },
   { schluessel: "telefonate", label: "Telefonate", icon: Phone, farbe: "orange" },

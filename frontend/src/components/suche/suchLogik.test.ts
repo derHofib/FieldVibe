@@ -103,7 +103,7 @@ describe("Ziele und Anzeige", () => {
     expect(zielPfad("anlage", "1", "x", "office")).toBe("/anlagen/1");
     expect(zielPfad("rechnung", "1", "x", "office")).toBe("/rechnungen/1");
     expect(zielPfad("angebot", "1", "x", "office")).toBe("/angebote/1");
-    expect(zielPfad("auftrag", "1", "x", "office")).toBe("/auftraege?auftrag=1");
+    expect(zielPfad("auftrag", "1", "x", "office")).toBe("/auftraege/1");
     expect(zielPfad("projekt", "1", "x", "office")).toBe("/projekte?projekt=1");
     expect(zielPfad("telefonat", "1", "Frau Weber", "office")).toBe("/telefonate?q=Frau%20Weber");
     expect(zielPfad("tag", "1", "ems", "office")).toBeNull();
@@ -115,11 +115,10 @@ describe("Ziele und Anzeige", () => {
     expect(zielPfad("rechnung", "1", "x", "feld")).toBe("/rechnungen/1");
   });
 
-  it("Listenpfad übernimmt q und bei Nur offene den Status-Filter der Vorgangsliste", () => {
+  it("Listenpfad übernimmt q; Einsätze führen auf die Auftragsliste", () => {
     expect(listenPfad("kunde", "müller", false)).toBe("/kunden?q=m%C3%BCller");
     const vorgang = listenPfad("vorgang", "müller", true) ?? "";
-    expect(vorgang).toContain("/vorgaenge?q=");
-    expect(decodeURIComponent(vorgang)).toContain('["status","ist_nicht",["abgeschlossen","abgerechnet","storniert"]]');
+    expect(vorgang).toContain("/auftraege?q=");
     expect(listenPfad("kunde", "x", true)).not.toContain("f=");
     expect(listenPfad("anlage", "x", false)).toBeNull();
   });

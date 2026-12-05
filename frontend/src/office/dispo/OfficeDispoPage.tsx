@@ -396,7 +396,7 @@ export function OfficeDispoPage() {
         <button
           onClick={() => setPlanenOffen(true)}
           disabled={backlog.length === 0 || technikers.length === 0}
-          title={backlog.length === 0 ? "Keine ungeplanten Vorgänge" : undefined}
+          title={backlog.length === 0 ? "Keine ungeplanten Einsätze" : undefined}
           className="btn-ap-primary disabled:opacity-50"
         >
           <CalendarPlus size={14} strokeWidth={2} aria-hidden="true" />
@@ -441,7 +441,7 @@ export function OfficeDispoPage() {
           {backlogLaedt ? (
             <SkeletonList count={4} />
           ) : backlogFehler && !backlogData ? (
-            <FehlerZustand fehler={backlogFehler} was="Die offenen Vorgänge" onErneut={() => void backlogNeuLaden()} />
+            <FehlerZustand fehler={backlogFehler} was="Die offenen Einsätze" onErneut={() => void backlogNeuLaden()} />
           ) : backlog.length === 0 ? (
             <EmptyState icon={Inbox} text="Alles disponiert." />
           ) : (
@@ -500,7 +500,7 @@ export function OfficeDispoPage() {
             </div>
           )}
           {backlog.length > 0 && (
-            <p className="pt-1 text-center text-meta text-label3">Vorgang in den Plan ziehen</p>
+            <p className="pt-1 text-center text-meta text-label3">Einsatz in den Plan ziehen</p>
           )}
         </div>
 
@@ -961,7 +961,7 @@ function BacklogPlanenPanel({
           </p>
         ) : (
           <div>
-            <label htmlFor={`${uid}-v`} className="mb-1 block text-sekundaer font-medium text-label2">Vorgang</label>
+            <label htmlFor={`${uid}-v`} className="mb-1 block text-sekundaer font-medium text-label2">Einsatz</label>
             <Select id={`${uid}-v`} value={gewaehlteId} onChange={(e) => setGewaehlteId(e.target.value)}>
               {backlog.map((v) => (
                 <option key={v.id} value={v.id}>

@@ -115,7 +115,7 @@ function VorgangVerknuepfung({
             ))}
           </ul>
         )}
-        <p className="px-1 text-sekundaer text-label2">Wird der Vorgang abgeschlossen, gilt der Schritt automatisch als erledigt.</p>
+        <p className="px-1 text-sekundaer text-label2">Wird der Einsatz abgeschlossen, gilt der Schritt automatisch als erledigt.</p>
       </div>
     );
   }
@@ -135,7 +135,7 @@ function VorgangVerknuepfung({
 
   return (
     <div className="space-y-2">
-      <Suchfeld wert={q} onChange={setQ} label="Vorgang suchen (Nummer oder Titel)" />
+      <Suchfeld wert={q} onChange={setQ} label="Einsatz suchen (Nummer oder Titel)" />
       <div className="max-h-64 space-y-2 overflow-y-auto">
         {eigene.length > 0 && (
           <div>
@@ -145,11 +145,11 @@ function VorgangVerknuepfung({
         )}
         {weitere.length > 0 && (
           <div>
-            <p className="px-1 pb-1 text-sekundaer font-semibold text-label2">{eigene.length > 0 ? "Weitere Vorgänge" : "Vorgänge"}</p>
+            <p className="px-1 pb-1 text-sekundaer font-semibold text-label2">{eigene.length > 0 ? "Weitere Einsätze" : "Einsätze"}</p>
             <GroupedList>{weitere.map((v, i) => zeile(v, i === weitere.length - 1))}</GroupedList>
           </div>
         )}
-        {data && data.length === 0 && <p className="px-1 text-sekundaer text-label2">Keine Vorgänge gefunden.</p>}
+        {data && data.length === 0 && <p className="px-1 text-sekundaer text-label2">Keine Einsätze gefunden.</p>}
         {!data && isFetching && <p className="px-1 text-sekundaer text-label2">Suche läuft …</p>}
       </div>
     </div>
@@ -337,7 +337,7 @@ export function ElementDetailSheet({
 
         {element.typ === "schritt" && (
           <>
-            <Abschnitt titel="Vorgang verknüpfen">
+            <Abschnitt titel="Einsatz verknüpfen">
               <VorgangVerknuepfung projektId={projektId} element={element} busy={busy} onPatch={onPatch} onClose={onClose} />
             </Abschnitt>
             <Abschnitt titel="Fremdgewerk / Nachunternehmer">

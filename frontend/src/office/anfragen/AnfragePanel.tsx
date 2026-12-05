@@ -105,7 +105,7 @@ export function AnfragePanel({ anfrage, alle }: { anfrage: VorgangAnfrage; alle:
               </Select>
             </div>
           </div>
-          <p className="text-sekundaer text-label2">Legt einen Vorgang mit Status „Neu“ an. Der Kunde sieht ihn danach im Portal.</p>
+          <p className="text-sekundaer text-label2">Legt einen Auftrag mit Status „Neu“ an. Der Kunde sieht ihn danach im Portal.</p>
           {fehler && (
             <p role="alert" className="text-fliess text-st-fehlt">
               {fehler}
@@ -160,7 +160,7 @@ export function AnfragePanel({ anfrage, alle }: { anfrage: VorgangAnfrage; alle:
             </p>
             {anfrage.vorgang_id && (
               <Link to={`/vorgaenge/${anfrage.vorgang_id}`} className={`inline-block font-medium ${LINK}`}>
-                Zum Vorgang {anfrage.vorgang_nummer ?? ""}
+                Zum Auftrag {anfrage.vorgang_nummer ?? ""}
               </Link>
             )}
           </div>

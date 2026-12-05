@@ -235,7 +235,7 @@ export function GanttListe({
                   }`}
                 >
                   <span className="truncate">{e.titel}</span>
-                  {e.vorgang && <Link2 size={12} strokeWidth={2} className="shrink-0 text-label2" aria-label={`Vorgang ${e.vorgang.vorgangsnummer} verknüpft`} role="img" />}
+                  {e.vorgang && <Link2 size={12} strokeWidth={2} className="shrink-0 text-label2" aria-label={`Einsatz ${e.vorgang.vorgangsnummer} verknüpft`} role="img" />}
                   {e.bestellung && <Package size={12} strokeWidth={2} className="shrink-0 text-label2" aria-label={`Bestellung ${e.bestellung.bestellnummer} verknüpft`} role="img" />}
                   {e.offene_antraege > 0 && (
                     <span

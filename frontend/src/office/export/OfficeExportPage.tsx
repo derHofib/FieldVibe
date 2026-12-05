@@ -100,7 +100,7 @@ export function OfficeExportPage() {
             <h2 className="ap-heading text-zeile font-semibold text-label">Vollexport</h2>
           </div>
           <p className="text-sekundaer text-label2">
-            Alle Daten Ihres Betriebs (Kunden, Anlagen, Vorgänge, Angebote, Rechnungen, Zeiten, Material, Nutzer ohne
+            Alle Daten Ihres Betriebs (Kunden, Anlagen, Aufträge, Angebote, Rechnungen, Zeiten, Material, Nutzer ohne
             Passwörter, Einstellungen ohne Zugangsdaten) als CSV und JSON, dazu alle archivierten Belege, Fotos und
             Dokumente. Mit Prüfsummen und Beschreibung (Art. 20 DSGVO).
           </p>
