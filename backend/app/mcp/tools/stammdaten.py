@@ -4,6 +4,7 @@ Je Objektart ein *_speichern-Tool (ohne id anlegen, mit id aendern; Ablauf in ap
 gemeinsames `verknuepfen`. Alles laeuft ueber die Fachrouten und schreibt ins KI-Journal; Loeschen, Abschliessen,
 Stornieren und Senden gibt es hier nicht (Stufe 3, kommt spaeter) -- das macht der Mensch in der App."""
 from datetime import date, datetime
+from functools import partial
 from typing import Annotated, Any, Literal
 
 from mcp.server.mcpserver import MCPServer
@@ -21,6 +22,7 @@ from app.mcp.zugang import SCOPE_SCHREIBEN
 
 SCHREIB_TOOLS = frozenset(
     {
+        "einsatz_speichern",
         "vorgang_speichern",
         "auftrag_speichern",
         "projekt_speichern",
@@ -47,6 +49,27 @@ class Adresse(BaseModel):
     strasse: Annotated[str | None, Field(max_length=200, description="Straße und Hausnummer.")] = None
     plz: Annotated[str | None, Field(max_length=20)] = None
     ort: Annotated[str | None, Field(max_length=100)] = None
+
+
+class ErsterEinsatz(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    kunde_id: Annotated[str, Field(description="Kunde (ID); muss zum Auftrag passen.")]
+    titel: Annotated[str, Field(min_length=1, max_length=200)]
+    leistungstyp: Literal["installation", "pruefung", "wartung", "stoerung", "beratung", "planung"]
+    beschreibung: Annotated[str | None, Field(max_length=4000)] = None
+    abrechnungsart: Literal["pauschale", "aufwand", "festpreis", "wartungsvertrag", "gewaehrleistung"] | None = None
+    prioritaet: Annotated[int | None, Field(ge=1, le=5, description="1 = höchste, 5 = niedrigste.")] = None
+    anlage_id: str | None = None
+    standort_id: str | None = None
+    faelligkeit_am: datetime | None = None
+
+    def als_body(self) -> dict[str, Any]:
+        body = {k: v for k, v in self.model_dump().items() if v is not None}
+        if "faelligkeit_am" in body:
+            body["faelligkeit_am"] = body["faelligkeit_am"].isoformat()
+        body.setdefault("abrechnungsart", "aufwand")
+        return body
 
 
 def _iso(wert: date | datetime | None) -> str | None:
@@ -379,23 +402,27 @@ async def _anlage_aendern(z: KiAccessToken, vorgang_id: str, anlage_id: str, wer
 def registrieren(mcp: MCPServer) -> None:
     meta = ui_meta(AENDERUNG_URI)
 
-    @mcp.tool(
-        name="vorgang_speichern",
-        title="Vorgang anlegen oder ändern",
-        description=(
-            "Legt einen Vorgang (Ticket/Einsatz, nicht die Entität Auftrag) an (ohne id) oder ändert ihn (mit id). "
-            "Anlegen: kunde_id, titel und leistungstyp sind Pflicht; Status „neu“, abrechnungsart Standard aufwand. "
-            "Ändern: nur die übergebenen Felder werden geändert; zum Leeren eines Felds felder_leeren nutzen "
-            "(z. B. [\"faelligkeit_am\"] oder [\"zugewiesener_user_id\"]). zugewiesener_user_id ist die User-ID des "
-            "Mitarbeiters (lesen(typ=\"ich\") zeigt dich selbst; andere Mitarbeiter findet suchen/die App). Status nur "
-            "neu, geplant, in_arbeit oder wartet_kunde (wiedervorlage_tage nur zusammen mit wartet_kunde); Abschließen "
-            "und Stornieren macht der Mensch in der App. Auftrag/Projekt zuordnen: verknuepfen." + _RUECKGAENGIG + _NUR_SCHREIBZUGRIFF
-        ),
-        annotations=AENDERND,
-        meta=meta,
+    _EINSATZ_BESCHREIBUNG = (
+        "Legt einen Einsatz (Arbeitsschritt eines Auftrags, technisch Vorgang) an (ohne id) oder ändert ihn (mit id). "
+        "Jeder Einsatz gehört zu genau einem Auftrag. Anlegen: kunde_id, titel und leistungstyp sind Pflicht; Status "
+        "„neu“, abrechnungsart Standard aufwand. Auftrag beim Anlegen: auftrag_id = Einsatz in diesen bestehenden "
+        "Auftrag; neuer_auftrag=true = der Server legt dazu einen eigenen Auftrag an (Titel, Kunde und Standort vom "
+        "Einsatz). Gibst du keines von beidem an, passiert dasselbe wie bei neuer_auftrag=true (es gibt keine Einsätze "
+        "ohne Auftrag); sage dem Nutzer dann, dass ein neuer Auftrag entstanden ist. Soll ein Auftrag mit erstem Einsatz "
+        "entstehen, ist auftrag_speichern (erster_einsatz) der direkte Weg. "
+        "Ändern: nur die übergebenen Felder werden geändert; zum Leeren eines Felds felder_leeren nutzen "
+        "(z. B. [\"faelligkeit_am\"] oder [\"zugewiesener_user_id\"]). zugewiesener_user_id ist die User-ID des "
+        "Mitarbeiters (lesen(typ=\"ich\") zeigt dich selbst; andere Mitarbeiter findet suchen/die App). Status nur "
+        "neu, geplant, in_arbeit oder wartet_kunde (wiedervorlage_tage nur zusammen mit wartet_kunde); Abschließen "
+        "und Stornieren macht der Mensch in der App. In einen anderen Auftrag umhängen: verknuepfen."
+        + _RUECKGAENGIG + _NUR_SCHREIBZUGRIFF
     )
-    async def vorgang_speichern(
-        id: Annotated[str | None, Field(description="Vorgang-ID zum Ändern; ohne id wird angelegt.")] = None,
+
+    async def _einsatz_speichern(
+        tool: str,
+        id: Annotated[str | None, Field(description="Einsatz-ID (Vorgang) zum Ändern; ohne id wird angelegt.")] = None,
+        auftrag_id: Annotated[str | None, Field(description="Nur beim Anlegen: bestehender Auftrag, zu dem der Einsatz gehört.")] = None,
+        neuer_auftrag: Annotated[bool, Field(description="Nur beim Anlegen: true = dazu einen neuen Auftrag anlegen (auch der Standard ohne auftrag_id).")] = False,
         kunde_id: Annotated[str | None, Field(description="Kunde (ID); Pflicht beim Anlegen.")] = None,
         titel: Annotated[str | None, Field(min_length=1, max_length=200)] = None,
         beschreibung: Annotated[str | None, Field(max_length=4000)] = None,
@@ -420,7 +447,12 @@ def registrieren(mcp: MCPServer) -> None:
             if status in ("abgeschlossen", "storniert", "abgerechnet"):
                 raise ToolError("Abschließen/Stornieren per Claude kommt mit der nächsten Ausbaustufe; bitte in der App.")
             raise ToolError("Status muss neu, geplant, in_arbeit oder wartet_kunde sein.")
+        if id is not None and (auftrag_id is not None or neuer_auftrag):
+            raise ToolError("auftrag_id und neuer_auftrag gibt es nur beim Anlegen; einen Einsatz umhängen: verknuepfen.")
+        if auftrag_id is not None and neuer_auftrag:
+            raise ToolError("Entweder auftrag_id oder neuer_auftrag=true, nicht beides.")
         werte = _werte(
+            auftrag_id=auftrag_id,
             kunde_id=kunde_id,
             titel=titel,
             beschreibung=beschreibung,
@@ -434,16 +466,39 @@ def registrieren(mcp: MCPServer) -> None:
             status=status,
             wiedervorlage_tage=wiedervorlage_tage,
         )
-        return await speichern(z, ARTEN["vorgang"], tool="vorgang_speichern", id_=id, werte=werte, leeren=felder_leeren)
+        return await speichern(z, ARTEN["vorgang"], tool=tool, id_=id, werte=werte, leeren=felder_leeren)
+
+    def _mit_toolname(tool: str):
+        # partial bindet den Tool-Namen fuers Journal und verschwindet aus der Signatur, die der Server dem Modell zeigt.
+        fn = partial(_einsatz_speichern, tool)
+        fn.__name__ = tool  # type: ignore[attr-defined]
+        return fn
+
+    mcp.tool(name="einsatz_speichern", title="Einsatz anlegen oder ändern", description=_EINSATZ_BESCHREIBUNG, annotations=AENDERND, meta=meta)(
+        _mit_toolname("einsatz_speichern")
+    )
+
+    # Alter Name: bleibt eine Version lang, damit bestehende Chats nicht brechen. Gleiche Implementierung; das Journal
+    # fuehrt das Tool dann als einsatz_speichern.
+    mcp.tool(
+        name="vorgang_speichern",
+        title="Vorgang anlegen oder ändern (veraltet)",
+        description="Veraltet, nutze einsatz_speichern (gleiche Parameter und gleiches Verhalten). " + _EINSATZ_BESCHREIBUNG,
+        annotations=AENDERND,
+        meta=meta,
+    )(_mit_toolname("vorgang_speichern"))
 
     @mcp.tool(
         name="auftrag_speichern",
         title="Auftrag anlegen oder ändern",
         description=(
-            "Legt einen Auftrag an (ohne id) oder ändert ihn (mit id). Ein Auftrag ist die übergeordnete Entität, die "
-            "mehrere Vorgänge bündelt (nicht der Vorgang selbst). Pflicht beim Anlegen: titel. Status nur offen oder "
-            "in_arbeit; Abschließen/Stornieren in der App. Vorgänge zuordnen: verknuepfen. Nicht übergebene Felder "
-            "bleiben beim Ändern unverändert, Leeren mit felder_leeren." + _RUECKGAENGIG + _NUR_SCHREIBZUGRIFF
+            "Legt einen Auftrag (die Akte mit Nummer A-…, die Einsätze, Dokumente und Verlauf bündelt) an (ohne id) "
+            "oder ändert ihn (mit id). Pflicht beim Anlegen: titel. Mit erster_einsatz (Felder wie einsatz_speichern; "
+            "kunde_id, titel und leistungstyp Pflicht) entstehen Auftrag und erster Einsatz in einem Schritt und lassen "
+            "sich zusammen mit einer rueckgaengig-Aktion zurücknehmen. Status nur offen oder in_arbeit (er folgt sonst "
+            "den Einsätzen); Abschließen/Stornieren in der App. Weitere Einsätze: einsatz_speichern mit auftrag_id; "
+            "bestehende Einsätze zuordnen: verknuepfen. Nicht übergebene Felder bleiben beim Ändern unverändert, "
+            "Leeren mit felder_leeren." + _RUECKGAENGIG + _NUR_SCHREIBZUGRIFF
         ),
         annotations=AENDERND,
         meta=meta,
@@ -458,12 +513,20 @@ def registrieren(mcp: MCPServer) -> None:
         einheit: Annotated[str | None, Field(max_length=100, description="Einheit/Wohnung vor Ort.")] = None,
         kunden_referenz: Annotated[str | None, Field(max_length=200, description="Ihr Zeichen/Bestellnummer des Kunden.")] = None,
         status: Annotated[Literal["offen", "in_arbeit"] | None, Field(description="offen oder in_arbeit.")] = None,
+        erster_einsatz: Annotated[
+            ErsterEinsatz | None, Field(description="Nur beim Anlegen: erster Einsatz des Auftrags (Felder wie einsatz_speichern).")
+        ] = None,
         felder_leeren: _Leeren = None,
     ) -> dict[str, Any]:
         z = zugriff(SCOPE_SCHREIBEN)
+        if erster_einsatz is not None and id is not None:
+            raise ToolError("erster_einsatz gibt es nur beim Anlegen; weitere Einsätze: einsatz_speichern mit auftrag_id.")
+        einsatz = erster_einsatz.als_body() if erster_einsatz is not None else None
+        if einsatz is not None and kunde_id is not None and einsatz["kunde_id"] != kunde_id:
+            raise ToolError("Auftrag und erster Einsatz haben verschiedene Kunden.")
         werte = _werte(
             titel=titel, beschreibung=beschreibung, kunde_id=kunde_id, projekt_id=projekt_id, standort_id=standort_id,
-            einheit=einheit, kunden_referenz=kunden_referenz, status=status,
+            einheit=einheit, kunden_referenz=kunden_referenz, status=status, erster_einsatz=einsatz,
         )
         return await speichern(z, ARTEN["auftrag"], tool="auftrag_speichern", id_=id, werte=werte, leeren=felder_leeren)
 

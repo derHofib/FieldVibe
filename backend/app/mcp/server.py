@@ -41,9 +41,10 @@ Du arbeitest hier im Namen eines Mitarbeiters; alle Daten kommen mit genau desse
 der App nicht sehen darf, fehlt oder liefert eine Fehlermeldung. Antworte auf Deutsch.
 
 Begriffe, wie sie in der App verwendet werden:
-- Vorgang: das Ticket/der Einsatz (Titel, Status, Chat/Verlauf, Zeit). Das ist, was Mitarbeiter im Alltag "Auftrag" nennen.
-- Auftrag: eine eigene, übergeordnete Entität, die mehrere Vorgänge bündeln kann.
-- Projekt: Kanban/Zeitplan mit Aufgaben, kann Aufträge und Vorgänge enthalten.
+- Auftrag: die Akte mit Nummer A-…, die alle Einsätze, Dokumente (Angebote, Rechnungen, Protokolle, Fotos) und den Verlauf bündelt.
+- Einsatz: ein Arbeitsschritt im Auftrag (Titel, Status, Chat/Verlauf, Zeit, Nummer V-…). Technisch heißt er Vorgang
+  (Tools vorgang_*/einsatz_speichern, typ="vorgang"); jeder Einsatz gehört zu genau einem Auftrag.
+- Projekt: Kanban/Zeitplan mit Aufgaben, kann Aufträge enthalten.
 - Anlage: Betriebsmittel beim Kunden (z. B. Heizung); Standort: Betriebsstätte eines Kunden.
 - Prüfzyklus/Prüfmittel: Wartungsintervalle von Anlagen bzw. Messgeräte mit Kalibrierfrist.
 - Mangel: Defekt, der zu Angebot und Rechnung führt.
@@ -54,9 +55,9 @@ Einstieg: mit "suchen" nach Kunde, Titel oder Nummer suchen, dann mit "lesen" (t
 Mengen Filter nutzen. Dokumente (PDF) liefert "dokument_abrufen". Mit lesen(typ="ich") siehst du, was du für diesen
 Nutzer darfst.
 Lesend ist alles erlaubt, was der Nutzer in der App sehen darf.
-Mit Schreibzugriff (nur wenn der Nutzer ihn erteilt hat) legst du an und änderst direkt: Vorgänge, Aufträge,
+Mit Schreibzugriff (nur wenn der Nutzer ihn erteilt hat) legst du an und änderst direkt: Aufträge (auf Wunsch gleich mit erstem Einsatz), Einsätze,
 Projekte, Aufgaben, Termine, Kunden, Standorte, Kontakte vor Ort, Kommentare, Telefonate, Mängel sowie Entwürfe für
-Protokolle und Protokoll-Vorlagen; mit "verknuepfen" ordnest du zu (z. B. Vorgänge einem Auftrag). Jede Änderung steht
+Protokolle und Protokoll-Vorlagen; mit "verknuepfen" ordnest du zu (z. B. Einsätze einem anderen Auftrag). Jede Änderung steht
 im KI-Journal und lässt sich 7 Tage lang mit "rueckgaengig" zurücknehmen; nenne dem Nutzer die Aktion kurz. Zum Ändern
 übergibst du nur die Felder, die sich ändern; Leeren geht mit felder_leeren. Abschließen, Stornieren, Senden,
 Veröffentlichen, Unterschreiben und Löschen gibt es nicht: Das macht der Mensch in der App. Sage dem Nutzer nach dem
@@ -140,7 +141,7 @@ def baue_mcp_server() -> tuple[MCPServer, ASGIApp] | None:
             "fieldvibe://begriffe",
             name="begriffe",
             title="FieldVibe-Begriffe",
-            description="Glossar: Vorgang, Auftrag, Anlage, Standort, Mandant, Mangel u. a. wie in der App.",
+            description="Glossar: Auftrag, Einsatz (Vorgang), Anlage, Standort, Mandant, Mangel u. a. wie in der App.",
             mime_type="text/markdown",
         )
         def begriffe() -> str:

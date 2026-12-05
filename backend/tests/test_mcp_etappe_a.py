@@ -81,7 +81,7 @@ async def test_verknuepfen_zwei_vorgaenge_mit_auftrag_journal_und_rueckgaengig(
     )
     assert r["fehler"] is False, r["text"]
     d = r["daten"]
-    assert d["zusammenfassung"] == "2 Vorgänge mit Auftrag Sanierung Lindenstraße verknüpft"
+    assert d["zusammenfassung"] == "2 Vorgänge mit Auftrag A-00002 Sanierung Lindenstraße verknüpft"
     assert d["stufe"] == 2 and d["rueckgaengig_bis"] and "rueckgaengig" in d["hinweis"]
     assert (await _vorgang_holen(v1.id)).auftrag_id == neu and (await _vorgang_holen(v2.id)).auftrag_id == neu
 
@@ -229,7 +229,9 @@ async def test_vorgang_speichern_anlegen_aendern_leeren_und_status_sperre(make_m
         {"kunde_id": str(kunde.id), "titel": "Pumpe tauschen", "leistungstyp": "wartung", "zugewiesener_user_id": str(admin.id)},
     )
     assert r["fehler"] is False, r["text"]
-    [erzeugt] = r["daten"]["erzeugt"]
+    # Ohne auftrag_id legt der Server den Auftrag mit an; er steht als zweites Ergebnis im Journal.
+    erzeugt, auto_auftrag = r["daten"]["erzeugt"]
+    assert auto_auftrag["typ"] == "auftrag"
     v = await _vorgang_holen(uuid.UUID(erzeugt["id"]))
     assert v.erstellt_via == "ki" and v.status == "neu" and v.zugewiesener_user_id == admin.id
     assert r["daten"]["link"].endswith(f"/vorgaenge/{v.id}")

@@ -211,7 +211,8 @@ class Namen:
             if art == "projekt":
                 return (await api_get(self._z, f"/api/projekte/{id_}")).get("name")
             if art == "auftrag":
-                return (await api_get(self._z, f"/api/auftraege/{id_}")).get("titel")
+                a = await api_get(self._z, f"/api/auftraege/{id_}")
+                return f"{a.get('auftragsnummer') or ''} {a.get('titel')}".strip()
             if art == "vorgang":
                 v = await api_get(self._z, f"/api/vorgaenge/{id_}")
                 return f"{v.get('vorgangsnummer')} {v.get('titel')}".strip()
@@ -254,11 +255,11 @@ def app_pfad(typ: str, id_: Any, objekt: dict[str, Any] | None = None) -> str:
     """Pfad der Detailansicht in der App (Office/Feld-App nutzen dieselben Routen)."""
     objekt = objekt or {}
     if typ in ("vorgang",):
-        return f"/vorgaenge/{id_}"
+        return f"/vorgaenge/{id_}"  # Office und Feld-App leiten auf den Einsatz im Auftrag weiter
     if typ in ("mangel", "kommentar"):
         return f"/vorgaenge/{objekt.get('vorgang_id') or id_}"
     if typ == "auftrag":
-        return f"/auftraege?auftrag={id_}"
+        return f"/auftraege/{id_}"
     if typ == "projekt":
         return f"/projekte?projekt={id_}"
     if typ == "aufgabe":
