@@ -37,6 +37,26 @@ Datenschutz-Löschungen und das Aufräumen nach dem endgültigen Löschen lösch
 4. Prüfen: Rechnung versenden, dann `mc stat --versions fvroot/<bucket>/<key>` zeigt Retention-Modus und Datum.
 5. Variablen müssen in `docker-compose.yml` an Backend **und** Worker durchgereicht sein (Abschnitt `environment`).
 
+## Externer S3-Anbieter (IONOS u. a.)
+
+Ist ein externer Speicher eingestellt (Super-Admin-Karte „Dateispeicher“, `docs/DEPLOYMENT.md` Abschnitt 6e), gilt für
+**dessen Bucket** die Einstellung „Rechnungssperre“ der Karte (Aus / Governance / Compliance) statt
+`S3_RECHNUNGEN_RETENTION`; `S3_OBJECT_LOCK` ist dort ohne Wirkung, weil FieldVibe fremde Buckets nie anlegt.
+
+- Object Lock muss beim **Anlegen** des Buckets beim Anbieter eingeschaltet werden (bei IONOS in der Konsole, nachträglich
+  nicht möglich). „Verbindung prüfen“ meldet einen Fehler, wenn die Rechnungssperre eingeschaltet ist, der Bucket aber
+  kein Object Lock hat, und eine Warnung, wenn sie aus ist.
+- Beim Umzug (und beim Rückweg) erhalten Archiv-PDF/-XML versendeter Rechnungen die Sperre mit dem Fristende aus der
+  Datenbank, sofern das Ziel eine Rechnungssperre hat. Dateien einer **bereits gesperrten** Quelle lassen sich dabei nur
+  kopieren, nicht „verschieben“: die Quelle bleibt bis zum Fristende bestehen. Beim Leeren des lokalen Speichers
+  („Lokale Kopie löschen“) melden gesperrte Objekte einen Fehler; sie bleiben liegen.
+- Beim Spiegeln im Umschalt-Schritt kann ein verwaistes, gesperrtes Objekt im Ziel nicht entfernt werden; das wird
+  gezählt und am Umzug vermerkt, der Umzug bricht deshalb nicht ab.
+- Backups enthalten bei aktivem externen Speicher kein Archiv der Dateien; Versionierung und Sperre beim Anbieter sind
+  dann die Sicherung.
+- Die Aufräumregel „alte Versionen nach 30 Tagen löschen“ betrifft nur nicht mehr aktuelle Versionen; gesperrte
+  Versionen löscht der Anbieter erst nach Ablauf der Sperre.
+
 ## Zusammenspiel mit dem Löschen
 
 Nach Fristablauf löscht das Aufräumen nach dem endgültigen Löschen alle **Versionen** der Objekte (`delete_prefix`). Läuft die

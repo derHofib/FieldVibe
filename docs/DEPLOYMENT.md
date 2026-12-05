@@ -748,6 +748,8 @@ Backup) gilt in der Prüfung als Fehler.
   einem Totalverlust gehen die Änderungen seit dem letzten Lauf verloren
   (RPO bis 24 Stunden). Häufigere Läufe lassen sich über zusätzliche
   Cron-Zeilen einrichten; echtes PITR wäre ein eigenes Vorhaben.
+- **Externer S3-Anbieter:** Liegen die Dateien dort (Abschnitt 6e), enthält der Satz kein MinIO-Archiv; die
+  Dateisicherung ist dann Sache des Anbieters.
 - **Datenbank und MinIO werden nacheinander gesichert,** nicht atomar: das
   Tar eines laufenden MinIO-Verzeichnisses kann Objekte enthalten, die
   gerade geschrieben werden. Nachts gering, aber nicht ausgeschlossen.
@@ -1085,6 +1087,67 @@ nicht blockierend aus. Nach einem pip-PR die Lockfiles neu erzeugen (siehe „Ab
 **Repository-Standardbranch.** Auf welchem Branch das Remote-HEAD steht, legt der Repository-Besitzer
 auf GitHub fest (Settings → Branches); `deploy.sh` macht `git pull --ff-only` auf dem ausgecheckten
 Branch, `GITHUB_BRANCH` steuert nur die Update-Anzeige.
+
+## 6e. Dateien bei externem S3-Anbieter (IONOS)
+
+Standard: Fotos, PDFs und Anhänge liegen im lokalen MinIO (`.env`, Abschnitt Objektspeicher). Optional zieht der
+Super-Admin sie in der App zu einem externen S3-Anbieter um (getestet gegen den S3-Mock `moto`; ein Lauf gegen
+echtes IONOS/Hetzner steht aus). Ohne Einstellung bleibt alles wie bisher. Die Einstellung gilt für die ganze
+Installation, nicht je Mandant.
+
+**Ablauf (Super-Admin → Einstellungen → Karte „Dateispeicher“):**
+
+1. **Bucket beim Anbieter anlegen.** Bei IONOS in der Konsole **mit Object Lock** (geht nur beim Anlegen, siehe
+   `docs/gobd/OBJECT_LOCK.md`), plus einen Zugangsschlüssel. FieldVibe legt fremde Buckets nie selbst an.
+2. **Zugangsdaten speichern:** Vorlage wählen (IONOS Berlin/Frankfurt, Hetzner, anderer Anbieter), Bucket, Access Key
+   und Secret eintragen. Das Secret liegt verschlüsselt in der Datenbank (`INTEGRATION_SECRET_KEY`) und wird nie wieder
+   angezeigt. Unter „Erweitert“ stehen Adressierung, Verschlüsselung beim Anbieter und die Rechnungssperre.
+3. **Verbindung prüfen:** schreibt, liest und löscht eine Testdatei, prüft Versionierung und Object Lock, setzt die
+   Aufräumregel (alte Versionen nach 30 Tagen) und CORS für die App-Domains. Fehler blockieren den Umzug; fehlende
+   Aufräumregel/CORS sind nur Warnungen (dann beim Anbieter von Hand einrichten).
+4. **Dateien kopieren:** läuft im Worker im Hintergrund, FieldVibe bleibt nutzbar, neue Dateien landen noch lokal.
+   Abbrechen und später fortsetzen ist möglich: bereits kopierte Objekte (gleicher Schlüssel und gleiche Größe)
+   werden übersprungen. Archiv-PDF/-XML versendeter Rechnungen bekommen dabei ihre Aufbewahrungssperre, wenn die
+   Rechnungssperre der Karte nicht „Aus“ ist.
+5. **Umschalten:** Uploads sind etwa eine Minute angehalten (die App antwortet beim Hochladen mit „Der Dateispeicher
+   wird gerade umgezogen. Bitte in einer Minute erneut versuchen.“), dann wird nachkopiert, das Ziel gespiegelt
+   (verwaiste Dateien im Ziel entfernt) und geprüft (gleiche Dateien und Größen, SHA-256 von bis zu 20
+   Stichproben). Erst danach schaltet die App um; schlägt die Prüfung fehl, bleibt der lokale Speicher aktiv.
+6. **Lokale Kopie löschen:** frühestens 14 Tage nach dem Umschalten (Sicherheitsnetz für den Rückweg). Nach
+   Eingabe von „LÖSCHEN“ leert der Worker den lokalen Bucket. Gesperrte Rechnungen lassen sich dort bis zum
+   Fristende nicht löschen und werden als Fehler gemeldet.
+
+Ist der externe Speicher aktiv, sind Endpunkt, Bucket und Region gesperrt; Access Key, Secret und Rechnungssperre
+bleiben änderbar (Schlüsseltausch).
+
+**Browser-Zugriff (`S3_CSP_HOSTS`).** Fotos und PDFs lädt der Browser per Link direkt vom Anbieter. Die CSP in
+`Caddyfile` erlaubt dafür die Hosts aus `S3_CSP_HOSTS` (Vorgabe in `docker-compose.prod.yml`: IONOS und Hetzner).
+Bei einem anderen Anbieter dessen Host in der `.env` eintragen und Caddy neu starten, sonst blockiert der Browser
+die Dateien. Im IP-Betrieb (ohne Caddy) gibt es keine CSP, nichts zu tun.
+
+**Notausgang: `SPEICHER_NUR_ENV=1`.** Sind die Zugangsdaten kaputt oder der Anbieter nicht erreichbar, in der `.env`
+`SPEICHER_NUR_ENV=1` setzen und Backend und Worker neu starten (`docker compose up -d backend worker`). Die
+Einstellung aus der App wird dann ignoriert, die App nutzt wieder nur den lokalen MinIO; die Karte ist
+abgeschaltet. Es wird nichts verschoben: Dateien, die seit dem Umschalten nur beim Anbieter liegen, fehlen dann in
+der App, bis der Wert wieder entfernt ist. Nur sinnvoll, solange die lokale Kopie noch da ist.
+
+**Rückweg.** Auf der Karte „Zurück auf den lokalen Speicher“: kopiert alles vom Anbieter zurück, schaltet nach
+demselben Ablauf um (Sperre, Nachkopieren, Prüfung). Der Bestand beim Anbieter bleibt unangetastet; ein späteres
+erneutes Umziehen nutzt ihn weiter (gleiche Dateien werden übersprungen).
+
+**Backup-Verhalten.** `scripts/backup.sh` fragt vor dem MinIO-Archiv das Backend
+(`docker compose exec -T backend python -m app.speicher_status`):
+
+- `lokal`: wie bisher, MinIO-Archiv im Satz.
+- `extern`: **kein MinIO-Archiv**. Der Satz enthält stattdessen die Datei `minio-<stamp>.extern.txt`; im Manifest steht
+  `"objektspeicher": "extern"`. `restore.sh minio` verweigert dann mit Hinweis, `backup-pruefen.sh` akzeptiert den
+  Satz. Die Sicherung der Dateien liegt beim Anbieter (Versionierung, Object Lock, ggf. Anbieter-Backup) – das
+  entfällt nicht, es ist nur nicht mehr Teil unseres Backups. Die Zugangsdaten zum Anbieter stehen verschlüsselt in
+  der Datenbank (im Dump); ohne `INTEGRATION_SECRET_KEY` aus dem Secrets-Bündel (`.env`) sind sie nach einem
+  Totalverlust nicht lesbar.
+- `unbekannt` (Backend nicht erreichbar, Datenbankfehler): Warnung und MinIO-Archiv wie bisher.
+
+Solange nach dem Umschalten die lokale Kopie noch nicht gelöscht ist, sichert das Backup sie also **nicht** mehr mit.
 
 ## 7. Deinstallieren
 
