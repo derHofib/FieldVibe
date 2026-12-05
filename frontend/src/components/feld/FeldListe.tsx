@@ -72,7 +72,7 @@ export function FeldZeile({
     <>
       {kachel}
       <span className="min-w-0 flex-1 text-left">
-        <span className={`block ${titelZweizeilig ? "line-clamp-2" : "truncate"} text-[16px] font-semibold tracking-[-0.01em] text-label`}>{titel}</span>
+        <span className={`${titelZweizeilig ? "line-clamp-2" : "block truncate"} text-[16px] font-semibold tracking-[-0.01em] text-label`}>{titel}</span>
         {unter && <span className="block truncate text-[13.5px] text-label3">{unter}</span>}
       </span>
       {rechts}
