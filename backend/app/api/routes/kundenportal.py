@@ -20,6 +20,7 @@ from app.models.vorgang import Vorgang
 from app.models.vorgang_anfrage import VorgangAnfrage
 from app.models.vorgang_event import VorgangEvent
 from app.schemas.kundenportal import (
+    AuftragPortalRead,
     PORTAL_EVENT_TYPEN,
     AngebotPortalRead,
     AnlagePortalRead,
@@ -38,6 +39,7 @@ from app.schemas.kundenportal import (
 )
 from app.schemas.vorgang_anfrage import VorgangAnfrageCreate
 from app.services import angebot_annahme_service as annahme_service
+from app.services import auftrag_portal_service
 from app.services import verbraucherschutz_service as vs
 from app.services.angebot_service import (
     apply_status_transition,
@@ -108,6 +110,26 @@ async def _rechnung_portal(session: AsyncSession, rechnung: Rechnung) -> Rechnun
     return RechnungPortalRead.model_validate(
         await rechnung_to_read_model(session, rechnung), from_attributes=True
     )
+
+
+@router.get("/auftraege", response_model=list[AuftragPortalRead])
+async def list_eigene_auftraege(
+    auth: KundenAuthContext = Depends(get_current_kunde),
+    session: AsyncSession = Depends(get_kunden_db),
+) -> list[AuftragPortalRead]:
+    return await auftrag_portal_service.liste(session, auth.kunde_id)
+
+
+@router.get("/auftraege/{auftrag_id}", response_model=AuftragPortalRead)
+async def get_eigener_auftrag(
+    auftrag_id: UUID,
+    auth: KundenAuthContext = Depends(get_current_kunde),
+    session: AsyncSession = Depends(get_kunden_db),
+) -> AuftragPortalRead:
+    auftrag = await auftrag_portal_service.detail(session, auth.kunde_id, auftrag_id)
+    if auftrag is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Auftrag nicht gefunden")
+    return auftrag
 
 
 @router.get("/vorgaenge", response_model=list[VorgangPortalRead])
