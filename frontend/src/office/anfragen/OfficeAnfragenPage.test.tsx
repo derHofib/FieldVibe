@@ -119,11 +119,11 @@ describe("OfficeAnfragenPage", () => {
     await waitFor(() => expect(mocks.annehmen).toHaveBeenCalledWith("1", { abrechnungsart: "aufwand", prioritaet: 5 }));
   });
 
-  it("angenommene Anfrage verlinkt den Vorgang", async () => {
+  it("angenommene Anfrage verlinkt den Auftrag", async () => {
     mocks.anfragen = [anfrage("1", { status: "angenommen", vorgang_id: "v1", vorgang_nummer: "V-2026-0142", bearbeitet_von_name: "Max" })];
     rendere("/anfragen/1?f=");
     const panel = await panelGeladen();
-    const link = within(panel).getByRole("link", { name: "Zum Vorgang V-2026-0142" });
+    const link = within(panel).getByRole("link", { name: "Zum Auftrag V-2026-0142" });
     expect(link).toHaveAttribute("href", "/vorgaenge/v1");
     expect(within(panel).queryByRole("button", { name: "Vorgang anlegen" })).toBeNull();
   });

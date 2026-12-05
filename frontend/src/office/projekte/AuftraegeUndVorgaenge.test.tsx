@@ -40,20 +40,20 @@ describe("AuftraegeUndVorgaenge", () => {
     expect(screen.getByText("T-V-3")).toBeTruthy();
   });
 
-  it("zeigt die Gruppe Ohne Auftrag und das Schloss für eigenständige Vorgänge", () => {
+  it("zeigt die Gruppe Ohne Auftrag und das Schloss für eigenständige Einsätze", () => {
     rendern();
     expect(screen.getByText("Ohne Auftrag")).toBeTruthy();
     expect(screen.getByText("T-V-4")).toBeTruthy();
     expect(screen.getAllByText("eigenständig")).toHaveLength(1);
   });
 
-  it("öffnet Auftrag, Vorgang und das Anlegen mit vorbelegtem Auftrag", () => {
+  it("öffnet Auftrag, Einsatz und das Anlegen mit vorbelegtem Auftrag", () => {
     const navigate = rendern();
     fireEvent.click(screen.getByRole("button", { name: "Offener Auftrag" }));
     fireEvent.click(screen.getByText("T-V-1"));
-    fireEvent.click(screen.getByRole("button", { name: "+ Vorgang in diesem Auftrag" }));
-    expect(navigate).toHaveBeenNthCalledWith(1, "/auftraege?auftrag=a1");
-    expect(navigate).toHaveBeenNthCalledWith(2, "/vorgaenge/v1/vollbild");
+    fireEvent.click(screen.getByRole("button", { name: "+ Einsatz in diesem Auftrag" }));
+    expect(navigate).toHaveBeenNthCalledWith(1, "/auftraege/a1");
+    expect(navigate).toHaveBeenNthCalledWith(2, "/auftraege/a1/einsaetze/v1");
     expect(navigate).toHaveBeenNthCalledWith(3, "/neu?auftrag_id=a1");
   });
 });

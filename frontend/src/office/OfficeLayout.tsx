@@ -10,7 +10,6 @@ import {
   Flag,
   Folder,
   FolderCog,
-  Inbox,
   Lightbulb,
   LogOut,
   Moon,
@@ -285,7 +284,7 @@ function OfficeLayoutInhalt() {
         schiene={
           <Schiene
             logo={
-              <button onClick={() => navigate("/vorgaenge")} aria-label="FieldVibe – zu den Vorgängen">
+              <button onClick={() => navigate("/auftraege")} aria-label="FieldVibe – zu den Aufträgen">
                 <Logo variante="pin" hoehe={28} />
               </button>
             }
@@ -358,30 +357,20 @@ function OfficeLayoutInhalt() {
                       icon={CalendarDays}
                       label="Heute"
                       zaehler={zaehlerText(heute)}
-                      onClick={() => navigate(vorgaengeLink("/vorgaenge", [{ feld: "faellig", op: "relativ", wert: { relativ: "heute" } }]))}
+                      onClick={() => navigate(vorgaengeLink("/auftraege", [{ feld: "faellig", op: "relativ", wert: { relativ: "heute" } }]))}
                     />
                     <SpaltenEintrag
                       icon={Clock}
                       label="Diese Woche"
                       zaehler={zaehlerText(woche)}
-                      onClick={() => navigate(vorgaengeLink("/vorgaenge", [{ feld: "faellig", op: "zwischen", wert: { von: heuteIso(), bis: heuteIso(7) } }]))}
+                      onClick={() => navigate(vorgaengeLink("/auftraege", [{ feld: "faellig", op: "zwischen", wert: { von: heuteIso(), bis: heuteIso(7) } }]))}
                     />
                     <SpaltenEintrag
                       icon={Flag}
                       label="Dringend"
                       zaehler={dringend.anzahl ? zaehlerText(dringend) : undefined}
                       warnung
-                      onClick={() => navigate(vorgaengeLink("/vorgaenge", [{ feld: "faellig", op: "vor", wert: heuteIso(1) }]))}
-                    />
-                    <SpaltenEintrag
-                      icon={Inbox}
-                      label="Alle"
-                      zaehler={
-                        darfStatistik
-                          ? (kennzahlen?.offene_vorgaenge_gesamt ?? "–")
-                          : zaehlerText(alleListe)
-                      }
-                      onClick={() => navigate("/vorgaenge")}
+                      onClick={() => navigate(vorgaengeLink("/auftraege", [{ feld: "faellig", op: "vor", wert: heuteIso(1) }]))}
                     />
                   </SpaltenGruppe>
                 )}
@@ -396,6 +385,13 @@ function OfficeLayoutInhalt() {
                     {gruppe.seiten.map((seite) => {
                       const n =
                         seite.key === "telefonate" ? rueckrufAnzahl : seite.key === "zeiten_buchen" ? vorgemerkteAnzahl : 0;
+                      // Zähler der Aufträge = offene Einsätze wie bisher bei den Vorgängen (Kennzahl bzw. Anzahl der Liste).
+                      const alleAnzahl =
+                        seite.key === "auftraege" && darfVorgaenge
+                          ? darfStatistik
+                            ? (kennzahlen?.offene_vorgaenge_gesamt ?? "–")
+                            : zaehlerText(alleListe)
+                          : undefined;
                       return (
                         <SpaltenEintrag
                           key={seite.key}
@@ -403,7 +399,7 @@ function OfficeLayoutInhalt() {
                           icon={seite.icon}
                           label={seite.label}
                           aktiv={seite.key === aktiverKey}
-                          zaehler={n ? (n > 9 ? "9+" : n) : undefined}
+                          zaehler={alleAnzahl ?? (n ? (n > 9 ? "9+" : n) : undefined)}
                           warnung
                         />
                       );
@@ -416,7 +412,7 @@ function OfficeLayoutInhalt() {
                     {aktiveProjekte.map((p) => (
                       <SpaltenEintrag
                         key={p.id}
-                        to={vorgaengeLink("/vorgaenge", [{ feld: "projekt", op: "ist", wert: [p.id] }])}
+                        to={vorgaengeLink("/auftraege", [{ feld: "projekt", op: "ist", wert: [p.id] }])}
                         icon={Folder}
                         label={p.name}
                       />

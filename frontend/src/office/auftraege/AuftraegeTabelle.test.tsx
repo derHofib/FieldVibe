@@ -15,7 +15,7 @@ const AUFTRAEGE = [
 ] as Auftrag[];
 
 describe("AuftraegeTabelle", () => {
-  it("zeigt die Projektspalte als Link und Vorgänge als erledigt / gesamt", () => {
+  it("zeigt die Projektspalte als Link und Einsätze als erledigt / gesamt", () => {
     render(
       <MemoryRouter>
         <AuftraegeTabelle auftraege={AUFTRAEGE} onZeileKlick={() => undefined} />
@@ -25,6 +25,21 @@ describe("AuftraegeTabelle", () => {
     expect(screen.getByRole("link", { name: "Heizungstausch" }).getAttribute("href")).toBe("/projekte?projekt=p1");
     expect(screen.getByText("1 / 4")).toBeTruthy();
     expect(screen.getByText("0 / 1")).toBeTruthy();
+  });
+
+  it("zeigt Nummer, Fälligkeit und Zuständige der Auftragsakte", () => {
+    const akte = [
+      { ...AUFTRAEGE[0], auftragsnummer: "A-00051", faelligkeit_am: "2099-01-05", einsaetze_gesamt: 4, einsaetze_erledigt: 2, zustaendige: [{ user_id: "u1", name: "Ali Yildiz" }] },
+    ] as Auftrag[];
+    render(
+      <MemoryRouter>
+        <AuftraegeTabelle auftraege={akte} onZeileKlick={() => undefined} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("A-00051")).toBeTruthy();
+    expect(screen.getByText("2 / 4")).toBeTruthy();
+    expect(screen.getByText(new Date("2099-01-05").toLocaleDateString("de-DE"))).toBeTruthy();
+    expect(screen.getByLabelText("Zuständig: Ali Yildiz")).toBeTruthy();
   });
 
   it("nimmt den Projektnamen aus der Projektliste, wenn der Server ihn noch nicht liefert", () => {

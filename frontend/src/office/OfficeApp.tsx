@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Navigate, Outlet, Route, Routes, useParams, useSearchParams } from "react-router-dom";
+import { Navigate, Outlet, Route, Routes, useLocation, useSearchParams } from "react-router-dom";
 
 import { useGlobaleSucheFenster } from "../components/suche/GlobaleSucheProvider";
 import { useAuth } from "../context/AuthContext";
@@ -34,7 +34,6 @@ import { RechnungDetailPage } from "../pages/feld/RechnungDetailPage";
 import { SettingsPage } from "../pages/feld/SettingsPage";
 import { StandortDetailPage } from "../pages/feld/StandortDetailPage";
 import { TeamZeitenPage } from "../pages/feld/TeamZeitenPage";
-import { VorgangDetailPage } from "../pages/feld/VorgangDetailPage";
 import { ZeitenBuchenPage } from "../pages/feld/ZeitenBuchenPage";
 import { RouteGuard } from "../components/RouteGuard";
 import { OfficeKundenPage } from "./kunden/OfficeKundenPage";
@@ -63,7 +62,8 @@ import { OfficeRechnungenPage } from "./rechnungen/OfficeRechnungenPage";
 import { OfficeAnfragenPage } from "./anfragen/OfficeAnfragenPage";
 import { OfficeRechnungseingangPage } from "./rechnungseingang/OfficeRechnungseingangPage";
 import { OfficeTelefonatePage } from "./telefonate/OfficeTelefonatePage";
-import { OfficeVorgaengePage } from "./vorgaenge/OfficeVorgaengePage";
+import { OfficeAuftragDetailPage } from "./auftraege/OfficeAuftragDetailPage";
+import { VorgangWeiche } from "./VorgangWeiche";
 import { NeuerVorgangPanel } from "./vorgaenge/NeuerVorgangPanel";
 import { NotificationsPage } from "../pages/feld/NotificationsPage";
 import { NichtGefunden } from "../components/NichtGefunden";
@@ -79,7 +79,7 @@ function SucheDeepLink({ startseite }: { startseite: string }) {
   return <Navigate to={startseite} replace />;
 }
 
-/** Router der Desktop-Oberflaeche. Die drei ausgebauten Bereiche (Vorgaenge,
+/** Router der Desktop-Oberflaeche. Die drei ausgebauten Bereiche (Auftraege,
  * Rechnungen/Angebote, Dispo/Buchhaltung) haben eigene, auf die Breite
  * ausgelegte Seiten; alles Uebrige nutzt bewusst dieselbe Komponente wie die
  * Feld-App -- diese Seiten sind ohnehin schmale Formular-/Detailansichten,
@@ -90,14 +90,19 @@ function SucheDeepLink({ startseite }: { startseite: string }) {
  * rechtfertigen wuerde. */
 export function OfficeApp() {
   const { currentUser } = useAuth();
-  const startseite = currentUser?.role === "loesch_ansicht" ? "/papierkorb" : "/vorgaenge";
+  const startseite = currentUser?.role === "loesch_ansicht" ? "/papierkorb" : "/auftraege";
 
   return (
     <Routes>
       <Route element={<OfficeLayout />}>
         <Route element={<RouteGuard oberflaeche="office" />}>
           {/* Eigenstaendige Desktop-Ansichten */}
-          <Route path="/vorgaenge" element={<OfficeVorgaengePage />} />
+          <Route path="/auftraege" element={<OfficeAuftraegePage />} />
+          {/* Detailseite Typ 3 in Desktop-Breite; der Einsatz im Auftrag ist derselbe Reiter "Einsätze". */}
+          <Route path="/auftraege/:id" element={<div className="max-w-[1400px]"><OfficeAuftragDetailPage /></div>} />
+          <Route path="/auftraege/:id/einsaetze/:vorgangId" element={<div className="max-w-[1400px]"><OfficeAuftragDetailPage /></div>} />
+          {/* Der Menüpunkt "Vorgänge" ist entfallen: Filter in der URL (f, q) bleiben für alte Lesezeichen erhalten. */}
+          <Route path="/vorgaenge" element={<VorgaengeListeWeiche />} />
           <Route path="/meine-aufgaben" element={<MeineAufgabenOffice />} />
           <Route path="/meine-aufgaben/:id" element={<MeineAufgabeSeite />} />
           <Route path="/dispo" element={<OfficeDispoPage />} />
@@ -126,7 +131,6 @@ export function OfficeApp() {
           <Route path="/boards/:id" element={<OfficeBoardPage />} />
           <Route path="/projekte" element={<OfficeProjektePage />} />
           <Route path="/projekte/vorlagen" element={<OfficeProjektVorlagenPage />} />
-          <Route path="/auftraege" element={<OfficeAuftraegePage />} />
           <Route path="/datenimport" element={<OfficeDatenimportPage />} />
           <Route path="/protokoll" element={<OfficeProtokollPage />} />
           <Route path="/ki-aktivitaet" element={<OfficeKiAktivitaetPage />} />
@@ -147,19 +151,7 @@ export function OfficeApp() {
           />
           <Route path="/fehlerberichte" element={<OfficeFehlerberichtePage />} />
           <Route path="/fehlerberichte/:id" element={<OfficeFehlerberichtDetailPage />} />
-          {/* "Ganze Seite" aus der Split-Ansicht (VorgaengeListe.tsx) -- volle
-              Desktop-Breite statt der schmalen Inspektor-Spalte, deshalb
-              bewusst NICHT in <SchmaleSpalte> unten. layout="dicht" fuer
-              echte Tabs, breit fuer die staendig sichtbare Verlauf-Spalte
-              (siehe VorgangDetailPage.tsx, verlaufSpalteBreit). */}
-          <Route
-            path="/vorgaenge/:id/vollbild"
-            element={
-              <div className="max-w-[1400px]">
-                <VorgangDetailPage layout="dicht" breit />
-              </div>
-            }
-          />
+          <Route path="/vorgaenge/:id/vollbild" element={<VorgangWeiche />} />
 
           {/* Operativ-Seiten in Desktop-Breite statt der schmalen Lesespalte. */}
           <Route path="/anlagen/:id" element={<div className="max-w-[1400px]"><AnlageProfilePage /></div>} />
@@ -169,9 +161,9 @@ export function OfficeApp() {
           <Route path="/bestellungen/:id" element={<div className="max-w-[1400px]"><BestellungDetailPage /></div>} />
           <Route path="/abwesenheiten" element={<div className="max-w-[1400px]"><OfficeAbwesenheitenPage /></div>} />
           <Route path="/team-zeiten" element={<div className="max-w-[1400px]"><TeamZeitenPage /></div>} />
-          <Route path="/vorgaenge/:id/zeit" element={<VorgangVollbildWeiche />} />
-          <Route path="/vorgaenge/:id/verlauf" element={<VorgangVollbildWeiche />} />
-          <Route path="/vorgaenge/:id/positionen" element={<VorgangVollbildWeiche />} />
+          <Route path="/vorgaenge/:id/zeit" element={<VorgangWeiche />} />
+          <Route path="/vorgaenge/:id/verlauf" element={<VorgangWeiche />} />
+          <Route path="/vorgaenge/:id/positionen" element={<VorgangWeiche />} />
 
           {/* Leistungsverzeichnis nutzt die Desktop-Breite (Tabelle, Seitenspalte)
               statt der schmalen Lesespalte; layout="dicht" schaltet die
@@ -262,8 +254,8 @@ export function OfficeApp() {
 
           {/* Aus der Feld-App uebernommen, in begrenzter Lesespalte */}
           <Route element={<SchmaleSpalte />}>
-          <Route path="/feed" element={<Navigate to="/vorgaenge" replace />} />
-          <Route path="/vorgaenge/:id" element={<VorgangDetailPage />} />
+          <Route path="/feed" element={<Navigate to="/auftraege" replace />} />
+          <Route path="/vorgaenge/:id" element={<VorgangWeiche />} />
           <Route path="/ki-verbinden" element={<KiVerbindenPage layout="office" />} />
           <Route path="/suche" element={<SucheDeepLink startseite={startseite} />} />
           <Route path="/form-submissions/:id" element={<FormSubmissionAusfuellenPage />} />
@@ -279,16 +271,15 @@ export function OfficeApp() {
   );
 }
 
+/** `/vorgaenge` gibt es nicht mehr: die Auftragsliste übernimmt den Pfad samt Filter und Suche. */
+function VorgaengeListeWeiche() {
+  const { search } = useLocation();
+  return <Navigate to={`/auftraege${search}`} replace />;
+}
+
 // Die uebernommenen Seiten sind fuer eine schmale Spalte entworfen. Ueber die
 // volle Monitorbreite gezerrt werden Formulare und Detailansichten unlesbar,
 // deshalb bekommen sie hier eine begrenzte Lesespalte statt der vollen Breite.
-/** Die Unterseiten /zeit, /verlauf, /positionen sind Feld-App-Seiten; im Office liegen
- * dieselben Inhalte als Reiter bzw. Verlaufsspalte auf der ganzen Seite. */
-function VorgangVollbildWeiche() {
-  const { id } = useParams<{ id: string }>();
-  return <Navigate to={`/vorgaenge/${id}/vollbild`} replace />;
-}
-
 function SchmaleSpalte() {
   return (
     <div className="office-schmal max-w-3xl">

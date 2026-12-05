@@ -32,7 +32,7 @@ const SPALTEN = [
     cell: (info) => {
       const p = info.row.original;
       if (p.anzahl_auftraege === undefined || p.anzahl_vorgaenge === undefined) return <span className="text-label2">—</span>;
-      return `${p.anzahl_auftraege} ${p.anzahl_auftraege === 1 ? "Auftrag" : "Aufträge"} · ${p.anzahl_vorgaenge} ${p.anzahl_vorgaenge === 1 ? "Vorgang" : "Vorgänge"}`;
+      return `${p.anzahl_auftraege} ${p.anzahl_auftraege === 1 ? "Auftrag" : "Aufträge"} · ${p.anzahl_vorgaenge} ${p.anzahl_vorgaenge === 1 ? "Einsatz" : "Einsätze"}`;
     },
   }),
   spalten.accessor((p) => p.anzahl_offen ?? -1, {

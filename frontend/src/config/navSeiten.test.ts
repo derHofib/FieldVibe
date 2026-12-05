@@ -14,3 +14,19 @@ describe("Nav-Anpassungen mit entfernter Seite", () => {
     expect(gruppen[0].seiten.map((s) => s.key)).toEqual(["kunden"]);
   });
 });
+
+describe("Aufträge statt Vorgänge", () => {
+  it("kein Menüpunkt Vorgänge mehr, Aufträge steht als Erstes unter Arbeit", () => {
+    expect(NAV_SEITEN.some((s) => s.key === "feed" || s.label === "Vorgänge")).toBe(false);
+    const arbeit = NAV_SEITEN.filter((s) => s.kategorie === "Arbeit");
+    expect(arbeit[0].key).toBe("auftraege");
+    expect(arbeit[0].route).toBe("/auftraege");
+  });
+
+  it("Aufträge braucht vorgaenge.sehen", () => {
+    const seite = NAV_SEITEN.find((s) => s.key === "auftraege")!;
+    const ctx = (bereiche: string[]) => ({ currentUser: undefined, hatRecht: (b: string) => bereiche.includes(b) }) as never;
+    expect(seite.sichtbar(ctx(["projekte"]))).toBe(false);
+    expect(seite.sichtbar(ctx(["vorgaenge"]))).toBe(true);
+  });
+});

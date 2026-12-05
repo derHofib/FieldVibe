@@ -22,19 +22,19 @@ import { ABSCHNITT_AKTION, Abschnitt } from "../../pages/feld/vorgang/Abschnitt"
 import { ChipPopover } from "../../pages/feld/vorgang/ChipPopover";
 import type { Auftrag, AuftragStatus } from "../../types";
 import { formatDatum } from "../../utils/format";
-import { auftragStatusZuToken, istVorgangErledigt, projektLink } from "../../utils/verknuepfung";
+import { auftragStatusZuToken, einsatzLink, istVorgangErledigt, projektLink } from "../../utils/verknuepfung";
 import { VorOrtKontakteAbschnitt } from "../../pages/feld/vorOrt/VorOrtKontakteAbschnitt";
 import { AUFTRAG_STATUS_LABEL } from "./AuftraegeTabelle";
 import { AuftragAnlagenKarte } from "./AuftragAnlagenKarte";
 import { AuftragAuftraggeberAbschnitt, AuftragLeistungsortAbschnitt } from "./AuftragOrtAbschnitte";
 import { RechnungAnAbschnitt } from "./RechnungAnAbschnitt";
 
-const AUFTRAG_STATUS_OPTIONEN: AuftragStatus[] = ["offen", "in_arbeit", "abgeschlossen", "storniert"];
+// Fertig/In Arbeit/Abgerechnet leitet der Server aus den Einsätzen ab; von Hand setzbar sind nur diese drei.
+const AUFTRAG_STATUS_OPTIONEN: AuftragStatus[] = ["angebot", "offen", "storniert"];
 
-/** Detailinhalt für das rechte SeitenPanel: Kopf nach Muster des Vorgangs (Pfad, Typ, Titel, Kunde, Chips,
- * Aktionen), darunter Vorgänge, Beschreibung und Details. Projekt wechselt der Chip, der Server zieht die
- * Vorgänge des Auftrags mit. */
-export function AuftragDetailPanel({ auftrag, onClose }: { auftrag: Auftrag; onClose: () => void }) {
+/** Bearbeiten-Panel des Auftrags (Titel, Beschreibung, Projekt, Kunde/Ort, Rechnung an, Status). Projekt wechselt der
+ * Chip, der Server zieht die Einsätze des Auftrags mit. `onGeloescht` springt nach dem Löschen weg von der Detailseite. */
+export function AuftragDetailPanel({ auftrag, onClose, onGeloescht }: { auftrag: Auftrag; onClose: () => void; onGeloescht?: () => void }) {
   const bestaetigen = useBestaetigung();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -81,12 +81,13 @@ export function AuftragDetailPanel({ auftrag, onClose }: { auftrag: Auftrag; onC
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["auftraege"] });
       onClose();
+      onGeloescht?.();
     },
   });
 
   const projektName = aktuell.projekt_name ?? projekte?.find((p) => p.id === aktuell.projekt_id)?.name ?? null;
-  const gesamt = aktuell.vorgaenge_gesamt ?? vorgaenge?.length ?? 0;
-  const erledigt = aktuell.vorgaenge_erledigt ?? vorgaenge?.filter((v) => istVorgangErledigt(v.status)).length ?? 0;
+  const gesamt = aktuell.einsaetze_gesamt ?? aktuell.vorgaenge_gesamt ?? vorgaenge?.length ?? 0;
+  const erledigt = aktuell.einsaetze_erledigt ?? aktuell.vorgaenge_erledigt ?? vorgaenge?.filter((v) => istVorgangErledigt(v.status)).length ?? 0;
   const zeitStunden = zeitSummen
     ? Object.values(zeitSummen).reduce((summe, s) => summe + Number(s.arbeitszeit_stunden || 0), 0)
     : null;
@@ -131,7 +132,7 @@ export function AuftragDetailPanel({ auftrag, onClose }: { auftrag: Auftrag; onC
             </button>
           )}
           <div className="flex items-center gap-2">
-            <span className="text-meta font-semibold text-label2">Auftrag</span>
+            <span className="text-meta font-semibold text-label2">{aktuell.auftragsnummer ?? "Auftrag"}</span>
             <StatusPille status={auftragStatusZuToken(aktuell.status)} label={AUFTRAG_STATUS_LABEL[aktuell.status]} />
             {aktuell.erstellt_via === "ki" && <ClaudeMarke label="per KI" klein />}
           </div>
@@ -205,7 +206,7 @@ export function AuftragDetailPanel({ auftrag, onClose }: { auftrag: Auftrag; onC
             }
             zweiteZeile="übergeordnet"
           />
-          <EckdatenKachel icon={CheckCheck} label="Vorgänge" wert={`${erledigt} / ${gesamt}`} zweiteZeile="erledigt" />
+          <EckdatenKachel icon={CheckCheck} label="Einsätze" wert={`${erledigt} / ${gesamt}`} zweiteZeile="erledigt" />
           <EckdatenKachel
             icon={Clock}
             label="Zeit"
@@ -220,7 +221,7 @@ export function AuftragDetailPanel({ auftrag, onClose }: { auftrag: Auftrag; onC
             onClick={() => navigate(`/neu?auftrag_id=${auftrag.id}`)}
             className="btn-touch btn-ap-primary inline-flex items-center gap-1.5 px-3 text-sekundaer"
           >
-            <Plus size={14} strokeWidth={2.5} aria-hidden="true" /> Vorgang
+            <Plus size={14} strokeWidth={2.5} aria-hidden="true" /> Einsatz
           </button>
           <PulldownMenu
             ariaLabel="Status ändern"
@@ -279,22 +280,22 @@ export function AuftragDetailPanel({ auftrag, onClose }: { auftrag: Auftrag; onC
         />
 
         <Abschnitt
-          titel="Vorgänge"
+          titel="Einsätze"
           aktion={
             <button type="button" onClick={() => navigate(`/neu?auftrag_id=${auftrag.id}`)} className={ABSCHNITT_AKTION}>
-              + Vorgang
+              + Einsatz
             </button>
           }
         >
           {!vorgaenge || vorgaenge.length === 0 ? (
-            <EmptyState icon={ClipboardList} text="Noch kein Vorgang zugeordnet." />
+            <EmptyState icon={ClipboardList} text="Noch kein Einsatz zugeordnet." />
           ) : (
             <ul className="divide-y-[0.5px] divide-sep">
               {vorgaenge.map((v) => (
                 <li key={v.id}>
                   <button
                     type="button"
-                    onClick={() => navigate(`/vorgaenge/${v.id}/vollbild`)}
+                    onClick={() => navigate(einsatzLink(auftrag.id, v.id))}
                     className="flex w-full items-center gap-3 py-2 text-left text-fliess hover:bg-fill"
                   >
                     <span className="shrink-0 text-label2">{v.vorgangsnummer}</span>

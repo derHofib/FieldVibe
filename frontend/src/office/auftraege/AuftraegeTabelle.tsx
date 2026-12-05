@@ -10,7 +10,11 @@ import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import type { Auftrag } from "../../types";
+import { istUeberfaellig } from "../../config/vorgangDarstellung";
+import { formatDatum } from "../../utils/format";
 import { AUFTRAG_STATUS_LABEL, auftragStatusZuToken, projektLink } from "../../utils/verknuepfung";
+import { ZustaendigeAvatare } from "./AuftragBausteine";
+import { einsaetzeErledigt, einsaetzeGesamt } from "./auftragDarstellung";
 import { Karte } from "../OfficeUi";
 import { StatusPille } from "../../components/apple/StatusPille";
 import { VerknuepfungsLink } from "../../components/apple/VerknuepfungsLink";
@@ -27,6 +31,11 @@ const spalten = createColumnHelper<Auftrag>();
 function baueSpalten(projektNamen: Map<string, string> | undefined) {
   const projektName = (a: Auftrag) => a.projekt_name ?? (a.projekt_id ? projektNamen?.get(a.projekt_id) : undefined) ?? null;
   return [
+    spalten.accessor((a) => a.auftragsnummer ?? "", {
+      id: "nummer",
+      header: "Nummer",
+      cell: (info) => <span className="tabular-nums text-label2">{info.getValue() || "—"}</span>,
+    }),
     spalten.accessor("titel", { header: "Titel" }),
     spalten.accessor((a) => a.kunde_name ?? "—", {
       id: "kunde",
@@ -51,7 +60,7 @@ function baueSpalten(projektNamen: Map<string, string> | undefined) {
         const name = projektName(a);
         if (!name || !a.projekt_id) return "—";
         return (
-          // Zeilenklick öffnet das Auftrag-Panel, der Link darf es nicht mitauslösen.
+          // Zeilenklick öffnet den Auftrag, der Link darf es nicht mitauslösen.
           <VerknuepfungsLink to={projektLink(a.projekt_id)} onClick={(e) => e.stopPropagation()}>
             {name}
           </VerknuepfungsLink>
@@ -64,19 +73,29 @@ function baueSpalten(projektNamen: Map<string, string> | undefined) {
         <StatusPille status={auftragStatusZuToken(info.getValue())} label={AUFTRAG_STATUS_LABEL[info.getValue()]} />
       ),
     }),
-    spalten.accessor("vorgaenge_gesamt", {
-      header: "Vorgänge",
-      cell: (info) => (info.getValue() ? `${info.row.original.vorgaenge_erledigt ?? 0} / ${info.getValue()}` : "—"),
+    spalten.accessor((a) => a.faelligkeit_am ?? "", {
+      id: "faellig",
+      header: "Fällig",
+      cell: (info) => {
+        const iso = info.getValue();
+        return iso ? <span className={istUeberfaellig(iso) ? "font-medium text-st-fehlt" : ""}>{formatDatum(iso)}</span> : "—";
+      },
     }),
-    spalten.accessor("created_at", {
-      header: "Erstellt am",
-      cell: (info) => new Date(info.getValue()).toLocaleDateString("de-DE"),
+    spalten.accessor((a) => einsaetzeGesamt(a), {
+      id: "einsaetze",
+      header: "Einsätze",
+      cell: (info) => (info.getValue() ? `${einsaetzeErledigt(info.row.original)} / ${info.getValue()}` : "—"),
+    }),
+    spalten.accessor((a) => (a.zustaendige ?? []).map((z) => z.name).join(", "), {
+      id: "zustaendige",
+      header: "Zuständig",
+      cell: (info) => (info.row.original.zustaendige?.length ? <ZustaendigeAvatare auftrag={info.row.original} /> : "—"),
     }),
   ];
 }
 
 /** Sortierbare Tabellen-Ansicht aller Auftraege -- gleiches Muster wie
- * VorgaengeTabelle.tsx. Zeilenklick oeffnet das Detail-Panel (siehe
+ * VorgaengeTabelle.tsx. Zeilenklick oeffnet die Auftrag-Seite (siehe
  * OfficeAuftraegePage.tsx), noch keine serverseitigen Filter -- die Liste
  * ist bei der erwarteten Groessenordnung (deutlich weniger Auftraege als
  * Vorgaenge) bewusst ungefiltert. */

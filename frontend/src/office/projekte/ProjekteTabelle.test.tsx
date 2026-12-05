@@ -21,7 +21,7 @@ describe("ProjekteTabelle", () => {
         ] as Projekt[]}
       />,
     );
-    expect(screen.getByText("3 Aufträge · 9 Vorgänge")).toBeTruthy();
+    expect(screen.getByText("3 Aufträge · 9 Einsätze")).toBeTruthy();
     expect(screen.getByText("5 offen")).toBeTruthy();
     expect(screen.getByText("alle erledigt")).toBeTruthy();
     expect(screen.getAllByText("—").length).toBe(2);
