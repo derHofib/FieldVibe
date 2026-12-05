@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.zeit import in_lokal
 from app.models.angebot import Angebot, AngebotPosition
+from app.models.auftrag import Auftrag
 from app.models.mandant import Mandant
 from app.models.mangel import Mangel
 from app.models.rechnung import Rechnung
@@ -240,6 +241,47 @@ async def _abrechnung_fuer(
     return abschlaege, schluss, voll
 
 
+_GESTARTET = ("in_arbeit", "wartet_kunde", "abgeschlossen", "abgerechnet")
+
+
+async def auftrag_status_nach_angebot(session: AsyncSession, angebot: Angebot, ereignis: str) -> None:
+    """Haelt den Auftragsstatus zum Angebot passend (nur die Uebergaenge angebot/offen; alles Weitere leitet der
+    Trigger aus den Einsaetzen ab). Ereignis: angelegt (offen -> angebot, solange kein Einsatz gestartet ist),
+    angenommen (angebot -> offen = Beauftragt), abgelehnt (angebot -> offen, wenn kein anderes Angebot des
+    Auftrags noch entschieden werden muss)."""
+    if angebot.auftrag_id is None:
+        return
+    auftrag = await session.get(Auftrag, angebot.auftrag_id)
+    if auftrag is None or auftrag.geloescht_am is not None:
+        return
+    if ereignis == "angelegt":
+        if auftrag.status != "offen":
+            return
+        gestartet = await session.scalar(
+            select(Vorgang.id)
+            .where(Vorgang.auftrag_id == auftrag.id, Vorgang.geloescht_am.is_(None), Vorgang.status.in_(_GESTARTET))
+            .limit(1)
+        )
+        if gestartet is None:
+            auftrag.status = "angebot"
+    elif ereignis == "angenommen":
+        if auftrag.status == "angebot":
+            auftrag.status = "offen"
+    elif ereignis == "abgelehnt" and auftrag.status == "angebot":
+        weitere = await session.scalar(
+            select(Angebot.id)
+            .where(
+                Angebot.auftrag_id == auftrag.id,
+                Angebot.id != angebot.id,
+                Angebot.status.in_(("entwurf", "versendet")),
+            )
+            .limit(1)
+        )
+        if weitere is None:
+            auftrag.status = "offen"
+    await session.flush()
+
+
 async def _auftrag_zur_annahme(session: AsyncSession, angebot: Angebot, mandant_id: UUID) -> UUID:
     """Hat das Angebot schon einen Vorgang, ist der Auftrag dieser Vorgang (das
     Statusereignis schreibt apply_status_transition). Sonst entsteht ein neuer."""
@@ -332,6 +374,7 @@ async def apply_status_transition(
                 mandant_id=mandant_id,
                 vorgangsnummer=vorgangsnummer,
                 kunde_id=angebot.kunde_id,
+                auftrag_id=angebot.auftrag_id,
                 anlage_id=repair_anlage_id,
                 titel=f"Reparatur aus Angebot {angebot.angebotsnummer}",
                 beschreibung="Automatisch angelegt nach Annahme des Angebots.",
@@ -340,6 +383,8 @@ async def apply_status_transition(
             )
             session.add(reparatur_vorgang)
             await session.flush()
+            if angebot.auftrag_id is None:
+                angebot.auftrag_id = reparatur_vorgang.auftrag_id
 
             session.add(
                 VorgangEvent(
@@ -359,11 +404,14 @@ async def apply_status_transition(
                 mandant_id, "feed_update", {"vorgang_id": str(reparatur_vorgang.id), "reason": "erstellt"}
             )
 
+        await auftrag_status_nach_angebot(session, angebot, "angenommen")
+
     elif neuer_status == "abgelehnt":
         angebot.abgelehnt_am = jetzt
         for mangel in maengel:
             mangel.status = "offen"
             mangel.angebot_id = None
+        await auftrag_status_nach_angebot(session, angebot, "abgelehnt")
 
     angebot.status = neuer_status
     if actor_user_id is not None and neuer_status in ("versendet", "angenommen", "abgelehnt"):

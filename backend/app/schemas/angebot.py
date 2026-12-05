@@ -112,6 +112,8 @@ class AngebotAusLv(BaseModel):
 class AngebotCreate(BaseModel):
     kunde_id: UUID
     vorgang_id: UUID | None = None
+    # Direkt am Auftrag (ohne Einsatz); mit vorgang_id muss der Einsatz zu diesem Auftrag gehoeren.
+    auftrag_id: UUID | None = None
     gueltig_bis: date | None = None
     # None = Standard (19 %, beim Kleinunternehmer 0 %).
     mwst_satz: Decimal | None = None
