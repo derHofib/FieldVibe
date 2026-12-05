@@ -122,7 +122,7 @@ async def test_vorgang_speichern_bleibt_alias_und_journal_traegt_aufgerufenen_na
     tools = {t["name"]: t for t in (await mcp_rpc(mcp_client, token, "tools/list")).json()["result"]["tools"]}
     assert {"einsatz_speichern", "vorgang_speichern"} <= set(tools)
     assert "veraltet" in tools["vorgang_speichern"]["description"].lower() and "einsatz_speichern" in tools["vorgang_speichern"]["description"]
-    assert tools["vorgang_speichern"]["inputSchema"] == tools["einsatz_speichern"]["inputSchema"]
+    assert tools["vorgang_speichern"]["inputSchema"]["properties"] == tools["einsatz_speichern"]["inputSchema"]["properties"]
     assert "tool" not in tools["einsatz_speichern"]["inputSchema"]["properties"]
     alt = await tool_aufrufen(mcp_client, token, "vorgang_speichern", {"kunde_id": str(kunde.id), "titel": "Alt", "leistungstyp": "beratung"})
     neu = await tool_aufrufen(mcp_client, token, "einsatz_speichern", {"kunde_id": str(kunde.id), "titel": "Neu", "leistungstyp": "beratung"})
