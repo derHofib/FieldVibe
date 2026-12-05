@@ -73,7 +73,7 @@ describe("AnlagenKarte Office", () => {
     rendern();
     expect(screen.getByRole("columnheader", { name: "Seriennummer" })).toBeTruthy();
     expect(screen.getByText("Wallbox Stellplatz 1")).toBeTruthy();
-    expect(screen.getByText("in diesem Vorgang angelegt")).toBeTruthy();
+    expect(screen.getByText("in diesem Einsatz angelegt")).toBeTruthy();
     expect(screen.getByText("ABL · eMH1")).toBeTruthy();
     expect(screen.getByText("SN 2312-04418")).toBeTruthy();
     expect(screen.getByText("Hager")).toBeTruthy();
@@ -156,7 +156,7 @@ describe("AnlagenKarte Feld-App", () => {
     // Hersteller · Modell und Seriennummer je in eigener Zeile, damit die SN nicht abgeschnitten wird
     expect(screen.getByText("ABL · eMH1")).toBeTruthy();
     expect(screen.getByText("SN 2312-04418")).toBeTruthy();
-    expect(screen.getByText("in diesem Vorgang angelegt")).toBeTruthy();
+    expect(screen.getByText("in diesem Einsatz angelegt")).toBeTruthy();
     expect(screen.getByText("vom Standort übernommen")).toBeTruthy();
     expect(screen.queryByRole("table")).toBeNull();
   });

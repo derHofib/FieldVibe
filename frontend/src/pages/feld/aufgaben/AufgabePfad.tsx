@@ -23,7 +23,7 @@ export function pfadGlieder(a: PfadAufgabe, linksAktiv: boolean): Glied[] {
   if (projekt) glieder.push({ key: "projekt", icon: Folder, text: projekt, ziel: linksAktiv && projektId ? projektLink(projektId) : null });
   const auftragId = auftragIdVon(a);
   if (a.auftrag_titel) glieder.push({ key: "auftrag", icon: Layers, text: a.auftrag_titel, ziel: linksAktiv && auftragId ? auftragLink(auftragId) : null });
-  if (a.vorgang_id) glieder.push({ key: "vorgang", icon: Rss, text: a.vorgang_vorgangsnummer ?? "Vorgang", ziel: `/vorgaenge/${a.vorgang_id}` });
+  if (a.vorgang_id) glieder.push({ key: "vorgang", icon: Rss, text: a.vorgang_vorgangsnummer ?? "Einsatz", ziel: `/vorgaenge/${a.vorgang_id}` });
   return glieder;
 }
 

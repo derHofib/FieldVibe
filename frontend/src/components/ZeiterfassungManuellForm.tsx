@@ -16,7 +16,7 @@ const KATEGORIE_OPTIONEN: { value: ZeiterfassungKategorie; label: string }[] = [
   { value: "urlaub", label: "Urlaub" },
   { value: "krankheit", label: "Krankheit" },
   { value: "sonstiges", label: "Sonstiges" },
-  { value: "auftrag", label: "Vorgang (nachgetragen)" },
+  { value: "auftrag", label: "Einsatz (nachgetragen)" },
 ];
 
 function heuteAlsInput(): string {
@@ -87,7 +87,7 @@ export function ZeiterfassungManuellForm({
     e.preventDefault();
     setFehler(null);
     if (kategorie === "auftrag" && !vorgangId) {
-      setFehler("Bitte einen Vorgang auswählen");
+      setFehler("Bitte einen Einsatz auswählen");
       return;
     }
     if (alsIso(datum, endeZeit) <= alsIso(datum, startZeit)) {
@@ -160,7 +160,7 @@ export function ZeiterfassungManuellForm({
       {kategorie === "auftrag" && (
         <div>
           <label htmlFor={`${uid}-4`} className="mb-1 block text-sekundaer font-medium text-label">
-            Vorgang
+            Einsatz
           </label>
           <SearchableSelect id={`${uid}-4`}
             options={(vorgaenge ?? []).map((v) => ({
@@ -169,7 +169,7 @@ export function ZeiterfassungManuellForm({
             }))}
             value={vorgangId}
             onChange={setVorgangId}
-            placeholder="Vorgang suchen…"
+            placeholder="Einsatz suchen…"
           />
           <label className="mt-2 flex items-center gap-1.5 text-fliess text-label">
             <input

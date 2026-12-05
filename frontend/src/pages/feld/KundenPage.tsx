@@ -311,7 +311,7 @@ export function KundenPage() {
                 onClick={() => navigate("/anfragen")}
                 className="inline-flex h-9 shrink-0 items-center rounded-full bg-card px-3.5 text-[14.5px] font-medium whitespace-nowrap text-label2 shadow-card"
               >
-                Vorgangsanfragen
+                Auftragsanfragen
               </button>
             )}
           </div>

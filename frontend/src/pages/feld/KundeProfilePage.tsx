@@ -210,7 +210,7 @@ export function KundeProfilePage({
       <div className="grid grid-cols-2 gap-2.5 @2xl:grid-cols-4">
         <EckdatenKachel
           icon={FolderOpen}
-          label="Offene Vorgänge"
+          label="Offene Einsätze"
           wert={String(offeneVorgaenge.length)}
           zweiteZeile={inArbeit > 0 ? `${inArbeit} in Arbeit` : `${profil.vorgaenge.length} insgesamt`}
         />
@@ -245,7 +245,7 @@ export function KundeProfilePage({
         aktiv={tab}
         reiter={[
           { wert: "uebersicht", label: "Übersicht" },
-          { wert: "vorgaenge", label: "Vorgänge", zaehler: profil.vorgaenge.length > 0 ? profil.vorgaenge.length : undefined },
+          { wert: "vorgaenge", label: "Einsätze", zaehler: profil.vorgaenge.length > 0 ? profil.vorgaenge.length : undefined },
           { wert: "anlagen", label: "Anlagen", zaehler: profil.anlagen.length > 0 ? profil.anlagen.length : undefined },
           { wert: "vorort", label: "Vor Ort" },
           { wert: "kommunikation", label: "Kontakt" },

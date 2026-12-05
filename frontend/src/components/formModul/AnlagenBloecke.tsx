@@ -62,7 +62,7 @@ export function AnlagenAuswahl({
         Anlagen im Arbeitsschein
       </h3>
       {daten.anlagen.length === 0 ? (
-        <p className="text-sekundaer text-label2">Dem Vorgang sind noch keine Anlagen zugeordnet.</p>
+        <p className="text-sekundaer text-label2">Dem Einsatz sind noch keine Anlagen zugeordnet.</p>
       ) : (
         <ul className="divide-y-[0.5px] divide-sep">
           {daten.anlagen.map((a) => {
@@ -99,7 +99,7 @@ export function AnlagenAuswahl({
         </div>
       ) : (
         <p className="mt-2 text-sekundaer text-label2">
-          Standardmäßig alle Anlagen des Vorgangs. Abwählen gilt nur für diesen Arbeitsschein.
+          Standardmäßig alle Anlagen des Einsatzes. Abwählen gilt nur für diesen Arbeitsschein.
         </p>
       )}
     </section>

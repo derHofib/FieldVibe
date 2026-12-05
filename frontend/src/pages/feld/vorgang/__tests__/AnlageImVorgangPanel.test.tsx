@@ -227,7 +227,7 @@ describe("AnlageImVorgangPanel: Standort fehlt am Vorgang", () => {
     m.standorteList.mockResolvedValue([standort("s1", "Tiefgarage")]);
     rendern();
     expect(await screen.findByRole("group", { name: /Standort: Tiefgarage/ })).toBeTruthy();
-    const haken = screen.getByLabelText("Auch am Vorgang setzen") as HTMLInputElement;
+    const haken = screen.getByLabelText("Auch am Einsatz setzen") as HTMLInputElement;
     expect(haken.checked).toBe(true);
     fireEvent.change(eingabe("Bezeichnung *"), { target: { value: "Wallbox 1" } });
     fireEvent.click(screen.getByRole("button", { name: "Speichern" }));
@@ -238,7 +238,7 @@ describe("AnlageImVorgangPanel: Standort fehlt am Vorgang", () => {
   it("sendet standort_am_vorgang_setzen=false, wenn der Haken entfernt wird", async () => {
     m.standorteList.mockResolvedValue([standort("s1", "Tiefgarage")]);
     rendern();
-    fireEvent.click(await screen.findByLabelText("Auch am Vorgang setzen"));
+    fireEvent.click(await screen.findByLabelText("Auch am Einsatz setzen"));
     fireEvent.change(eingabe("Bezeichnung *"), { target: { value: "Wallbox 1" } });
     fireEvent.click(screen.getByRole("button", { name: "Speichern" }));
     await waitFor(() => expect(m.anlageNeu).toHaveBeenCalled());
@@ -313,7 +313,7 @@ describe("AnlageImVorgangPanel: Vorhanden, QR, Bearbeiten", () => {
     fireEvent.click(screen.getByRole("button", { name: "Suchen" }));
     await screen.findByText("Gescannt");
     expect(m.byQrCode).toHaveBeenCalledWith("FV-123");
-    fireEvent.click(screen.getByRole("button", { name: "Dem Vorgang zuordnen" }));
+    fireEvent.click(screen.getByRole("button", { name: "Dem Einsatz zuordnen" }));
     await waitFor(() => expect(m.anlagenHinzufuegen).toHaveBeenCalledWith("v1", ["a9"]));
   });
 
@@ -323,7 +323,7 @@ describe("AnlageImVorgangPanel: Vorhanden, QR, Bearbeiten", () => {
     fireEvent.change(screen.getByLabelText("QR-Code eingeben"), { target: { value: "FV-9" } });
     fireEvent.click(screen.getByRole("button", { name: "Suchen" }));
     await screen.findByText(/anderen Kunden/);
-    expect(screen.queryByRole("button", { name: "Dem Vorgang zuordnen" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Dem Einsatz zuordnen" })).toBeNull();
   });
 
   it("Bearbeiten: lädt Werte, zeigt keine Modus-Umschaltung und sendet PATCH", async () => {

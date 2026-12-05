@@ -112,7 +112,7 @@ export function DauerauftragNeuPage() {
           </button>
           <h1 className="text-titel-mobil font-bold text-label">Neuer Dauer-Auftrag</h1>
           <p className="text-sekundaer text-label2">
-            Erzeugt automatisch einen neuen Vorgang, sobald das eingestellte Intervall ab dem Abschluss
+            Erzeugt automatisch einen neuen Auftrag, sobald das eingestellte Intervall ab dem Abschluss
             des jeweils letzten erzeugten Vorgangs erreicht ist.
           </p>
         </>
@@ -269,7 +269,7 @@ export function DauerauftragNeuPage() {
           </Select>
           <p className="mt-1 text-sekundaer text-label2">
             {modus === "rollierend"
-              ? "Wird ein Vorgang früher oder später abgeschlossen, verschiebt sich die nächste Fälligkeit entsprechend mit."
+              ? "Wird ein Auftrag früher oder später abgeschlossen, verschiebt sich die nächste Fälligkeit entsprechend mit."
               : "Der Kalenderrhythmus bleibt fest, unabhängig davon, wann tatsächlich abgeschlossen wird."}
           </p>
         </div>
@@ -304,7 +304,7 @@ export function DauerauftragNeuPage() {
         </div>
         <p className="-mt-2 text-sekundaer text-label2">
           Wird außerhalb dieser Toleranz abgeschlossen, entsteht dazu nur ein Hinweis im
-          Vorgangs-Chat – der Abschluss selbst wird nie blockiert.
+          Einsatz-Chat – der Abschluss selbst wird nie blockiert.
         </p>
 
         {error && <p className="text-fliess text-st-fehlt ">{error}</p>}

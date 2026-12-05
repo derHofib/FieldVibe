@@ -144,7 +144,7 @@ export function BoardsUebersichtPage() {
           text={
             boards && boards.length > 0
               ? "Keine Boards dieser Art."
-              : "Noch keine Boards angelegt. Ein Board sammelt Notizen und Vorgänge für ein Vorhaben."
+              : "Noch keine Boards angelegt. Ein Board sammelt Notizen und Einsätze für ein Vorhaben."
           }
           action={
             boards && boards.length > 0 ? undefined : (

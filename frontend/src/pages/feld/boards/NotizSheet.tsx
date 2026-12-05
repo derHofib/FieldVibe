@@ -174,7 +174,7 @@ export function NotizAktionSheet({
 
   if (modus === "vorgang") {
     return (
-      <SheetGeruest titel="Neuer Vorgang" onClose={onAbbrechen}>
+      <SheetGeruest titel="Neuer Auftrag" onClose={onAbbrechen}>
         <NeuerVorgangForm titel={daten.text} onAbbrechen={() => setModus("ansicht")} onErfolg={onVorgangErstellt} />
       </SheetGeruest>
     );
@@ -219,7 +219,7 @@ export function NotizAktionSheet({
           <Link2 size={16} strokeWidth={2} />
         </span>
         <span className="flex-1">
-          <span className="block text-fliess font-bold text-label">Neuer Vorgang</span>
+          <span className="block text-fliess font-bold text-label">Neuer Auftrag</span>
           <span className="block text-sekundaer text-label2">Kunde, Leistungsart und Abrechnung wählen</span>
         </span>
       </button>
@@ -232,7 +232,7 @@ export function NotizAktionSheet({
         </span>
         <span className="flex-1">
           <span className="block text-fliess font-bold text-label">Mangel melden</span>
-          <span className="block text-sekundaer text-label2">An bestehenden Vorgang hängen</span>
+          <span className="block text-sekundaer text-label2">An bestehenden Einsatz hängen</span>
         </span>
       </button>
 
@@ -314,7 +314,7 @@ function NeuerVorgangForm({
           disabled={!kundeId || erstellen.isPending}
           className="btn-ap-primary flex-1 py-2.5 text-sekundaer"
         >
-          Vorgang anlegen
+          Auftrag anlegen
         </button>
         <button onClick={onAbbrechen} className="px-2 text-sekundaer font-medium text-label2">
           Zurück
@@ -345,7 +345,7 @@ function MangelMeldenForm({
       <SearchableSelect
         value={vorgangId}
         onChange={setVorgangId}
-        placeholder="Vorgang wählen…"
+        placeholder="Einsatz wählen…"
         options={(vorgaenge ?? []).map((v) => ({ value: v.id, label: `${v.vorgangsnummer} · ${v.titel}` }))}
       />
       <textarea

@@ -72,7 +72,7 @@ export function InsightsPage() {
       </div>
 
       <div className="card-ap p-4">
-        <h2 className="mb-2 text-fliess font-semibold text-label2">Vorgänge nach Status</h2>
+        <h2 className="mb-2 text-fliess font-semibold text-label2">Einsätze nach Status</h2>
         <div className="space-y-1.5">
           {Object.entries(insights.vorgaenge_nach_status).map(([status, count]) => (
             <div key={status} className="flex items-center gap-2">
@@ -121,7 +121,7 @@ export function InsightsPage() {
             disabled={vorgaengeExportMutation.isPending}
             className="btn-touch w-full rounded-md bg-fill px-3 py-2 text-sekundaer font-medium text-label disabled:opacity-50 "
           >
-            <Download size={15} strokeWidth={2} className="inline mr-1" /> Vorgänge (CSV)
+            <Download size={15} strokeWidth={2} className="inline mr-1" /> Einsätze (CSV)
           </button>
           <button
             onClick={() => zeiterfassungExportMutation.mutate()}

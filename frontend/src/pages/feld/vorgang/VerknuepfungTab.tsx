@@ -200,12 +200,12 @@ export function VerknuepfungTab({
               <p>
                 Eigenständig geführt – seit {formatDatum(vorgang.verknuepfung_eigenstaendig_am)}
                 {vorgang.verknuepfung_eigenstaendig_von_name ? ` von ${vorgang.verknuepfung_eigenstaendig_von_name}` : ""}. Projekt und
-                Auftrag sind in diesem Vorgang ausgeblendet (auch für Techniker und Nachunternehmer), Änderungen am Auftrag wirken nicht
+                Auftrag sind in diesem Einsatz ausgeblendet (auch für Techniker und Nachunternehmer), Änderungen am Auftrag wirken nicht
                 auf ihn. Zeit, Positionen, Mängel und Status fließen weiter zurück.
               </p>
             ) : (
               <p>
-                Blendet Projekt und Auftrag in diesem Vorgang aus (auch für Techniker und Nachunternehmer) und koppelt ihn von Änderungen
+                Blendet Projekt und Auftrag in diesem Einsatz aus (auch für Techniker und Nachunternehmer) und koppelt ihn von Änderungen
                 am Auftrag ab. Zeit, Positionen, Mängel und Status fließen weiter zurück.
               </p>
             )}

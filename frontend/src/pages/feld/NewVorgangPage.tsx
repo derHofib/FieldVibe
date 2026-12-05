@@ -59,20 +59,19 @@ const PRIORITAET_OPTIONEN = PRIORITAET_STUFEN.map((value) => ({ value, label: pr
 // mit dem Formular, ganz ohne eigenen State fuer den Submit-Klick.
 const FORM_ID = "neuer-vorgang-formular";
 
-/** "Neuer Vorgang" (Abschnitt 5.3): frueher eigene Vollbild-Route, jetzt ein
- * Sheet (mobil von unten, Desktop/Office als 540px-Dialog) -- Inhalt/
- * Funktionsumfang unveraendert, nur die Praesentation. Abbrechen fuehrt
- * zurueck zur aufrufenden Seite (Feed oder Office-Vorgangsliste) statt zu
- * einer fest verdrahteten Route. */
+/** "Neuer Auftrag" bzw. mit gewaehltem Auftrag (?auftrag_id) "Neuer Einsatz": frueher eigene
+ * Vollbild-Route, jetzt ein Sheet (mobil von unten, Desktop/Office als 540px-Dialog). Der Server legt
+ * ohne auftrag_id den Auftrag automatisch an (ein Request, auch offline ein Outbox-Eintrag).
+ * Abbrechen fuehrt zurueck zur aufrufenden Seite statt zu einer fest verdrahteten Route. */
 export function NewVorgangPage() {
   const uid = useId();
   // Nur die Feld-App bekommt den Mockup-Aufbau (Pillen, feste Hauptaktion); im Office bleibt das Formular wie es war.
   const feld = !istOfficeHost();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  // "+ Neuer Vorgang" aus ProjektDetailPanel.tsx/AuftragDetailPanel.tsx
+  // "+ Neuer Auftrag" aus ProjektDetailPanel.tsx bzw. "+ Neuer Einsatz" aus dem Auftrag
   // verlinkt hierher mit ?projekt_id=.../?auftrag_id=..., damit der neue
-  // Vorgang direkt der richtigen Ebene zugeordnet ist -- beide Felder
+  // Einsatz direkt der richtigen Ebene zugeordnet ist -- beide Felder
   // bleiben trotzdem per SearchableSelect aenderbar (siehe dort unten).
   const [searchParams] = useSearchParams();
   const [error, setError] = useState<string | null>(null);
@@ -253,7 +252,10 @@ export function NewVorgangPage() {
         }
       }
       if (result.online) {
-        navigate(`/vorgaenge/${result.vorgang.id}`);
+        // Neuer Auftrag (Server hat ihn angelegt): auf die Auftragsseite, die bei einem
+        // Einsatz flach auf den Einsatz weiterleitet; ein neuer Einsatz in bestehendem Auftrag oeffnet direkt.
+        const neuerAuftragId = result.vorgang.auftrag_id;
+        navigate(feld && !auftragId && neuerAuftragId ? `/auftraege/${neuerAuftragId}` : `/vorgaenge/${result.vorgang.id}`);
       } else {
         navigate("/feed");
       }
@@ -293,7 +295,7 @@ export function NewVorgangPage() {
       offen
       vollbild
       onClose={schliessen}
-      titel="Neuer Vorgang"
+      titel={auftragId ? "Neuer Einsatz" : "Neuer Auftrag"}
       links={
         <button type="button" onClick={schliessen} className="text-zeile text-tint">
           Abbrechen
@@ -307,13 +309,13 @@ export function NewVorgangPage() {
             disabled={createMutation.isPending}
             className="text-zeile font-semibold text-tint disabled:opacity-40"
           >
-            Vorgang anlegen
+            {auftragId ? "Einsatz anlegen" : "Auftrag anlegen"}
           </button>
         )
       }
       aktion={
         <button type="submit" form={FORM_ID} disabled={createMutation.isPending} className="btn-ap-primary w-full disabled:opacity-50">
-          Vorgang anlegen
+          {auftragId ? "Einsatz anlegen" : "Auftrag anlegen"}
         </button>
       }
     >
@@ -357,8 +359,8 @@ export function NewVorgangPage() {
           </button>
           {infoOffen && (
             <p id={`${uid}-info`} className="mt-1 text-sekundaer text-label2">
-              Zeiterfassung startest du direkt im Vorgang; Foto-Uploads laufen ebenfalls über den
-              Vorgangs-Chat. Ohne Netzverbindung wird der Vorgang zwischengespeichert und synchronisiert
+              Zeiterfassung startest du direkt im Einsatz; Foto-Uploads laufen ebenfalls über den
+              Einsatz-Chat. Ohne Netzverbindung wird der Auftrag zwischengespeichert und synchronisiert
               sich automatisch, sobald wieder eine Verbindung besteht.
             </p>
           )}
@@ -500,7 +502,7 @@ export function NewVorgangPage() {
               ))}
             </div>
             <p className="mt-1 text-sekundaer text-label2">
-              Alle angehakten Anlagen werden mit in den Vorgang aufgenommen.
+              Alle angehakten Anlagen werden mit in den Einsatz aufgenommen.
             </p>
           </div>
         )}
@@ -582,12 +584,12 @@ export function NewVorgangPage() {
             />
           </div>
           <div>
-            <label htmlFor={`${uid}-8`} className="mb-1 block text-fliess font-medium text-label">Auftrag (optional)</label>
+            <label htmlFor={`${uid}-8`} className="mb-1 block text-fliess font-medium text-label">Zu bestehendem Auftrag (optional)</label>
             <SearchableSelect id={`${uid}-8`}
               value={auftragId}
               onChange={setAuftragId}
-              placeholder="Kein Auftrag"
-              options={(auftraege ?? []).map((a) => ({ value: a.id, label: a.titel }))}
+              placeholder="Neuer Auftrag"
+              options={(auftraege ?? []).map((a) => ({ value: a.id, label: a.auftragsnummer ? `${a.auftragsnummer} ${a.titel}` : a.titel }))}
             />
           </div>
         </div>}

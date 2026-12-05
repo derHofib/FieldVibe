@@ -101,7 +101,7 @@ export function NeueRechnungForm({
           <div className="flex items-start gap-2 rounded-[var(--radius-ap-input)] bg-fill p-3">
             <ListChecks size={16} strokeWidth={2} className="mt-0.5 shrink-0 text-label2" />
             <p className="text-sekundaer text-label">
-              Nach dem Anlegen fügst du Vorgänge oder einzelne Positionen hinzu.
+              Nach dem Anlegen fügst du Einsätze oder einzelne Positionen hinzu.
             </p>
           </div>
         </>

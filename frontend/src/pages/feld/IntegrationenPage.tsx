@@ -497,7 +497,7 @@ function WiedervorlageSection({ einstellungen }: { einstellungen: MandantEinstel
         Wiedervorlage-Standardfrist
       </h2>
       <p className="mb-2 text-sekundaer text-label2">
-        Vorschlag (in Tagen), wenn ein Vorgang auf "Wartet auf Kunde" gesetzt wird – pro Vorgang
+        Vorschlag (in Tagen), wenn ein Einsatz auf "Wartet auf Kunde" gesetzt wird – pro Einsatz
         beim Setzen weiterhin änderbar.
       </p>
       <div className="flex items-center gap-2">
@@ -607,7 +607,7 @@ function FahrzeitAbrechnungSection({ einstellungen }: { einstellungen: MandantEi
       <h2 className="mb-1 text-fliess font-semibold text-label">Fahrzeit-Abrechnung</h2>
       <p className="mb-2 text-meta text-label2">
         Steuert, ob und wie Fahrzeit-Einträge (Kategorie "Fahrzeit") als zusätzliche
-        Rechnungsvorschläge "Fahrzeit"/"Fahrtkosten" am Vorgang erscheinen.
+        Rechnungsvorschläge "Fahrzeit"/"Fahrtkosten" am Einsatz erscheinen.
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <Select
@@ -977,7 +977,7 @@ export function IntegrationenPage() {
         </h2>
         <p className="mb-2 text-meta text-label2">
           Uhrzeit (UTC), zu der der tägliche Hintergrund-Lauf für diesen Betrieb
-          geprüfte/überfällige Vorgänge und Rechnungen bearbeitet.
+          geprüfte/überfällige Einsätze und Rechnungen bearbeitet.
         </p>
         <div className="flex items-center gap-2">
           <Select
@@ -1176,7 +1176,7 @@ export function IntegrationenPage() {
           </h2>
           <p className="mb-2 text-meta text-label2">
             Uhrzeit (UTC), zu der der tägliche Hintergrund-Lauf für diesen Betrieb
-            geprüfte/überfällige Vorgänge und Rechnungen bearbeitet.
+            geprüfte/überfällige Einsätze und Rechnungen bearbeitet.
           </p>
           <div className="flex items-center gap-2">
             <Select
