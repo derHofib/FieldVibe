@@ -40,7 +40,7 @@ export function PortalLoginPage() {
     setSubmitting(true);
     try {
       await login(email, password);
-      navigate("/portal/vorgaenge", { replace: true });
+      navigate("/portal/auftraege", { replace: true });
     } catch (err) {
       setError(
         err instanceof ApiError

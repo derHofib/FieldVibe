@@ -1,6 +1,6 @@
 import type { StatusKey } from "../../components/apple/status";
 import { vorgangStatusZuToken } from "../../components/apple/status";
-import type { AngebotStatus, VorgangStatus } from "../../types";
+import type { AngebotStatus, AuftragStatus, VorgangStatus } from "../../types";
 
 // Gemeinsame Quelle fuer PortalAngebotePage (Liste) und
 // PortalAngebotDetailPage (Detail) -- vorher zwei identische Kopien, die bei
@@ -69,3 +69,24 @@ const PILLE_KLASSE: Record<StatusKey, string> = {
 export const VORGANG_STATUS_BADGE: Record<VorgangStatus, string> = Object.fromEntries(
   (Object.keys(VORGANG_SCHRITT_INDEX) as VorgangStatus[]).map((k) => [k, `rounded-[var(--radius-ap-pill)] ${PILLE_KLASSE[vorgangStatusZuToken(k)]}`]),
 ) as Record<VorgangStatus, string>;
+
+// Auftrag (Akte) aus Sicht des Kunden: grobe Schritte, "Angebot" bis "Abgerechnet".
+export const AUFTRAG_SCHRITTE = ["Angebot", "Beauftragt", "In Arbeit", "Fertig", "Abgerechnet"];
+
+export const AUFTRAG_SCHRITT_INDEX: Record<AuftragStatus, number> = {
+  angebot: 0,
+  offen: 1,
+  in_arbeit: 2,
+  abgeschlossen: 3,
+  abgerechnet: AUFTRAG_SCHRITTE.length,
+  storniert: -1,
+};
+
+export const AUFTRAG_STATUS_ERKLAERUNG: Record<AuftragStatus, string> = {
+  angebot: "Zu Ihrem Auftrag liegt ein Angebot vor.",
+  offen: "Ihr Auftrag ist beauftragt, die Einsätze werden eingeplant.",
+  in_arbeit: "Wir arbeiten aktuell an Ihrem Auftrag.",
+  abgeschlossen: "Die Arbeiten sind abgeschlossen.",
+  abgerechnet: "Der Auftrag ist abgeschlossen und wurde abgerechnet.",
+  storniert: "Dieser Auftrag wurde storniert.",
+};
