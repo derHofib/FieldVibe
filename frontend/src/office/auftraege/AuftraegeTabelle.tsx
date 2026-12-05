@@ -9,30 +9,17 @@ import {
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import type { Auftrag, AuftragStatus } from "../../types";
-import { projektLink } from "../../utils/verknuepfung";
+import type { Auftrag } from "../../types";
+import { AUFTRAG_STATUS_LABEL, auftragStatusZuToken, projektLink } from "../../utils/verknuepfung";
 import { Karte } from "../OfficeUi";
 import { StatusPille } from "../../components/apple/StatusPille";
-import type { StatusKey } from "../../components/apple/status";
 import { VerknuepfungsLink } from "../../components/apple/VerknuepfungsLink";
 
 // "Industry"-Design (siehe docs/DESIGN.md): Rahmen-Tag statt gefuellter
 // Pastell-Pille, gleiches Prinzip wie STATUS_BADGE in config/
 // vorgangDarstellung.ts -- hier lokal, da Auftrag-Status nirgends sonst
 // gebraucht wird.
-export const AUFTRAG_STATUS_LABEL: Record<AuftragStatus, string> = {
-  offen: "Offen",
-  in_arbeit: "In Arbeit",
-  abgeschlossen: "Abgeschlossen",
-  storniert: "Storniert",
-};
-
-const AUFTRAG_STATUS_TOKEN: Record<AuftragStatus, StatusKey> = {
-  offen: "neu",
-  in_arbeit: "arbeit",
-  abgeschlossen: "erledigt",
-  storniert: "geplant",
-};
+export { AUFTRAG_STATUS_LABEL };
 
 const spalten = createColumnHelper<Auftrag>();
 
@@ -74,7 +61,7 @@ function baueSpalten(projektNamen: Map<string, string> | undefined) {
     spalten.accessor("status", {
       header: "Status",
       cell: (info) => (
-        <StatusPille status={AUFTRAG_STATUS_TOKEN[info.getValue()]} label={AUFTRAG_STATUS_LABEL[info.getValue()]} />
+        <StatusPille status={auftragStatusZuToken(info.getValue())} label={AUFTRAG_STATUS_LABEL[info.getValue()]} />
       ),
     }),
     spalten.accessor("vorgaenge_gesamt", {

@@ -582,6 +582,10 @@ export interface Vorgang {
   // Namen als null -- alle Felder defensiv lesen (aeltere Server-Staende).
   projekt_name?: string | null;
   auftrag_titel?: string | null;
+  // Auftrag als zentrale Einheit: "Einsatz 2 von 4 · A-00051".
+  auftragsnummer?: string | null;
+  einsatz_position?: number;
+  auftrag_einsaetze_gesamt?: number;
   verknuepfung_eigenstaendig?: boolean;
   verknuepfung_eigenstaendig_am?: string | null;
   verknuepfung_eigenstaendig_von_name?: string | null;
@@ -2905,7 +2909,9 @@ export interface ZeitplanElementUpdate {
   partner_id?: string | null;
 }
 
-export type AuftragStatus = "offen" | "in_arbeit" | "abgeschlossen" | "storniert";
+// "offen" = Beauftragt; Status wird serverseitig aus den Einsätzen abgeleitet
+// (docs/konzepte/AUFTRAG_ZENTRAL.md 1.3), angebot/storniert setzt der Mensch.
+export type AuftragStatus = "angebot" | "offen" | "in_arbeit" | "abgeschlossen" | "abgerechnet" | "storniert";
 
 export interface Auftrag {
   // Herkunft des Datensatzes ("app" | "ki" | ...); optional, damit ältere Antworten gültig bleiben.
@@ -2933,6 +2939,93 @@ export interface Auftrag {
   ansprechpartner?: Ansprechpartner | null;
   rechnung_an_kunde_id?: string | null;
   rechnung_an?: RechnungAnKurz | null;
+  // Auftrag als zentrale Einheit (docs/konzepte/AUFTRAG_ZENTRAL.md): optional, damit ältere Server-Stände gültig bleiben.
+  auftragsnummer?: string;
+  einsaetze_gesamt?: number;
+  einsaetze_erledigt?: number;
+  faelligkeit_am?: string | null;
+  prioritaet?: number | null;
+  leistungstyp?: string | null;
+  abrechnungsart?: string | null;
+  zustaendige?: { user_id: string; name: string }[];
+  laeuft?: { user_id: string; name: string; start_at: string; vorgang_id: string } | null;
+  naechster_termin?: {
+    start_at: string;
+    ende_at: string | null;
+    vorgang_id: string;
+    einsatz_titel: string;
+    user_name: string | null;
+  } | null;
+  erster_einsatz_id?: string | null;
+}
+
+export interface EinsatzKurz {
+  id: string;
+  vorgangsnummer: string;
+  titel: string;
+  status: VorgangStatus;
+  einsatz_position: number;
+  zugewiesener_user_id: string | null;
+  zugewiesener_name: string | null;
+  partner_name: string | null;
+  faelligkeit_am: string | null;
+  prioritaet: number;
+  leistungstyp: string;
+  naechster_termin_start: string | null;
+  zeit_minuten: number;
+  laeuft: boolean;
+  // Einsatz ausserhalb der eigenen Sichtbarkeit: nur Kurzzeile, keine Details.
+  nur_kurz: boolean;
+}
+
+export interface AuftragSummen {
+  zeit_minuten: number;
+  positionen_netto: string | null;
+  angebot_netto: string | null;
+  abgerechnet_netto: string;
+  offene_maengel: number;
+  anlagen: number;
+  dokumente: number;
+  verlauf: number;
+}
+
+export interface AuftragDetail extends Auftrag {
+  einsaetze: EinsatzKurz[];
+  summen: AuftragSummen;
+}
+
+export type AuftragDokumentArt = "angebot" | "rechnung" | "abschlag" | "formular" | "foto" | "datei" | "mail" | "telefonat";
+
+export interface AuftragDokument {
+  art: AuftragDokumentArt;
+  id: string;
+  titel: string;
+  untertitel: string | null;
+  datum: string;
+  status: string | null;
+  betrag_netto: string | null;
+  vorgang_id: string | null;
+  vorgangsnummer: string | null;
+  // Frontend-Pfad (z. B. /rechnungen/…) bzw. Datei-URLs; null = nicht verlinkbar.
+  link: string | null;
+  download_url: string | null;
+  vorschau_url: string | null;
+}
+
+/** Verlauf über den ganzen Auftrag: vorgang_id/vorgangsnummer null = Eintrag direkt am Auftrag. */
+export interface AuftragVerlaufEintrag extends Omit<VorgangEvent, "vorgang_id"> {
+  vorgang_id: string | null;
+  vorgangsnummer: string | null;
+}
+
+export interface PortalAuftrag {
+  id: string;
+  auftragsnummer: string;
+  titel: string;
+  status: AuftragStatus;
+  naechster_termin: { start_at: string; einsatz_titel: string } | null;
+  einsaetze: { id: string; titel: string; status: VorgangStatus; termin_start: string | null }[];
+  dokumente: AuftragDokument[];
 }
 
 export interface ProjektSpalte {
