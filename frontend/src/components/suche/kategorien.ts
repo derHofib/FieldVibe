@@ -60,9 +60,9 @@ export const KATEGORIE_INFO: Record<EintragKategorie, KategorieInfo> = {
   seite: { plural: "Seiten", singular: "Seite", icon: ArrowRight, farbe: "gray" },
 };
 
-// Die Feld-App hat für Aufträge, Projekte (nur Kanban am Desktop) und Telefonate
-// keine Detailroute -- dort würden Treffer ins Leere führen.
-const NUR_OFFICE: SearchKategorie[] = ["auftrag", "projekt", "telefonat"];
+// Die Feld-App hat für Projekte (nur Kanban am Desktop) und Telefonate keine Detailroute
+// -- dort würden Treffer ins Leere führen. Aufträge haben seit "Auftrag zentral" eine (/auftraege/:id).
+const NUR_OFFICE: SearchKategorie[] = ["projekt", "telefonat"];
 
 export function kategorieErreichbar(kategorie: SearchKategorie, oberflaeche: SucheOberflaeche): boolean {
   return oberflaeche === "office" || !NUR_OFFICE.includes(kategorie);

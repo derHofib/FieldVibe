@@ -41,6 +41,7 @@ import {
   addTage,
   datumKey,
   monatsBeginn,
+  terminBeschriftung,
   wochenBeginn,
   wochenSoll,
   zeitraumLabel,
@@ -650,7 +651,7 @@ export function OfficeDispoPage() {
                           >
                             <button
                               onClick={() => setBearbeitenId(termin.id)}
-                              title={termin.titel}
+                              title={terminBeschriftung(termin)}
                               className={`btn-touch relative flex h-full w-full flex-col justify-center overflow-hidden rounded-[var(--radius-ap-md)] py-0 pr-2 pl-3.5 text-left text-sekundaer ${
                                 STATUS_PILLE_KLASSE[TERMIN_STATUS_TOKEN[termin.status]]
                               } ${abgesagt ? "line-through opacity-70" : ""}`}
@@ -659,7 +660,7 @@ export function OfficeDispoPage() {
                                 aria-hidden="true"
                                 className={`absolute inset-y-1.5 left-1.5 w-[3px] rounded-full ${TERMIN_KANTE[TERMIN_STATUS_TOKEN[termin.status]]}`}
                               />
-                              <span className="truncate font-semibold">{termin.titel}</span>
+                              <span className="truncate font-semibold">{terminBeschriftung(termin)}</span>
                               <span className="truncate text-meta tabular-nums opacity-80">
                                 {formatUhrzeit(termin.start_at)}–{formatUhrzeit(termin.ende_at)}
                               </span>

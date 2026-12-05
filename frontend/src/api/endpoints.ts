@@ -1629,7 +1629,13 @@ export const angeboteApi = {
     return apiFetch<Angebot[]>(`/api/angebote${qs ? `?${qs}` : ""}`);
   },
   get: (id: string) => apiFetch<Angebot>(`/api/angebote/${id}`),
-  create: (body: { kunde_id: string; vorgang_id?: string | null; gueltig_bis?: string; mwst_satz?: AngebotMwstSatz }) =>
+  create: (body: {
+    kunde_id: string;
+    vorgang_id?: string | null;
+    auftrag_id?: string | null;
+    gueltig_bis?: string;
+    mwst_satz?: AngebotMwstSatz;
+  }) =>
     apiFetch<Angebot>("/api/angebote", { method: "POST", body: JSON.stringify(body) }),
   createFromMaengel: (mangelIds: string[], gueltigBis?: string) =>
     apiFetch<Angebot>("/api/angebote/from-maengel", {
@@ -1719,6 +1725,7 @@ export const rechnungenApi = {
   create: (body: {
     kunde_id: string;
     vorgang_id?: string | null;
+    auftrag_id?: string | null;
     betrag_netto?: string;
     faellig_am?: string;
     leistungsdatum?: string;

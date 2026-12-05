@@ -537,6 +537,8 @@ export interface TechnikerOffeneVorgaenge {
 
 export interface VorgangKennzahlen {
   offene_vorgaenge_gesamt: number;
+  // Offene Aufträge (Angebot/Offen/In Arbeit); fehlt bei älteren Servern.
+  offene_auftraege_gesamt?: number;
   offene_vorgaenge_je_techniker: TechnikerOffeneVorgaenge[];
   durchschnittliche_durchlaufzeit_tage: number | null;
   abgeschlossene_vorgaenge_zeitraum: number;
@@ -948,6 +950,9 @@ export interface SearchHit {
   subtitel: string | null;
   nummer?: string | null;
   status?: string | null;
+  // Bei Einsätzen (Kategorie "vorgang"): Auftrag, in dem der Einsatz liegt (fehlt ohne Recht bei eigenständigen Einsätzen).
+  auftrag_id?: string | null;
+  auftragsnummer?: string | null;
   kunde_name?: string | null;
   // Decimal kommt als String
   betrag?: string | number | null;
@@ -1158,6 +1163,9 @@ export interface Termin {
   pause_minuten: number | null;
   created_at: string;
   updated_at: string;
+  // Nur in Liste/Detail befüllt (Dispo-Blöcke "A-00051 · Titel"); null bei eigenständigen Einsätzen ohne Recht.
+  auftrag_id?: string | null;
+  auftragsnummer?: string | null;
 }
 
 export interface TerminWarnung {
@@ -1283,6 +1291,7 @@ export interface Angebot {
   id: string;
   kunde_id: string;
   vorgang_id: string | null;
+  auftrag_id?: string | null;
   angebotsnummer: string;
   status: AngebotStatus;
   mwst_satz: string;
@@ -1487,6 +1496,7 @@ export interface Rechnung {
   id: string;
   kunde_id: string;
   vorgang_id: string | null;
+  auftrag_id?: string | null;
   rechnungsnummer: string;
   betrag_netto: string;
   mwst_satz: string;
@@ -3023,6 +3033,8 @@ export interface AuftragDokument {
 export interface AuftragVerlaufEintrag extends Omit<VorgangEvent, "vorgang_id"> {
   vorgang_id: string | null;
   vorgangsnummer: string | null;
+  // Name des Autors; fehlt/null bei System- und Portal-Einträgen oder älteren Servern.
+  autor_name?: string | null;
 }
 
 export interface PortalAuftrag {

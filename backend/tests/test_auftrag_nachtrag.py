@@ -151,3 +151,31 @@ async def test_nur_offen_zeigt_leeren_auftrag_nur_bei_offen_oder_angebot(client,
     assert offen == {leer_offen["id"], leer_angebot["id"], mit_einsatz["auftrag_id"]}
     alle = {a["id"] for a in (await client.get("/api/auftraege", headers=h)).json()}
     assert leer_arbeit["id"] in alle
+
+
+async def test_kennzahlen_zaehlen_offene_auftraege(client, make_mandant, make_user, make_kunde):
+    m, admin, h = await _admin(client, make_mandant, make_user)
+    k = await make_kunde(mandant=m)
+    await _vorgang_anlegen(client, h, k, titel="A")
+    e2 = await _vorgang_anlegen(client, h, k, titel="B")
+    leer = (await client.post("/api/auftraege", headers=h, json={"titel": "Leer", "kunde_id": str(k.id)})).json()
+    kennzahlen = (await client.get("/api/statistik/vorgang-kennzahlen", headers=h)).json()
+    assert kennzahlen["offene_auftraege_gesamt"] == 3 and kennzahlen["offene_vorgaenge_gesamt"] == 2
+    assert (await client.patch(f"/api/auftraege/{e2['auftrag_id']}", headers=h, json={"status": "storniert"})).status_code == 200
+    assert (await client.get("/api/statistik/vorgang-kennzahlen", headers=h)).json()["offene_auftraege_gesamt"] == 2
+    assert leer["id"]
+
+
+async def test_zurueckhaengen_holt_aufgeraeumten_auto_auftrag_zurueck(client, make_mandant, make_user, make_kunde):
+    """Rueckgaengig eines Umhaengens (MCP) haengt den Einsatz in den alten Auftrag zurueck, auch wenn der leer war."""
+    m, admin, h = await _admin(client, make_mandant, make_user)
+    k = await make_kunde(mandant=m)
+    ziel = await _vorgang_anlegen(client, h, k, titel="Ziel")
+    allein = await _vorgang_anlegen(client, h, k, titel="Allein")
+    assert (await client.patch(f"/api/vorgaenge/{allein['id']}", headers=h, json={"auftrag_id": ziel["auftrag_id"]})).status_code == 200
+    assert await _auftrag_geloescht(allein["auftrag_id"])
+    zurueck = await client.patch(f"/api/vorgaenge/{allein['id']}", headers=h, json={"auftrag_id": allein["auftrag_id"]})
+    assert zurueck.status_code == 200, zurueck.text
+    assert not await _auftrag_geloescht(allein["auftrag_id"])
+    # Der leere Ziel-Auftrag "Ziel" bleibt: er hat noch seinen eigenen Einsatz.
+    assert not await _auftrag_geloescht(ziel["auftrag_id"])

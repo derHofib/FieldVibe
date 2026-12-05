@@ -3,6 +3,11 @@ import { SOLL_WOCHENTAG_FELDER } from "../../types";
 
 export type DispoAnsicht = "tag" | "woche" | "monat";
 
+/** Beschriftung eines Termin-Blocks: "A-00051 · Einsatztitel", sonst nur der Titel. */
+export function terminBeschriftung(t: Pick<Termin, "titel" | "auftragsnummer">): string {
+  return t.auftragsnummer ? `${t.auftragsnummer} · ${t.titel}` : t.titel;
+}
+
 export function addTage(d: Date, n: number): Date {
   const date = new Date(d);
   date.setDate(date.getDate() + n);

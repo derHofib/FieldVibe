@@ -71,12 +71,7 @@ export function OfficeAuftragDetailPage() {
   });
   const rechnungAnlegen = useMutation({
     mutationFn: (a: AuftragDetail) => {
-      // auftrag_id kennt der Server seit "Auftrag zentral"; der Client-Typ der Anlage noch nicht.
-      const body: Parameters<typeof rechnungenApi.create>[0] & { auftrag_id?: string } = {
-        kunde_id: a.rechnung_an_kunde_id ?? a.kunde_id!,
-        auftrag_id: a.id,
-      };
-      return rechnungenApi.create(body);
+      return rechnungenApi.create({ kunde_id: a.rechnung_an_kunde_id ?? a.kunde_id!, auftrag_id: a.id });
     },
     onSuccess: (rechnung) => navigate(`/rechnungen/${rechnung.id}`),
   });

@@ -19,6 +19,7 @@ import {
   datumKey,
   formatStunden,
   geplanteStunden,
+  terminBeschriftung,
   wochenBeginn,
 } from "./dispoZeit";
 
@@ -196,13 +197,13 @@ function TerminBlock({ termin, onKlick }: { termin: Termin; onKlick: () => void 
         e.dataTransfer.effectAllowed = "move";
       }}
       onClick={onKlick}
-      title={termin.titel}
+      title={terminBeschriftung(termin)}
       className={`relative flex w-full cursor-grab flex-col overflow-hidden rounded-[var(--radius-ap-md)] py-1.5 pr-2 pl-3.5 text-left text-sekundaer ${
         STATUS_PILLE_KLASSE[status]
       } ${abgesagt ? "line-through opacity-70" : ""}`}
     >
       <span aria-hidden="true" className={`absolute inset-y-1.5 left-1.5 w-[3px] rounded-full ${TERMIN_KANTE[status]}`} />
-      <span className="truncate font-semibold">{termin.titel}</span>
+      <span className="truncate font-semibold">{terminBeschriftung(termin)}</span>
       <span className="truncate text-meta tabular-nums opacity-80">
         {formatUhrzeit(termin.start_at)}–{formatUhrzeit(termin.ende_at)}
         {terminLaeuft(termin) && " · läuft"}

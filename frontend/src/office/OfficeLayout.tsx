@@ -23,7 +23,7 @@ import type { CSSProperties } from "react";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
-import { navKategorienApi, notificationsApi, projekteApi, statistikApi, vorgaengeApi } from "../api/endpoints";
+import { auftraegeApi, navKategorienApi, notificationsApi, projekteApi, statistikApi, vorgaengeApi } from "../api/endpoints";
 import { useFehlerbericht } from "../bugreport/ui";
 import { ImpersonationBanner } from "../components/ImpersonationBanner";
 import { Monogramm } from "../components/apple/Monogramm";
@@ -206,7 +206,14 @@ function OfficeLayoutInhalt() {
   const heute = useOffeneAnzahl("heute", { faellig_von: heuteIso(), faellig_bis: heuteIso() }, darfVorgaenge);
   const woche = useOffeneAnzahl("woche", { faellig_von: heuteIso(), faellig_bis: heuteIso(7) }, darfVorgaenge);
   const dringend = useOffeneAnzahl("dringend", { faellig_bis: heuteIso() }, darfVorgaenge);
-  const alleListe = useOffeneAnzahl("alle", {}, darfVorgaenge && !darfStatistik);
+  // Ohne Statistik-Recht keine Kennzahl: offene Aufträge aus der Liste zählen (Backend-Limit, dann "200+").
+  const { data: offeneAuftraege } = useQuery({
+    queryKey: ["auftraege-anzahl", "sidebar"],
+    queryFn: () => auftraegeApi.list({ nur_offen: true, limit: ZAEHL_LIMIT }),
+    enabled: darfVorgaenge && !darfStatistik,
+    staleTime: 60 * 1000,
+  });
+  const alleListe = { anzahl: offeneAuftraege?.length, gekappt: (offeneAuftraege?.length ?? 0) >= ZAEHL_LIMIT };
 
   const zurMobilenAnsicht = () => {
     const ziel = mobileUrl();
@@ -385,11 +392,12 @@ function OfficeLayoutInhalt() {
                     {gruppe.seiten.map((seite) => {
                       const n =
                         seite.key === "telefonate" ? rueckrufAnzahl : seite.key === "zeiten_buchen" ? vorgemerkteAnzahl : 0;
-                      // Zähler der Aufträge = offene Einsätze wie bisher bei den Vorgängen (Kennzahl bzw. Anzahl der Liste).
+                      // Zähler der Aufträge = offene Aufträge (Kennzahl bzw. Anzahl der Liste); ältere Server ohne
+                      // offene_auftraege_gesamt liefern weiter die offenen Einsätze.
                       const alleAnzahl =
                         seite.key === "auftraege" && darfVorgaenge
                           ? darfStatistik
-                            ? (kennzahlen?.offene_vorgaenge_gesamt ?? "–")
+                            ? (kennzahlen?.offene_auftraege_gesamt ?? kennzahlen?.offene_vorgaenge_gesamt ?? "–")
                             : zaehlerText(alleListe)
                           : undefined;
                       return (

@@ -154,3 +154,28 @@ interface AuftragDokument {
 - `auftrag_speichern` mit optionalem `erster_einsatz`; `einsatz_speichern` (neu, = bisheriges
   `vorgang_speichern`, `auftrag_id` oder `neuer_auftrag`), `vorgang_speichern` bleibt als Alias.
 - `lesen(typ="auftrag")` liefert Einsätze, Summen, Dokumentliste.
+
+## 6. Ergänzungen Etappe C/D (Backend)
+
+- **Angebot**: `POST /api/angebote` nimmt `auftrag_id` (ohne `vorgang_id`; mit beidem muss der Einsatz im Auftrag liegen,
+  sonst 422). Anlegen setzt einen Auftrag mit Status `offen` und ohne gestarteten Einsatz auf `angebot`; Annahme (Büro
+  oder Portal) setzt `angebot` → `offen` und legt den Einsatz (`auftrag_vorgang_id`, beim Mangel-Pfad der Reparatur-
+  Einsatz) im **selben** Auftrag an; ohne `auftrag_id` entsteht wie bisher ein Auto-Auftrag, der danach am Angebot
+  steht. Ablehnung: `angebot` → `offen`, wenn kein weiteres Angebot des Auftrags in `entwurf`/`versendet` ist.
+- **Portal-Auftrag** (`AuftragPortalRead`): `einsaetze` nur Einsätze des Portal-Kunden (Titel/Status/Termin);
+  `dokumente` ohne `vorgang_id`-Bezug, Pfade immer `/api/kundenportal/…` bzw. `/portal/…`; Formulare nur
+  `kundensichtbar`, ohne Download (keine Portal-Route).
+- **Feed/Dispo**: `FeedCard.auftrag_id/termin_start/termin_ende` (nächster nicht abgesagter Termin, der heute oder später
+  endet); `TerminRead.auftrag_id/auftragsnummer` in Liste/Detail/Create/Update. Eigenständige Einsätze ohne Recht
+  `vorgaenge.eigenstaendig_setzen`: Auftragsbezug `null`.
+- **Verlauf**: `autor_name` je Eintrag.
+- **Leere Aufträge**: bleiben bestehen; `nur_offen` blendet leere `in_arbeit`-Aufträge aus. Wird der letzte Einsatz eines
+  erkennbar automatisch angelegten Auftrags (leer, Titel = Einsatztitel, keine Belege/Kommentare/Aufgaben/Kontakte)
+  umgehängt, kommt der Auftrag in den Papierkorb; Hängt ein Einsatz zurück in einen Papierkorb-Auftrag, wird er
+  wiederhergestellt (Rückgängig im KI-Journal). Der Verlauf des Einsatzes (`vorgang_events.auftrag_id`) zieht beim
+  Umhängen mit; Angebote/Rechnungen bleiben am Auftrag.
+- **MCP**: `einsatz_speichern` (+ Alias `vorgang_speichern`), `auftrag_speichern.erster_einsatz` als eine Journal-Aktion
+  (Undo löscht den Auftrag, der Einsatz geht per Kaskade mit; Konflikt, wenn inzwischen weitere Einsätze dazukamen).
+  `einsatz_speichern` ohne `auftrag_id` legt einen Auto-Auftrag an und nimmt ihn beim Rückgängig mit. Undo eines
+  Umhängens mit `vorher = null` (Journal vor 0131) löst den Einsatz in einen neuen eigenen Auftrag. `kennzahlen_vorgaenge`
+  liefert zusätzlich `offene_auftraege_gesamt`.

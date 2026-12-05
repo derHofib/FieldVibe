@@ -841,13 +841,17 @@ async def update_vorgang(
             detail="Projekt nicht gefunden oder gehört nicht zum eigenen Mandanten",
         )
 
-    if changes.get("auftrag_id") is not None and not (
-        (ziel := await session.get(Auftrag, changes["auftrag_id"])) is not None and ziel.geloescht_am is None
-    ):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Auftrag nicht gefunden oder gehört nicht zum eigenen Mandanten",
-        )
+    if changes.get("auftrag_id") is not None:
+        ziel = await session.get(Auftrag, changes["auftrag_id"])
+        if ziel is None:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Auftrag nicht gefunden oder gehört nicht zum eigenen Mandanten",
+            )
+        if ziel.geloescht_am is not None:
+            # Wie beim Wiederherstellen eines Einsatzes: der Auftrag kommt aus dem Papierkorb zurueck. Das macht
+            # das Zurueckhaengen (Rueckgaengig) eines Einsatzes moeglich, dessen leerer Auto-Auftrag aufgeraeumt wurde.
+            await papierkorb_service.restore(session, entity_typ="auftrag", entity_id=ziel.id, actor_user_id=auth.user_id)
 
     if changes.get("zugewiesener_user_id") is not None:
         if await session.get(User, changes["zugewiesener_user_id"]) is None:

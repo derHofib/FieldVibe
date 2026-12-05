@@ -1,9 +1,9 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Camera, ChevronDown, ClipboardCheck, FileText, MessageCircle, Receipt, Settings2, Timer } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useState } from "react";
 
-import { auftraegeApi, usersApi } from "../../api/endpoints";
+import { auftraegeApi } from "../../api/endpoints";
 import { Karte } from "../../components/apple/Karte";
 import { PulldownMenu } from "../../components/apple/PulldownMenu";
 import { SegmentedControl } from "../../components/apple/SegmentedControl";
@@ -87,13 +87,7 @@ export function AuftragVerlauf({ auftragId, einsaetze, voll = false }: { auftrag
   const [vorgangId, setVorgangId] = useState("");
   const [text, setText] = useState("");
 
-  const { data: users } = useQuery({
-    queryKey: ["users", "auswahl"],
-    queryFn: usersApi.auswahl,
-    enabled: hatRecht("mitarbeiterverwaltung", "sehen"),
-  });
-  const autorName = (e: AuftragVerlaufEintrag) =>
-    e.is_system ? "System" : (users?.find((u) => u.id === e.author_user_id)?.name ?? "Team");
+  const autorName = (e: AuftragVerlaufEintrag) => (e.is_system ? "System" : (e.autor_name ?? "Team"));
 
   const verlauf = useInfiniteQuery({
     queryKey: ["auftraege", auftragId, "verlauf", { vorgangId, segment }],

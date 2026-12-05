@@ -5,6 +5,7 @@ import {
   abwesenheitAmTag,
   geplanteStunden,
   isoKalenderwoche,
+  terminBeschriftung,
   wochenBeginn,
   wochenSoll,
   zeitraumLabel,
@@ -78,5 +79,13 @@ describe("zeitraumLabel", () => {
   it("Woche und Monat", () => {
     expect(zeitraumLabel("woche", new Date(2026, 11, 1))).toBe("KW 49 · 30.11.–04.12.");
     expect(zeitraumLabel("monat", new Date(2026, 11, 1))).toBe("Dezember 2026");
+  });
+});
+
+describe("terminBeschriftung", () => {
+  it("setzt die Auftragsnummer vor den Einsatztitel, wenn der Server sie liefert", () => {
+    expect(terminBeschriftung({ titel: "Inbetriebnahme", auftragsnummer: "A-00051" })).toBe("A-00051 · Inbetriebnahme");
+    expect(terminBeschriftung({ titel: "Inbetriebnahme", auftragsnummer: null })).toBe("Inbetriebnahme");
+    expect(terminBeschriftung({ titel: "Inbetriebnahme" })).toBe("Inbetriebnahme");
   });
 });
