@@ -6,8 +6,10 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     DateTime,
+    FetchedValue,
     ForeignKey,
     Index,
+    Integer,
     Numeric,
     SmallInteger,
     Text,
@@ -99,12 +101,14 @@ class Vorgang(SoftDeleteMixin, TimestampMixin, Base):
     projekt_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("projekte.id"), nullable=True
     )
-    # Optionale Zwischenebene Projekt->Auftrag->Vorgang (app/models/
-    # auftrag.py) -- unabhaengig von projekt_id oben: ein Vorgang kann
-    # weiterhin direkt an einem Projekt haengen, ganz ohne Auftrag.
+    # Jeder Vorgang (Einsatz) gehoert zu einem Auftrag. In der DB NOT NULL; bleibt der Wert beim Anlegen leer,
+    # legt der Trigger vorgaenge_auftrag_zuordnen einen Auftrag an (bzw. nimmt den des Eltern-Vorgangs) -- daher
+    # FetchedValue und im ORM nullable, damit SQLAlchemy den Wert nach dem INSERT nachlaedt.
     auftrag_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("auftraege.id"), nullable=True
+        UUID(as_uuid=True), ForeignKey("auftraege.id"), nullable=True, server_default=FetchedValue()
     )
+    # Reihenfolge im Auftrag; 0 = der Trigger setzt max+1.
+    einsatz_position: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     # "Eigenstaendig fuehren": Zuordnung zu Projekt/Auftrag ist eingefroren
     # (kein Mitziehen beim Projektwechsel des Auftrags, kein Zuordnungswechsel)
     # und wird Nutzern ohne Recht vorgaenge.eigenstaendig_setzen ausgeblendet.

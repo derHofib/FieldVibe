@@ -43,6 +43,10 @@ class Angebot(SoftDeleteMixin, TimestampMixin, Base):
     vorgang_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("vorgaenge.id"), nullable=True
     )
+    # Aus dem Vorgang abgeleitet (Trigger beleg_auftrag_fuellen), kann aber auch direkt gesetzt werden.
+    auftrag_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("auftraege.id"), nullable=True, index=True
+    )
     angebotsnummer: Mapped[str] = mapped_column(Text, nullable=False)
     status: Mapped[str] = mapped_column(Text, nullable=False, default="entwurf")
     mwst_satz: Mapped[Decimal] = mapped_column(Numeric(5, 2), nullable=False, default=Decimal("19.00"))
