@@ -192,7 +192,7 @@ export function BoardsReiter({ projekt }: { projekt: Projekt }) {
           type="button"
           aria-current={aktiv ? "true" : undefined}
           onClick={() => waehle(id)}
-          className={`flex w-full items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left text-fliess ${aktiv ? "bg-acc-soft font-medium text-label" : "text-label2 hover:bg-fill"}`}
+          className={`flex items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left text-fliess 2xl:w-full ${aktiv ? "bg-acc-soft font-medium text-label" : "text-label2 hover:bg-fill"}`}
         >
           <Icon size={16} strokeWidth={1.75} aria-hidden="true" className="shrink-0" />
           <span className="min-w-0 flex-1 truncate">{name}</span>
@@ -202,19 +202,20 @@ export function BoardsReiter({ projekt }: { projekt: Projekt }) {
     );
   };
 
+  // Boardliste erst ab 2xl als Spalte links: darunter läuft sie als Zeile über dem Board, damit die Kanban-Spalten die volle Breite bekommen.
   return (
-    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[240px_minmax(0,1fr)]">
-      <nav aria-label="Boards des Projekts" className="min-w-0">
-        <h2 className="mb-1 px-2.5 text-meta font-semibold text-label3">Kanban</h2>
-        <ul className="mb-4 space-y-0.5">{data.kanban.map((b) => eintrag(b.id, b.name, Columns3, b.karten_anzahl))}</ul>
-        <h2 className="mb-1 px-2.5 text-meta font-semibold text-label3">Whiteboards</h2>
-        <ul className="mb-4 space-y-0.5">{data.whiteboards.map((b) => eintrag(b.id, b.name, Presentation))}</ul>
+    <div className="grid grid-cols-1 items-start gap-4 2xl:grid-cols-[240px_minmax(0,1fr)]">
+      <nav aria-label="Boards des Projekts" className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-1 2xl:block">
+        <h2 className="px-2.5 text-meta font-semibold text-label3 2xl:mb-1">Kanban</h2>
+        <ul className="flex flex-wrap gap-1 2xl:mb-4 2xl:block 2xl:space-y-0.5">{data.kanban.map((b) => eintrag(b.id, b.name, Columns3, b.karten_anzahl))}</ul>
+        <h2 className="px-2.5 text-meta font-semibold text-label3 2xl:mb-1">Whiteboards</h2>
+        <ul className="flex flex-wrap gap-1 2xl:mb-4 2xl:block 2xl:space-y-0.5">{data.whiteboards.map((b) => eintrag(b.id, b.name, Presentation))}</ul>
         {darfBearbeiten && (
-          <button type="button" onClick={() => setAnlegen(true)} className="flex w-full items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-fliess text-label2 hover:bg-fill">
+          <button type="button" onClick={() => setAnlegen(true)} className="flex items-center gap-2.5 2xl:w-full rounded-[10px] px-2.5 py-2 text-fliess text-label2 hover:bg-fill">
             <Plus size={16} strokeWidth={1.75} aria-hidden="true" /> Board anlegen
           </button>
         )}
-        <p className="mt-3 px-2.5 text-sekundaer text-label3">Vorlagen: Gewerke, Mängel/Abnahme, Einkauf, Offene Punkte, leeres Kanban; Whiteboard frei, Bauplanung (Grundriss), Prozess.</p>
+        <p className="basis-full px-2.5 text-sekundaer text-label3 2xl:mt-3">Vorlagen: Gewerke, Mängel/Abnahme, Einkauf, Offene Punkte, leeres Kanban; Whiteboard frei, Bauplanung (Grundriss), Prozess.</p>
       </nav>
 
       <div className="min-w-0">

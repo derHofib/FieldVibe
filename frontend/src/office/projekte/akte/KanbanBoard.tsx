@@ -124,7 +124,7 @@ function Spalte({
   return (
     <section
       aria-label={spalte.name}
-      className={`flex w-[300px] shrink-0 flex-col rounded-[14px] p-2 ${isOver ? "bg-fill2" : "bg-fill/70"}`}
+      className={`flex min-w-[260px] flex-1 shrink-0 basis-[260px] flex-col rounded-[14px] p-2 ${isOver ? "bg-fill2" : "bg-fill/70"}`}
     >
       <div className="mb-2 flex items-center gap-2 px-1.5 pt-1">
         <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-st-geplant-dot" />
@@ -254,7 +254,7 @@ export function KanbanBoard({
           <FilterChip label="Meine" aktiv={nurMeine} onClick={() => setNurMeine((v) => !v)} />
           <FilterChip label="Überfällig" anzahl={ueberfaelligAnzahl} status={ueberfaelligAnzahl > 0 ? "fehlt" : undefined} aktiv={nurUeberfaellig} onClick={() => setNurUeberfaellig((v) => !v)} />
           <label className="sr-only" htmlFor="kanban-auftrag-filter">Nach Auftrag filtern</label>
-          <Select id="kanban-auftrag-filter" groesse="kompakt" className="w-auto" value={auftragFilter} onChange={(e) => setAuftragFilter(e.target.value)}>
+          <Select id="kanban-auftrag-filter" groesse="kompakt" className="w-48" value={auftragFilter} onChange={(e) => setAuftragFilter(e.target.value)}>
             <option value="">Auftrag: alle</option>
             {(auftraege?.auftraege ?? []).map((a) => (
               <option key={a.id} value={a.id}>{a.auftragsnummer} · {a.titel}</option>
@@ -263,7 +263,7 @@ export function KanbanBoard({
           {board.etiketten.length > 0 && (
             <>
               <label className="sr-only" htmlFor="kanban-etikett-filter">Nach Etikett filtern</label>
-              <Select id="kanban-etikett-filter" groesse="kompakt" className="w-auto" value={etikettFilter} onChange={(e) => setEtikettFilter(e.target.value)}>
+              <Select id="kanban-etikett-filter" groesse="kompakt" className="w-40" value={etikettFilter} onChange={(e) => setEtikettFilter(e.target.value)}>
                 <option value="">Etikett: alle</option>
                 {board.etiketten.map((et) => (
                   <option key={et.id} value={et.id}>{et.name}</option>
