@@ -35,6 +35,18 @@ export function PopoverRahmen({
     setPosition((p) => (p && p.top === top && p.left === left ? p : { top, left }));
   }, [anker, breite, neuPositionieren]);
 
+  // Anker weit unten (z. B. letzte Listenzeilen): sonst ragt das Panel samt Absende-Knopf aus dem Fenster.
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    const rect = anker?.getBoundingClientRect();
+    if (!panel || !rect || !position) return;
+    const hoehe = panel.offsetHeight;
+    if (position.top + hoehe <= window.innerHeight - 8) return;
+    const oben = rect.top - hoehe - 4;
+    const top = oben >= 8 ? oben : Math.max(8, window.innerHeight - hoehe - 8);
+    if (top !== position.top) setPosition({ top, left: position.left });
+  }, [anker, position]);
+
   useEffect(() => {
     function aufKlickAussen(e: MouseEvent) {
       const ziel = e.target as HTMLElement;

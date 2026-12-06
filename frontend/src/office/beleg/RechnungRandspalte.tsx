@@ -61,7 +61,7 @@ function RechnungSumme({ rechnung }: { rechnung: Rechnung }) {
               <SummenZeile label="Brutto" wert={formatEuroBetrag(rechnung.betrag_brutto)} stark />
               {!gutschrift && <SummenZeile label="Bezahlt" wert={formatEuroBetrag(rechnung.bezahlter_betrag)} />}
             </div>
-            <GrosserBetrag label={gutschrift ? "Guthaben" : offenLabel(rechnung.offener_betrag)} wert={`${offenAnzeige(rechnung.offener_betrag)} €`} />
+            <GrosserBetrag label={gutschrift ? "Guthaben" : offenLabel(rechnung.offener_betrag)} wert={formatEuroBetrag(offenAnzeige(rechnung.offener_betrag))} />
           </>
         )}
       </div>

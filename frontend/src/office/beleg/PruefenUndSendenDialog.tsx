@@ -120,7 +120,7 @@ export function PruefenUndSendenDialog({
       setNachVersand(
         `${belegName} ${nummer} ist ${art === "rechnung" ? "festgeschrieben und " : ""}als versendet markiert, aber ${
           weg === "email" ? "die E-Mail" : "der Download"
-        } ist fehlgeschlagen: ${e instanceof Error ? e.message : "unbekannter Fehler"}. Erneut versuchen über die Belegseite.`,
+        } ist fehlgeschlagen: ${e instanceof Error ? e.message.replace(/\.$/, "") : "unbekannter Fehler"}. Erneut versuchen über die Belegseite.`,
       );
       onGesendet(neu);
     } finally {
@@ -159,7 +159,7 @@ export function PruefenUndSendenDialog({
         <div className="grid min-h-0 flex-1 overflow-hidden md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
           <div className="min-h-[320px] bg-fill p-4 max-md:hidden">
             {pdfUrl ? (
-              <iframe title={`Vorschau ${nummer}`} src={pdfUrl} className="h-full min-h-[480px] w-full rounded-[var(--radius-ap-sm)] bg-card" />
+              <iframe title={`Vorschau ${nummer}`} src={`${pdfUrl}#navpanes=0&view=FitH`} className="h-full min-h-[480px] w-full rounded-[var(--radius-ap-sm)] bg-card" />
             ) : (
               <p className="p-4 text-sekundaer text-label2">{pdfFehler ? "Vorschau konnte nicht erzeugt werden." : "Vorschau wird erstellt …"}</p>
             )}
