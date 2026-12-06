@@ -10,6 +10,7 @@ import { PortalAngebotePage } from "../pages/portal/PortalAngebotePage";
 import { PortalForgotPasswordPage } from "../pages/portal/PortalForgotPasswordPage";
 import { PortalLoginPage } from "../pages/portal/PortalLoginPage";
 import { PortalRechnungenPage } from "../pages/portal/PortalRechnungenPage";
+import { PortalDokumentePage } from "../pages/portal/PortalDokumentePage";
 import { PortalRegistrierenPage } from "../pages/portal/PortalRegistrierenPage";
 import { PortalResetPasswordPage } from "../pages/portal/PortalResetPasswordPage";
 import { PortalAuftragDetailPage } from "../pages/portal/PortalAuftragDetailPage";
@@ -56,6 +57,7 @@ function KundenPortalRoutes() {
           <Route path="angebote/:id" element={<PortalAngebotDetailPage />} />
           <Route path="angebote/:id/widerruf" element={<PortalAngebotWiderrufPage />} />
           <Route path="rechnungen" element={<PortalRechnungenPage />} />
+          <Route path="dokumente" element={<PortalDokumentePage />} />
           <Route index element={<Navigate to="/portal/uebersicht" replace />} />
           <Route path="*" element={<NichtGefunden startRoute="/portal/auftraege" alsH1 />} />
         </Route>

@@ -795,6 +795,20 @@ export interface PortalRechnungPosition {
   gesamt: string;
 }
 
+/** Freigegebene Projektunterlage (GET /api/kundenportal/projektdateien), aktueller Stand. */
+export interface PortalProjektDatei {
+  id: string;
+  projekt_id: string;
+  projektnummer: string;
+  projekt_name: string;
+  ordner: string;
+  dateiname: string;
+  mime: string | null;
+  groesse: number;
+  stand: string | null;
+  created_at: string;
+}
+
 export interface PortalRechnung {
   id: string;
   rechnungsnummer: string;

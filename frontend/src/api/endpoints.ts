@@ -154,6 +154,7 @@ import type {
   Mandant,
   FahrzeitAbrechnung,
   MandantEinstellungen,
+  PortalProjektDatei,
   MandantFirmendaten,
   MandantIntegration,
   MandantLogoUrl,
@@ -2666,6 +2667,8 @@ export const kundenportalApi = {
   angebotPdf: (id: string) => kundenApiFetchBlob(`/api/kundenportal/angebote/${id}/pdf`),
   rechnungen: () => kundenApiFetch<PortalRechnung[]>("/api/kundenportal/rechnungen"),
   rechnungPdf: (id: string) => kundenApiFetchBlob(`/api/kundenportal/rechnungen/${id}/pdf`),
+  projektdateien: () => kundenApiFetch<PortalProjektDatei[]>("/api/kundenportal/projektdateien"),
+  projektdateiUrl: (id: string) => kundenApiFetch<{ url: string }>(`/api/kundenportal/projektdateien/${id}/url`),
   standorte: () => kundenApiFetch<PortalStandort[]>("/api/kundenportal/standorte"),
   standortAnlegen: (body: { bezeichnung: string; adresse?: Adresse }) =>
     kundenApiFetch<PortalStandort>("/api/kundenportal/standorte", {
