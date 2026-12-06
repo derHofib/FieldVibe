@@ -207,6 +207,10 @@ def new_board_anhang_key(mandant_id: uuid.UUID, board_id: uuid.UUID, filename: s
     return f"{mandant_prefix(mandant_id)}boards/{board_id}/anhang/{uuid.uuid4()}.{_endung(filename)}"
 
 
+def new_projekt_datei_key(mandant_id: uuid.UUID, projekt_id: uuid.UUID, filename: str) -> str:
+    return f"{mandant_prefix(mandant_id)}projekte/{projekt_id}/{uuid.uuid4()}.{_endung(filename)}"
+
+
 def new_rechnung_pdf_key(mandant_id: uuid.UUID, rechnung_id: uuid.UUID) -> str:
     return f"{mandant_prefix(mandant_id)}rechnungen/{rechnung_id}/versendet-{uuid.uuid4()}.pdf"
 

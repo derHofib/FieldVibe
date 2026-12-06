@@ -43,7 +43,14 @@ from app.schemas.auftrag import (
 )
 from app.models.standort import Standort
 from app.models.projekt import Projekt
-from app.services import angebot_service, berechtigung_service, leistungsort_service, storage_service, vor_ort_kontakt_service
+from app.services import (
+    angebot_service,
+    berechtigung_service,
+    leistungsort_service,
+    projekt_datei_service,
+    storage_service,
+    vor_ort_kontakt_service,
+)
 from app.services.rechnungsart_service import rechnungsart_label
 from app.services.vorgang_completion_service import VORGANG_STATUS_GESCHLOSSEN
 from app.services.vorgang_event_service import to_read_model
@@ -449,6 +456,7 @@ async def dokumente(
     *,
     arten: set[str] | None = None,
     vorgang_id: UUID | None = None,
+    ohne_projektdateien: bool = False,
 ) -> list[AuftragDokument]:
     je_auftrag, sichtbar = await _einsaetze_laden(session, auth, [auftrag.id])
     vorgaenge = {v.id: v for v in je_auftrag.get(auftrag.id, []) if v.id in sichtbar}
@@ -561,6 +569,22 @@ async def dokumente(
                     art="telefonat", id=str(t.id), titel=t.partner_name,
                     untertitel=f"{'Eingehend' if t.richtung == 'eingehend' else 'Ausgehend'} · {t.ergebnis}",
                     datum=t.beginn, status=t.ergebnis, vorgang_id=t.vorgang_id, vorgangsnummer=nummer(t.vorgang_id),
+                )
+            )
+
+    # Projektdateien mit Bezug auf diesen Auftrag (nur aktuelle Staende). ohne_projektdateien: die Projekt-Dateiliste
+    # "aus Auftraegen" soll sie nicht doppelt zeigen.
+    if not ohne_projektdateien and vorgang_id is None and auftrag.projekt_id and gewuenscht("datei"):
+        sieht_alle = await berechtigung_service.hat_recht(session, auth, "projekte", "sehen")
+        alle = await projekt_datei_service.alle_dateien(session, auftrag.projekt_id)
+        for d in projekt_datei_service.aktuelle(alle):
+            if d.auftrag_id != auftrag.id or not (sieht_alle or d.sichtbar_feld):
+                continue
+            ergebnis.append(
+                AuftragDokument(
+                    art="datei", id=str(d.id), titel=d.dateiname,
+                    untertitel=f"Projektablage{' · ' + d.ordner if d.ordner else ''}", datum=d.created_at,
+                    download_url=f"/api/projekte/{d.projekt_id}/dateien/{d.id}/url",
                 )
             )
 
