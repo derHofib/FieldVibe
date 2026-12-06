@@ -382,3 +382,20 @@ class AuftragPortalRead(BaseModel):
     naechster_termin: AuftragPortalTermin | None = None
     einsaetze: list[AuftragPortalEinsatz] = Field(default_factory=list)
     dokumente: list[AuftragPortalDokument] = Field(default_factory=list)
+
+
+class ProjektDateiPortalRead(BaseModel):
+    id: UUID
+    projekt_id: UUID
+    projektnummer: str
+    projekt_name: str
+    ordner: str
+    dateiname: str
+    mime: str | None = None
+    groesse: int
+    stand: str | None = None
+    created_at: datetime
+
+
+class ProjektDateiPortalUrl(BaseModel):
+    url: str

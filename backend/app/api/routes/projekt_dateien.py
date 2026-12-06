@@ -28,7 +28,6 @@ from app.services import (
     projekt_service,
     storage_service,
 )
-from app.services import zeitplan_antrag_service
 
 router = APIRouter(
     prefix="/api/projekte/{projekt_id}",
@@ -43,7 +42,7 @@ async def _lese_zugang(session: AsyncSession, auth: AuthContext, projekt_id: UUI
     if await berechtigung_service.hat_recht(session, auth, "projekte", "sehen"):
         return await projekt_service.require_projekt(session, auth, projekt_id), False
     if await berechtigung_service.hat_recht(session, auth, "projekte", "zeitplan_sehen") and (
-        await zeitplan_antrag_service.hat_mitarbeit(session, auth.user_id, projekt_id)
+        await projekt_service.hat_feld_zugang(session, auth, projekt_id)
     ):
         projekt = await session.get(Projekt, projekt_id)
         if projekt is not None and projekt.geloescht_am is None:

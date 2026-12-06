@@ -164,3 +164,17 @@ async def hat_budget_recht(session: AsyncSession, auth: AuthContext) -> bool:
 async def require_budget_recht(session: AsyncSession, auth: AuthContext) -> None:
     if not await hat_budget_recht(session, auth):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Keine Berechtigung für diese Aktion")
+
+
+async def hat_feld_zugang(session: AsyncSession, auth: AuthContext, projekt_id: UUID) -> bool:
+    """Feld-App-Zugang ohne projekte.sehen: Mitarbeit im Zeitplan (wie meine_zeitplaene) oder eingetragenes Teammitglied."""
+    from app.services import zeitplan_antrag_service
+
+    if await zeitplan_antrag_service.hat_mitarbeit(session, auth.user_id, projekt_id):
+        return True
+    return (
+        await session.scalar(
+            select(ProjektMitglied.id).where(ProjektMitglied.projekt_id == projekt_id, ProjektMitglied.user_id == auth.user_id)
+        )
+        is not None
+    )

@@ -35,7 +35,6 @@ from app.services import (
     pdf_service,
     projekt_service,
     storage_service,
-    zeitplan_antrag_service,
 )
 from app.services.rechnung_service import logo_bytes_laden
 
@@ -55,7 +54,7 @@ async def _zugang(
     if await berechtigung_service.hat_recht(session, auth, "projekte", aktion):
         return await projekt_service.require_projekt(session, auth, projekt_id, aktion)
     if feld and await berechtigung_service.hat_recht(session, auth, "projekte", "zeitplan_sehen"):
-        if await zeitplan_antrag_service.hat_mitarbeit(session, auth.user_id, projekt_id):
+        if await projekt_service.hat_feld_zugang(session, auth, projekt_id):
             projekt = await session.get(Projekt, projekt_id)
             if projekt is not None and projekt.geloescht_am is None:
                 return projekt
