@@ -172,3 +172,29 @@ async def test_kennzahlen_quelle_projekte(client, make_mandant, make_user, make_
     ohne_katalog = {k["schluessel"] for k in (await client.get("/api/kennzahlen/katalog", headers=ohne)).json()}
     assert not {k for k in ohne_katalog if k.startswith("projekte.")}
     assert (await client.get("/api/kennzahlen/daten", headers=ohne, params={"kennzahl": "projekte.kosten_ist"})).status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_offener_nachtrag_zaehlt_netto_des_neuesten_offenen_angebots(client, make_mandant, make_user, make_kunde, make_vorgang):
+    mandant, admin, h, kunde, p, e1 = await _setup(client, make_mandant, make_user, make_kunde, make_vorgang)
+    e2 = await make_vorgang(mandant=mandant, kunde=kunde, titel="Nachtrag-Einsatz")
+    await client.post(f"/api/projekte/{p['id']}/auftraege/zuordnen", headers=h, json={"auftrag_ids": [str(e2.auftrag_id)]})
+    assert (await client.patch(f"/api/auftraege/{e2.auftrag_id}", headers=h, json={"ist_nachtrag": True})).status_code == 200
+    async with system_session(grund="test") as s:
+        await s.execute(update(Auftrag).where(Auftrag.id == e2.auftrag_id).values(status="angebot"))
+
+    async def angebot(preis, status):
+        body = {"kunde_id": str(kunde.id), "auftrag_id": str(e2.auftrag_id), "positionen": [{"beschreibung": "Mehrleistung", "einzelpreis": preis}]}
+        a = (await client.post("/api/angebote", headers=h, json=body)).json()
+        if status != "entwurf":
+            assert (await client.patch(f"/api/angebote/{a['id']}", headers=h, json={"status": status})).status_code == 200
+        return a
+
+    await angebot("6200.00", "versendet")
+    # Variante als Entwurf und abgelehntes Angebot zaehlen nicht dazu
+    await angebot("9000.00", "entwurf")
+    abgelehnt = await angebot("1000.00", "versendet")
+    assert (await client.patch(f"/api/angebote/{abgelehnt['id']}", headers=h, json={"status": "abgelehnt"})).status_code == 200
+
+    k = (await _budget(client, h, p["id"]))["kennzahlen"]
+    assert k["nachtrag_offen"] == "6200.00" and k["nachtrag_beauftragt"] == "0.00"

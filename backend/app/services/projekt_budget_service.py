@@ -103,8 +103,36 @@ async def _auftragswerte(session: AsyncSession, auftrag_ids: list[UUID]) -> dict
         netto, _ = angebot_service.summen(await angebot_service.positionen_fuer(session, a.id), a.mwst_satz)
         werte[a.auftrag_id] += netto
         angenommen.add(a.auftrag_id)
-    # Ohne angenommenes Angebot zaehlt das Netto der (nicht stornierten) Rechnungen am Auftrag.
-    ohne = [i for i in auftrag_ids if i not in angenommen]
+    # Auftraege im Status "angebot" (z. B. Nachtraege): das Netto des offenen Angebots, je Auftrag nur eines
+    # (neuestes versendetes, sonst neuester Entwurf), damit Varianten nicht doppelt zaehlen.
+    im_angebot = set(
+        (
+            await session.execute(
+                select(Auftrag.id).where(Auftrag.id.in_(auftrag_ids), Auftrag.status == "angebot")
+            )
+        ).scalars()
+    ) - angenommen
+    offen_je_auftrag: dict[UUID, Angebot] = {}
+    if im_angebot:
+        for a in (
+            await session.execute(
+                select(Angebot)
+                .where(
+                    Angebot.auftrag_id.in_(im_angebot),
+                    Angebot.geloescht_am.is_(None),
+                    Angebot.status.in_(("entwurf", "versendet")),
+                )
+                .order_by(Angebot.created_at.desc())
+            )
+        ).scalars():
+            bisher = offen_je_auftrag.get(a.auftrag_id)
+            if bisher is None or (a.status == "versendet" and bisher.status != "versendet"):
+                offen_je_auftrag[a.auftrag_id] = a
+        for aid, a in offen_je_auftrag.items():
+            netto, _ = angebot_service.summen(await angebot_service.positionen_fuer(session, a.id), a.mwst_satz)
+            werte[aid] += netto
+    # Ohne angenommenes oder offenes Angebot zaehlt das Netto der (nicht stornierten) Rechnungen am Auftrag.
+    ohne = [i for i in auftrag_ids if i not in angenommen and i not in offen_je_auftrag]
     if ohne:
         for aid, netto in await session.execute(
             select(Rechnung.auftrag_id, func.coalesce(func.sum(Rechnung.betrag_netto), 0))
