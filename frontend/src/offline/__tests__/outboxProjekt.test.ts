@@ -55,6 +55,9 @@ describe("Outbox: Projekt-Bautagebuch", () => {
     expect(apiFetchForm.mock.calls[0][0]).toBe("/api/projekte/p1/bautagebuch/heute/foto");
     const datei = (apiFetchForm.mock.calls[0][1] as FormData).get("datei") as File;
     expect(datei.size).toBe(BYTES.length);
+    const form = apiFetchForm.mock.calls[0][1] as FormData;
+    expect(form.get("datum")).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(form.get("client_uuid")).toBe(item.client_uuid);
     expect(speicher.size).toBe(0);
   });
 
@@ -64,9 +67,12 @@ describe("Outbox: Projekt-Bautagebuch", () => {
     await queueBehinderung("p1", { beginn: "2026-12-06", ursache: "Zufahrt gesperrt", folgen: null });
     await syncOutbox();
     expect(apiFetch.mock.calls[0][0]).toBe("/api/projekte/p1/bautagebuch/heute/notiz");
-    expect(JSON.parse(apiFetch.mock.calls[0][1].body)).toEqual({ text: "Beton geliefert", art: "leistung" });
+    const notiz = JSON.parse(apiFetch.mock.calls[0][1].body);
+    expect(notiz).toMatchObject({ text: "Beton geliefert", art: "leistung" });
+    expect(notiz.datum).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(notiz.client_uuid).toEqual(expect.any(String));
     expect(apiFetch.mock.calls[1][0]).toBe("/api/projekte/p1/behinderungen");
-    expect(JSON.parse(apiFetch.mock.calls[1][1].body)).toMatchObject({ beginn: "2026-12-06", ursache: "Zufahrt gesperrt" });
+    expect(JSON.parse(apiFetch.mock.calls[1][1].body)).toMatchObject({ beginn: "2026-12-06", ursache: "Zufahrt gesperrt", client_uuid: expect.any(String) });
     expect(speicher.size).toBe(0);
   });
 

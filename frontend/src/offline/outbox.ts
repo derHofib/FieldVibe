@@ -342,6 +342,12 @@ export async function syncOutbox(): Promise<void> {
   }
 }
 
+/** Aufnahmetag (lokaler Kalendertag) eines Outbox-Eintrags: so landet ein nachgereichtes Foto/Notiz im Bautagebuch des Tages, an dem es erfasst wurde. */
+function aufnahmetag(createdAt: string): string {
+  const d = new Date(createdAt);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 async function sendOutboxItem(
   item: OutboxItem,
   db: Awaited<ReturnType<typeof getDb>>,
@@ -349,20 +355,23 @@ async function sendOutboxItem(
   if (item.kind === "bautagebuch_foto") {
     const formData = new FormData();
     formData.append("datei", await dateiBlobFuer(item, db), item.fotoName ?? "foto.jpg");
+    formData.append("datum", aufnahmetag(item.created_at));
+    // Die Outbox-ID macht ein erneutes Senden nach Verbindungsabbruch idempotent.
+    formData.append("client_uuid", item.client_uuid);
     return apiFetchForm(`/api/projekte/${item.projektId}/bautagebuch/heute/foto`, formData);
   }
 
   if (item.kind === "bautagebuch_notiz") {
     return apiFetch(`/api/projekte/${item.projektId}/bautagebuch/heute/notiz`, {
       method: "POST",
-      body: JSON.stringify(item.bautagebuchNotiz),
+      body: JSON.stringify({ ...item.bautagebuchNotiz, datum: aufnahmetag(item.created_at), client_uuid: item.client_uuid }),
     });
   }
 
   if (item.kind === "behinderung") {
     return apiFetch(`/api/projekte/${item.projektId}/behinderungen`, {
       method: "POST",
-      body: JSON.stringify(item.behinderung),
+      body: JSON.stringify({ ...item.behinderung, client_uuid: item.client_uuid }),
     });
   }
 

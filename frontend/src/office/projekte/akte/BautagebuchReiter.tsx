@@ -26,6 +26,9 @@ const heuteIso = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 const tag = (iso: string) => new Date(`${iso}T12:00:00`);
+const personenText = (n: number) => `${n} ${n === 1 ? "Person" : "Personen"}`;
+/** "Sa., 05.12." -- der Wochentag kommt je nach Browser mit oder ohne Punkt, datumKurz liefert den Punkt am Ende selbst. */
+const wochentagKurz = (iso: string) => `${tag(iso).toLocaleDateString("de-DE", { weekday: "short" }).replace(/\.$/, "")}., ${datumKurz(iso)}`;
 
 function WetterIcon({ lage, icon, size = 16 }: { lage?: string | null; icon?: string | null; size?: number }) {
   const t = `${icon ?? ""} ${lage ?? ""}`.toLowerCase();
@@ -183,11 +186,11 @@ function EintragDetail({ projekt, eintragId, darfAbschliessen, darfBearbeiten }:
         <EckdatenKachel
           icon={Cloud}
           label="Wetter"
-          wert={e.wetter ? `${e.wetter.temperatur ?? "–"} °C${e.wetter.lage ? `, ${e.wetter.lage}` : ""}` : "–"}
-          zweiteZeile={e.wetter ? (e.wetter.quelle === "auto" ? "automatisch" : "von Hand") : "nicht erfasst"}
+          wert={e.wetter ? `${e.wetter.temperatur ?? "–"} °C${e.wetter.lage ? `, ${e.wetter.lage}` : ""}` : "nicht verfügbar"}
+          zweiteZeile={e.wetter ? (e.wetter.quelle === "auto" ? "automatisch" : "von Hand") : offen ? "bitte unten eintragen" : "nicht erfasst"}
         />
         <EckdatenKachel icon={Clock} label="Arbeitszeit" wert={e.beginn || e.ende ? `${(e.beginn ?? "–").slice(0, 5)} – ${(e.ende ?? "–").slice(0, 5)}` : "–"} zweiteZeile="aus Einsätzen" />
-        <EckdatenKachel icon={Users} label="Personal" wert={`${personen} ${personen === 1 ? "Person" : "Personen"}`} zweiteZeile={`${eigene} eigene · ${partner} Partner`} />
+        <EckdatenKachel icon={Users} label="Personal" wert={personenText(personen)} zweiteZeile={`${eigene} eigene · ${partner} Partner`} />
         <EckdatenKachel
           icon={Layers}
           label="Aufträge"
@@ -231,8 +234,16 @@ function EintragDetail({ projekt, eintragId, darfAbschliessen, darfBearbeiten }:
             {e.leistungen.length === 0 && <p className="text-fliess text-label2">Keine Leistungen erfasst.</p>}
             <ul className="divide-y-[0.5px] divide-sep">
               {e.leistungen.map((l, i) => (
-                <li key={i} className="flex items-start gap-2.5 py-2">
-                  <span className="mt-0.5 w-16 shrink-0 rounded-[6px] bg-fill px-1.5 py-0.5 text-center text-meta tabular-nums text-label2">{l.vorgangsnummer ?? (l.vorgang_id ? "Einsatz" : "Notiz")}</span>
+                <li key={i} className="py-2">
+                  <div className="mb-1 flex items-center gap-2.5">
+                    <span className="shrink-0 rounded-[6px] bg-fill px-1.5 py-0.5 text-center text-meta tabular-nums text-label2">{l.vorgangsnummer ?? (l.vorgang_id ? "Einsatz" : "Notiz")}</span>
+                    <span className="min-w-0 flex-1 truncate text-sekundaer text-label2">{l.person}</span>
+                    {offen && (
+                      <button type="button" aria-label={`Leistung ${i + 1} entfernen`} onClick={() => listeSpeichern({ leistungen: e.leistungen.filter((_, j) => j !== i) })} className="rounded-md p-1 text-label3 hover:text-st-fehlt">
+                        <Trash2 size={14} strokeWidth={1.75} aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
                   {offen ? (
                     <textarea
                       aria-label={`Leistung ${i + 1}`}
@@ -240,16 +251,10 @@ function EintragDetail({ projekt, eintragId, darfAbschliessen, darfBearbeiten }:
                       value={l.text}
                       onChange={(ev) => leistungAendern(i, { text: ev.target.value })}
                       onBlur={() => listeSpeichern({ leistungen: aktuell().leistungen })}
-                      className="field-ap min-w-0 flex-1"
+                      className="field-ap w-full"
                     />
                   ) : (
-                    <p className="min-w-0 flex-1 text-fliess text-label">{l.text}</p>
-                  )}
-                  <span className="w-24 shrink-0 text-right text-sekundaer text-label2">{l.person}</span>
-                  {offen && (
-                    <button type="button" aria-label={`Leistung ${i + 1} entfernen`} onClick={() => listeSpeichern({ leistungen: e.leistungen.filter((_, j) => j !== i) })} className="rounded-md p-1 text-label3 hover:text-st-fehlt">
-                      <Trash2 size={14} strokeWidth={1.75} aria-hidden="true" />
-                    </button>
+                    <p className="text-fliess text-label">{l.text}</p>
                   )}
                 </li>
               ))}
@@ -341,7 +346,7 @@ function EintragDetail({ projekt, eintragId, darfAbschliessen, darfBearbeiten }:
             <ul className="space-y-1.5">
               {e.personal.map((p, i) => (
                 <li key={i} className="flex items-center gap-2 text-fliess">
-                  <span className="min-w-0 flex-1 truncate"><span className="font-medium text-label">{p.name}</span>{p.rolle && <span className="text-label2"> · {p.rolle}</span>}{p.anzahl && p.anzahl > 1 && <span className="text-label2"> · {p.anzahl} Personen</span>}</span>
+                  <span className="min-w-0 flex-1 truncate"><span className="font-medium text-label">{p.name}</span>{p.rolle && <span className="text-label2"> · {p.rolle}</span>}{p.anzahl && p.anzahl > 1 && <span className="text-label2"> · {personenText(p.anzahl)}</span>}</span>
                   {offen && p.art === "frei" ? (
                     <>
                       <input aria-label={`Von ${p.name}`} type="time" value={p.von?.slice(0, 5) ?? ""} onChange={(ev) => personAendern(i, { von: ev.target.value })} onBlur={() => listeSpeichern({ personal: aktuell().personal })} className="field-ap w-24" />
@@ -437,7 +442,6 @@ export function BautagebuchReiter({ projekt }: { projekt: Projekt }) {
         ) : (
           <ul aria-label="Bautage" className="space-y-1">
             {liste.map((t) => {
-              const d = tag(t.datum);
               return (
                 <li key={t.id}>
                   <button
@@ -448,8 +452,8 @@ export function BautagebuchReiter({ projekt }: { projekt: Projekt }) {
                   >
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-fill text-label2"><WetterIcon lage={t.wetter?.lage} icon={t.wetter?.icon} /></span>
                     <span className="min-w-0 flex-1">
-                      <span className="block text-fliess font-semibold text-label">{d.toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" })}.</span>
-                      <span className="block truncate text-sekundaer text-label2">{t.wetter?.temperatur != null ? `${t.wetter.temperatur} °C · ` : ""}{t.personen_anzahl} Personen</span>
+                      <span className="block text-fliess font-semibold text-label">{wochentagKurz(t.datum)}</span>
+                      <span className="block truncate text-sekundaer text-label2">{t.wetter?.temperatur != null ? `${t.wetter.temperatur} °C · ` : ""}{personenText(t.personen_anzahl)}</span>
                       {t.hat_behinderung && <span className="block text-sekundaer font-semibold text-st-fehlt">Behinderung</span>}
                     </span>
                     <span className="shrink-0 text-sekundaer text-label2">{t.status === "entwurf" ? "offen" : <Check size={15} strokeWidth={2} aria-label="abgeschlossen" />}</span>

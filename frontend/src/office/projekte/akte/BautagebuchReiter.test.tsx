@@ -59,6 +59,26 @@ afterEach(cleanup);
 
 const rendern = () => rendernMitRouter(<BautagebuchReiter projekt={PROJEKT} />);
 
+describe("BautagebuchReiter: Darstellung", () => {
+  it("Tagesliste: Datum ohne doppelten Punkt, Person/Personen im Singular und Plural", async () => {
+    mocks.liste.mockResolvedValue([
+      { id: "t1", datum: "2026-12-05", nummer: 18, wetter: null, personen_anzahl: 1, hat_behinderung: false, status: "entwurf" },
+      { id: "t0", datum: "2026-12-03", nummer: 17, wetter: null, personen_anzahl: 3, hat_behinderung: false, status: "entwurf" },
+    ]);
+    rendern();
+    expect(await screen.findByText("Sa., 05.12.")).toBeInTheDocument();
+    expect(screen.getByText("1 Person")).toBeInTheDocument();
+    expect(screen.getByText("3 Personen")).toBeInTheDocument();
+  });
+
+  it("ohne Wetter: 'nicht verfügbar' und Hinweis auf die manuelle Eingabe", async () => {
+    mocks.eintrag.mockResolvedValue({ ...EINTRAG, wetter: null });
+    rendern();
+    expect(await screen.findByText("nicht verfügbar")).toBeInTheDocument();
+    expect(screen.getByText("bitte unten eintragen")).toBeInTheDocument();
+  });
+});
+
 describe("BautagebuchReiter", () => {
   it("zeigt Tagesliste mit Behinderung und den ersten Eintrag mit Kacheln", async () => {
     rendern();
