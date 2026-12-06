@@ -79,5 +79,5 @@ export function stundenText(minuten: number): string {
   return `${h}:${String(m).padStart(2, "0")}`;
 }
 
-export const REITER_WERTE = ["uebersicht", "auftraege", "boards", "zeitplan", "dateien", "budget", "bautagebuch"] as const;
+export const REITER_WERTE = ["uebersicht", "plan", "auftraege", "boards", "dateien", "budget", "bautagebuch"] as const;
 export type AkteReiter = (typeof REITER_WERTE)[number];
