@@ -58,8 +58,9 @@ export interface AktivitaetEintrag {
   text?: string | null;
   auftragsnummer?: string | null;
   link?: string | null;
-  /** Nur bei art "kommentar": zum Löschen. */
+  /** Nur bei art "kommentar": zum Löschen (eigener Kommentar oder projekte.bearbeiten). */
   id?: string | null;
+  autor_id?: string | null;
 }
 
 export interface ProjektKommentar {
@@ -237,7 +238,9 @@ export interface BautagebuchLeistung {
 export interface BautagebuchFotoRef {
   quelle: "vorgang_event" | "projekt_datei";
   id: string;
+  /** Kurzlebig presigned; vorschau_url ist das Thumbnail, falls vorhanden. */
   url?: string | null;
+  vorschau_url?: string | null;
 }
 export interface BautagebuchNachtrag {
   text: string;
@@ -271,7 +274,8 @@ export interface BautagebuchEintrag {
   nachtraege: BautagebuchNachtrag[];
   /** Behinderungen, die an dem Datum offen waren (Tageseintrag zeigt sie alle). */
   behinderungen?: Behinderung[];
-  auftraege?: { auftragsnummer: string | null; einsaetze: number }[];
+  /** Aufträge des Projekts mit der Zahl der Einsätze, an denen an dem Tag etwas passiert ist. */
+  auftraege?: { auftrag_id: string; auftragsnummer: string | null; titel: string; einsaetze: number }[];
 }
 export type BautagebuchUpdate = Partial<
   Pick<BautagebuchEintrag, "wetter" | "beginn" | "ende" | "personal" | "leistungen" | "anordnungen" | "foto_refs">

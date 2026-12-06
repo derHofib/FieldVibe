@@ -1,4 +1,4 @@
-import { ClipboardList, Phone, Plus, Receipt, TrendingUp, type LucideIcon } from "lucide-react";
+import { ClipboardList, Folder, Phone, Plus, Receipt, TrendingUp, type LucideIcon } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 
 import { SearchField } from "../../components/apple/SearchField";
@@ -12,6 +12,7 @@ export const BEREICHE: { schluessel: KennzahlBereich; label: string; icon: Lucid
   { schluessel: "finanzen", label: "Finanzen", icon: Receipt, farbe: "green" },
   { schluessel: "sales", label: "Sales", icon: TrendingUp, farbe: "indigo" },
   { schluessel: "telefonate", label: "Telefonate", icon: Phone, farbe: "orange" },
+  { schluessel: "projekte", label: "Projekte", icon: Folder, farbe: "gray" },
 ];
 
 /** Rechte Spalte im Bearbeiten-Modus, im Raster neben den Widgets (kein Overlay: Das Dashboard bleibt sichtbar,

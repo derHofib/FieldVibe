@@ -2094,6 +2094,8 @@ export interface MandantEinstellungen {
   fahrzeit_abrechnung: FahrzeitAbrechnung;
   // Frist (Monate nach letztem Einsatz), nach der Kontakte vor Ort anonymisiert werden; 3-60, Standard 12.
   vor_ort_kontakte_anonymisieren_monate?: number;
+  // Interner Kostensatz je Stunde fuer das Projektbudget; null = nicht gepflegt.
+  kostensatz_stunde?: string | null;
 }
 
 export type FahrzeitAbrechnung = "keine" | "zeit" | "km" | "zeit_und_km";

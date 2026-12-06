@@ -6,12 +6,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BudgetReiter } from "./BudgetReiter";
 import { PROJEKT, rendernMitRouter } from "./testHilfen";
 
-const mocks = vi.hoisted(() => ({ budget: vi.fn(), plan: vi.fn() }));
+const mocks = vi.hoisted(() => ({ budget: vi.fn(), plan: vi.fn(), rolle: "mandant_admin" }));
 vi.mock("../../../api/projektAkte", async (orig) => ({
   ...(await orig<typeof import("../../../api/projektAkte")>()),
   projektAkteApi: { budget: (...a: unknown[]) => mocks.budget(...a), auftragKostenPlan: (...a: unknown[]) => mocks.plan(...a) },
 }));
-vi.mock("../../../context/AuthContext", () => ({ useAuth: () => ({ currentUser: { id: "u1" }, hatRecht: () => true }) }));
+vi.mock("../../../context/AuthContext", () => ({ useAuth: () => ({ currentUser: { id: "u1", role: mocks.rolle }, hatRecht: () => true }) }));
 
 const BUDGET = {
   kennzahlen: { beauftragt: "54400.00", nachtrag_offen: "6200.00", nachtrag_beauftragt: "0.00", kosten_plan: "52400.00", kosten_ist: "31900.00", abgerechnet: "28020.00", offen: "26380.00", ergebnis_prognose: "9300.00", ergebnis_prozent: 17, plan_prozent: 18 },
@@ -32,6 +32,7 @@ const BUDGET = {
 beforeEach(() => {
   mocks.budget.mockReset().mockResolvedValue(BUDGET);
   mocks.plan.mockReset().mockResolvedValue({});
+  mocks.rolle = "mandant_admin";
 });
 afterEach(cleanup);
 
@@ -47,7 +48,14 @@ describe("BudgetReiter", () => {
     expect(screen.getByText(/91,5 Std\./)).toBeInTheDocument();
     expect(screen.getByText(/Kostensatz 52,00 €\/Std\./)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Kostensatz ändern" }));
-    expect(screen.getByTestId("ort")).toHaveTextContent("/einstellungen");
+    expect(screen.getByTestId("ort")).toHaveTextContent("/leistungsverzeichnis?kalkulation=1");
+  });
+
+  it("zeigt den Link zu den Einstellungen nur dem Mandanten-Admin", async () => {
+    mocks.rolle = "custom";
+    rendern();
+    expect(await screen.findByText(/Kostensatz 52,00 €\/Std\./)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Kostensatz ändern" })).toBeNull();
   });
 
   it("warnt, wenn kein Kostensatz hinterlegt ist", async () => {

@@ -2175,6 +2175,7 @@ export const mandantEinstellungenApi = {
     fahrzeit_satz_netto?: string | null;
     fahrzeit_abrechnung?: FahrzeitAbrechnung;
     vor_ort_kontakte_anonymisieren_monate?: number;
+    kostensatz_stunde?: string | null;
   }) =>
     apiFetch<MandantEinstellungen>("/api/mandant/einstellungen", {
       method: "PATCH",

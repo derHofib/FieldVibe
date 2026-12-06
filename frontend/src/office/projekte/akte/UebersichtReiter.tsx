@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, CalendarClock, CheckSquare, Euro, Flag, Layers, Send, Truck, UserPlus, X, FileText } from "lucide-react";
+import { AlertTriangle, CalendarClock, CheckSquare, Euro, Flag, Layers, Send, Trash2, Truck, UserPlus, X, FileText } from "lucide-react";
 import { useId, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -173,6 +173,8 @@ function TeamKarte({ team, projektId, darfBearbeiten }: { team: ProjektMitglied[
 
 function AktivitaetKarte({ projektId, darfKommentieren }: { projektId: string; darfKommentieren: boolean }) {
   const queryClient = useQueryClient();
+  const { currentUser, hatRecht } = useAuth();
+  const darfAlleLoeschen = hatRecht("projekte", "bearbeiten");
   const navigate = useNavigate();
   const uid = useId();
   const [filter, setFilter] = useState<AktivitaetEintrag["art"] | "alle">("alle");
@@ -184,6 +186,10 @@ function AktivitaetKarte({ projektId, darfKommentieren }: { projektId: string; d
       setText("");
       void queryClient.invalidateQueries({ queryKey: ["projekt-aktivitaet", projektId] });
     },
+  });
+  const loeschen = useMutation({
+    mutationFn: (kid: string) => projektAkteApi.kommentarLoeschen(projektId, kid),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["projekt-aktivitaet", projektId] }),
   });
   const eintraege = (data ?? []).filter((e) => filter === "alle" || e.art === filter);
   return (
@@ -218,7 +224,20 @@ function AktivitaetKarte({ projektId, darfKommentieren }: { projektId: string; d
                   {e.autor_name && <span className="text-label2"> · {e.autor_name}</span>}
                   {e.auftragsnummer && <span className="ml-1.5 rounded-[6px] bg-fill px-1.5 text-meta text-label2">{e.auftragsnummer}</span>}
                 </p>
-                <span className="shrink-0 text-meta text-label3">{zeitText(e.zeit)}</span>
+                <span className="flex shrink-0 items-center gap-1.5 text-meta text-label3">
+                  {zeitText(e.zeit)}
+                  {e.art === "kommentar" && e.id && (darfAlleLoeschen || (!!currentUser && e.autor_id === currentUser.id)) && (
+                    <button
+                      type="button"
+                      aria-label="Kommentar löschen"
+                      disabled={loeschen.isPending}
+                      onClick={() => loeschen.mutate(e.id!)}
+                      className="rounded-[6px] p-1 text-label3 hover:bg-fill hover:text-label"
+                    >
+                      <Trash2 size={13} strokeWidth={1.75} aria-hidden="true" />
+                    </button>
+                  )}
+                </span>
               </div>
               {e.text && <p className="mt-1 rounded-[10px] bg-fill px-3 py-2 text-label">{e.text}</p>}
             </li>

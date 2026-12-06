@@ -192,7 +192,7 @@ function EintragDetail({ projekt, eintragId, darfAbschliessen, darfBearbeiten }:
           icon={Layers}
           label="Aufträge"
           wert={(e.auftraege ?? []).map((a) => a.auftragsnummer).filter(Boolean).join(", ") || "–"}
-          zweiteZeile={`${e.leistungen.filter((l) => l.vorgang_id).length} Einsätze heute`}
+          zweiteZeile={`${(e.auftraege ?? []).reduce((summe, a) => summe + a.einsaetze, 0)} Einsätze an dem Tag`}
         />
       </div>
 
@@ -324,7 +324,13 @@ function EintragDetail({ projekt, eintragId, darfAbschliessen, darfBearbeiten }:
               <ul className="grid grid-cols-3 gap-1.5">
                 {e.foto_refs.map((f) => (
                   <li key={`${f.quelle}-${f.id}`} className="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-[10px] bg-fill text-label3">
-                    {f.url ? <img src={f.url} alt="Foto vom Bautag" className="h-full w-full object-cover" /> : <ImageIcon size={20} strokeWidth={1.5} aria-hidden="true" />}
+                    {f.url ? (
+                      <a href={f.url} target="_blank" rel="noopener noreferrer" className="block h-full w-full">
+                        <img src={f.vorschau_url ?? f.url} alt="Foto vom Bautag" className="h-full w-full object-cover" />
+                      </a>
+                    ) : (
+                      <ImageIcon size={20} strokeWidth={1.5} aria-hidden="true" />
+                    )}
                   </li>
                 ))}
               </ul>

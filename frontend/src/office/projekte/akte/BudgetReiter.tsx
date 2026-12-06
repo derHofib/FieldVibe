@@ -55,7 +55,7 @@ function PlanZelle({ projektId, zeile, darf }: { projektId: string; zeile: Proje
 
 export function BudgetReiter({ projekt }: { projekt: Projekt }) {
   const navigate = useNavigate();
-  const { hatRecht } = useAuth();
+  const { hatRecht, currentUser } = useAuth();
   const { data: b, isLoading } = useQuery({ queryKey: ["projekt-budget", projekt.id], queryFn: () => projektAkteApi.budget(projekt.id) });
   if (isLoading || !b) return <SkeletonList count={4} />;
 
@@ -146,7 +146,10 @@ export function BudgetReiter({ projekt }: { projekt: Projekt }) {
             {b.kostensatz_fehlt
               ? "Es ist noch kein Kostensatz hinterlegt: Lohnkosten werden mit 0 € gerechnet. "
               : `Kosten Ist = Arbeitszeit × Kostensatz ${geld(b.kostensatz_stunde)}/Std. + Eingangsrechnungen + Material. `}
-            <button type="button" onClick={() => navigate("/einstellungen")} className="link-fein text-label">Kostensatz ändern</button>
+            {/* Die Mandanten-Einstellungen darf nur der Admin ändern. */}
+            {currentUser?.role === "mandant_admin" && (
+              <button type="button" onClick={() => navigate("/leistungsverzeichnis?kalkulation=1")} className="link-fein text-label">Kostensatz ändern</button>
+            )}
           </p>
         </Karte>
 
