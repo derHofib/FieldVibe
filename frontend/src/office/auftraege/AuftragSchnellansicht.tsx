@@ -159,7 +159,7 @@ export function AuftragSchnellansicht({ auftragId, kopf }: { auftragId: string; 
   };
 
   return (
-    <div className="flex min-h-full flex-col">
+    <div className="flex min-h-full flex-1 flex-col">
       <div className="flex-1 space-y-4">
         {kopf}
         <div>

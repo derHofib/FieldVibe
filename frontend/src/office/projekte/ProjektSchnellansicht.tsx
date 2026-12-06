@@ -203,7 +203,7 @@ export function ProjektSchnellansicht({
   };
 
   return (
-    <div className="flex min-h-full flex-col">
+    <div className="flex min-h-full flex-1 flex-col">
       <div className="flex-1 space-y-4">
         <div>
           <div className="mb-2 flex flex-wrap items-center gap-1.5">

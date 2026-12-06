@@ -31,6 +31,7 @@ export function SeitenPanel({
   titel,
   aktionen,
   minBreite,
+  nebenListe = false,
   children,
 }: {
   offen: boolean;
@@ -39,6 +40,8 @@ export function SeitenPanel({
   aktionen?: ReactNode;
   /** Mindestbreite in px (z. B. Gantt-Tab); gewinnt gegen die gemerkte Breite, nicht gegen den Viewport (max-w-full). */
   minBreite?: number;
+  /** Schnellansicht: ohne Scrim und nicht modal, die Liste links bleibt klick- und blätterbar (Konzept 6.1a). */
+  nebenListe?: boolean;
   children: ReactNode;
 }) {
   const [breite, setBreite] = useState(gespeicherteBreite);
@@ -86,14 +89,17 @@ export function SeitenPanel({
   if (!offen) return null;
 
   return createPortal(
-    <div className="panel-scrim fixed inset-0 z-50 flex justify-end" onClick={onClose}>
+    <div
+      className={`fixed inset-0 z-50 flex justify-end ${nebenListe ? "pointer-events-none" : "panel-scrim"}`}
+      onClick={nebenListe ? undefined : onClose}
+    >
       <div
         role="dialog"
-        aria-modal="true"
+        aria-modal={!nebenListe}
         aria-label={titel}
         onClick={(e) => e.stopPropagation()}
         style={{ width: Math.max(breite, minBreite ?? 0) }}
-        className="ap-sheet-surface office-flaechen relative m-2.5 flex h-[calc(100%-1.25rem)] max-w-[calc(100%-1.25rem)] flex-col rounded-[var(--radius-ap-blatt)] bg-gbg shadow-float"
+        className="ap-sheet-surface office-flaechen pointer-events-auto relative m-2.5 flex h-[calc(100%-1.25rem)] max-w-[calc(100%-1.25rem)] flex-col rounded-[var(--radius-ap-blatt)] bg-gbg shadow-float"
       >
         {/* Ziehgriff: 6px breiter Hit-Bereich am linken Rand, damit er auch
             ohne Pixel-genaues Treffen der 1px-Trennlinie greifbar ist. */}

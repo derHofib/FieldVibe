@@ -290,6 +290,8 @@ export function AktivitaetKarte({
 export function ProjektEckdaten({ u, kompakt = false }: { u: ProjektUebersicht; kompakt?: boolean }) {
   const einsatzAnteil = u.einsaetze.gesamt > 0 ? Math.round((u.einsaetze.erledigt / u.einsaetze.gesamt) * 100) : 0;
   const budgetProzent = u.budget?.prozent ?? null;
+  // Wie in der Projektliste bleibt ein überfälliger Meilenstein der nächste, bis er erreicht ist.
+  const ueberfaellig = u.naechster_meilenstein ? null : u.meilensteine.find((m) => m.status === "ueberfaellig" && m.datum);
   return (
     <div className={`grid grid-cols-2 gap-2.5 ${kompakt ? "" : "xl:grid-cols-4"}`}>
       {kompakt ? (
@@ -318,8 +320,22 @@ export function ProjektEckdaten({ u, kompakt = false }: { u: ProjektUebersicht; 
       <EckdatenKachel
         icon={Flag}
         label="Nächster Meilenstein"
-        wert={u.naechster_meilenstein ? datumLang(u.naechster_meilenstein.datum).slice(0, 6) : "–"}
-        zweiteZeile={u.naechster_meilenstein ? `${u.naechster_meilenstein.titel} · in ${u.naechster_meilenstein.tage_bis} Tagen` : "kein Meilenstein geplant"}
+        wert={
+          u.naechster_meilenstein ? (
+            datumLang(u.naechster_meilenstein.datum).slice(0, 6)
+          ) : ueberfaellig?.datum ? (
+            <span className="text-st-fehlt">{datumLang(ueberfaellig.datum).slice(0, 6)}</span>
+          ) : (
+            "–"
+          )
+        }
+        zweiteZeile={
+          u.naechster_meilenstein
+            ? `${u.naechster_meilenstein.titel} · in ${u.naechster_meilenstein.tage_bis} Tagen`
+            : ueberfaellig
+              ? `${ueberfaellig.titel} · überfällig`
+              : "kein Meilenstein geplant"
+        }
       />
       <EckdatenKachel
         icon={CheckSquare}

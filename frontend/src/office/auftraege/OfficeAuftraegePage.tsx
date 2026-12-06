@@ -303,9 +303,10 @@ export function OfficeAuftraegePage() {
           onClose={() => setSchnellId(null)}
           titel={auftraege[schnellIndex]?.auftragsnummer ?? "Auftrag"}
           minBreite={560}
+          nebenListe
           aktionen={<SchnellansichtNavigation auftragId={schnellId} index={schnellIndex} anzahl={auftraege.length} onBlaettern={schnellBlaettern} />}
         >
-          <div className="px-5 pt-4">
+          <div className="flex min-h-full flex-col px-5 pt-4">
             <AuftragSchnellansicht auftragId={schnellId} />
           </div>
         </SeitenPanel>

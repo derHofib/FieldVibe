@@ -380,6 +380,7 @@ export function OfficeProjektePage() {
           onClose={() => setzeParam({ projekt: null, reiter: null })}
           titel={ausgewaehlt.projektnummer ?? "Projekt"}
           minBreite={560}
+          nebenListe
           aktionen={
             <BlaetternLeiste
               index={index}
@@ -391,7 +392,7 @@ export function OfficeProjektePage() {
             />
           }
         >
-          <div className="px-5 pt-4">
+          <div className="flex min-h-full flex-col px-5 pt-4">
             <ProjektSchnellansicht
               projekt={ausgewaehlt}
               reiter={reiter}
