@@ -17,7 +17,8 @@ import { FehlerZustand } from "../../components/FehlerZustand";
  * Kanban-Board (office/OfficeProjektePage.tsx) ist fuer die Desktop-Breite
  * mit Drag&Drop gebaut, nicht fuer die schmale Feld-App-Spalte -- deshalb
  * hier eine eigene, einfache gruppierte Liste. Tippen auf ein Projekt
- * filtert den Feed (Aufträge-Tab) auf dessen Vorgaenge. */
+ * öffnet die Projektseite (Übersicht, Pläne, Aufgaben, Tagebuch); der Zeitplan hat
+ * weiter seinen eigenen Knopf. */
 export function ProjektePageMobil() {
   const { hatRecht } = useAuth();
   // Techniker haben meist nur "Zeitplan ansehen" (projekte.zeitplan_sehen), nicht
@@ -101,11 +102,11 @@ function ProjektListeMobil() {
               // Button im Button waere ungueltiges HTML.
               <div key={projekt.id} className="relative">
                 <FeldZeile
-                  onClick={() => navigate(`/feed?projekt_id=${projekt.id}`)}
+                  onClick={() => navigate(`/projekte/${projekt.projektnummer ?? projekt.id}`)}
                   pfeil={false}
                   kachel={<FeldKachel icon={Folder} />}
                   titel={<span className="pr-10">{projekt.name}</span>}
-                  unter={projekt.beschreibung ?? undefined}
+                  unter={[projekt.projektnummer, projekt.beschreibung].filter(Boolean).join(" · ") || undefined}
                   last={i === aktive.length - 1}
                 />
                 <button

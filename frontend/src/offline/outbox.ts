@@ -82,6 +82,58 @@ export async function queueDokument(
   return clientUuid;
 }
 
+/** Bautagebuch-Foto "heute" offline vormerken; Bytes lokal wie bei queueFoto (kein File-Verweis, siehe OutboxItem). */
+export async function queueBautagebuchFoto(projektId: string, file: Blob, fotoName: string): Promise<string> {
+  const clientUuid = crypto.randomUUID();
+  const fotoDaten = await file.arrayBuffer();
+  const db = await getDb();
+  await db.put("outbox", {
+    client_uuid: clientUuid,
+    vorgang_id: null,
+    kind: "bautagebuch_foto",
+    projektId,
+    fotoDaten,
+    fotoTyp: file.type || "image/jpeg",
+    fotoName,
+    created_at: new Date().toISOString(),
+  });
+  notify();
+  return clientUuid;
+}
+
+export async function queueBautagebuchNotiz(projektId: string, text: string, art: "anordnung" | "leistung"): Promise<string> {
+  const clientUuid = crypto.randomUUID();
+  const db = await getDb();
+  await db.put("outbox", {
+    client_uuid: clientUuid,
+    vorgang_id: null,
+    kind: "bautagebuch_notiz",
+    projektId,
+    bautagebuchNotiz: { text, art },
+    created_at: new Date().toISOString(),
+  });
+  notify();
+  return clientUuid;
+}
+
+export async function queueBehinderung(
+  projektId: string,
+  behinderung: { beginn: string; ursache: string; folgen?: string | null },
+): Promise<string> {
+  const clientUuid = crypto.randomUUID();
+  const db = await getDb();
+  await db.put("outbox", {
+    client_uuid: clientUuid,
+    vorgang_id: null,
+    kind: "behinderung",
+    projektId,
+    behinderung,
+    created_at: new Date().toISOString(),
+  });
+  notify();
+  return clientUuid;
+}
+
 export async function queueStatusChange(vorgangId: string, status: string): Promise<string> {
   const clientUuid = crypto.randomUUID();
   const db = await getDb();
@@ -158,6 +210,12 @@ export async function queueVorgang(payload: {
   return clientUuid;
 }
 
+/** Noch nicht gesendete Projekt-Eintraege (Bautagebuch, Behinderung) fuer die Anzeige in der Projektseite. */
+export async function getProjektOutboxItems(projektId: string): Promise<OutboxItem[]> {
+  const db = await getDb();
+  return (await db.getAll("outbox")).filter((i) => i.projektId === projektId);
+}
+
 export async function getOutboxItems(vorgangId?: string): Promise<OutboxItem[]> {
   const db = await getDb();
   const items = await db.getAll("outbox");
@@ -177,7 +235,7 @@ const MELDUNG_FOTO_VERLOREN = "Foto ist auf dem Gerät nicht mehr vorhanden, bit
 const MELDUNG_DOKUMENT_VERLOREN = "Datei ist auf dem Gerät nicht mehr vorhanden, bitte neu anhängen";
 
 function verlorenMeldung(item: OutboxItem): string {
-  return item.kind === "foto" ? MELDUNG_FOTO_VERLOREN : MELDUNG_DOKUMENT_VERLOREN;
+  return item.kind === "foto" || item.kind === "bautagebuch_foto" ? MELDUNG_FOTO_VERLOREN : MELDUNG_DOKUMENT_VERLOREN;
 }
 
 /** Liest einen Legacy-Blob; null, wenn die Datei verloren ist (iOS-Verweis ins Leere). */
@@ -194,7 +252,7 @@ async function legacyBytesLesen(blob: Blob | undefined): Promise<ArrayBuffer | n
 /** Liefert den zu sendenden Blob; Legacy-Eintraege werden bei Erfolg auf *Daten
  * umgeschrieben, damit sie nicht erneut auf dem fluechtigen Verweis beruhen. */
 async function dateiBlobFuer(item: OutboxItem, db: Awaited<ReturnType<typeof getDb>>): Promise<Blob> {
-  const istFoto = item.kind === "foto";
+  const istFoto = item.kind === "foto" || item.kind === "bautagebuch_foto";
   const daten = istFoto ? item.fotoDaten : item.dokumentDaten;
   const typ = (istFoto ? item.fotoTyp : item.dokumentTyp) ?? "";
   if (daten) return new Blob([daten], { type: typ });
@@ -287,7 +345,27 @@ export async function syncOutbox(): Promise<void> {
 async function sendOutboxItem(
   item: OutboxItem,
   db: Awaited<ReturnType<typeof getDb>>,
-): Promise<VorgangEvent | Vorgang | Telefonat | VorgangAnlage> {
+): Promise<unknown> {
+  if (item.kind === "bautagebuch_foto") {
+    const formData = new FormData();
+    formData.append("datei", await dateiBlobFuer(item, db), item.fotoName ?? "foto.jpg");
+    return apiFetchForm(`/api/projekte/${item.projektId}/bautagebuch/heute/foto`, formData);
+  }
+
+  if (item.kind === "bautagebuch_notiz") {
+    return apiFetch(`/api/projekte/${item.projektId}/bautagebuch/heute/notiz`, {
+      method: "POST",
+      body: JSON.stringify(item.bautagebuchNotiz),
+    });
+  }
+
+  if (item.kind === "behinderung") {
+    return apiFetch(`/api/projekte/${item.projektId}/behinderungen`, {
+      method: "POST",
+      body: JSON.stringify(item.behinderung),
+    });
+  }
+
   if (item.kind === "vorgang") {
     return apiFetch<Vorgang>("/api/vorgaenge", {
       method: "POST",

@@ -64,6 +64,7 @@ import { PruefmittelPage } from "./pages/feld/PruefmittelPage";
 import { ProfilePage } from "./pages/feld/ProfilePage";
 import { ProjektePageMobil } from "./pages/feld/ProjektePageMobil";
 import { ProjektZeitplanMobilPage } from "./pages/feld/ProjektZeitplanMobilPage";
+import { ProjektDetailMobilPage } from "./pages/feld/projekt/ProjektDetailMobilPage";
 import { RechnungDetailPage } from "./pages/feld/RechnungDetailPage";
 import { RechnungenPage } from "./pages/feld/RechnungenPage";
 import { RechnungseingangPage } from "./pages/feld/RechnungseingangPage";
@@ -225,6 +226,8 @@ export function App({ istOffice = false }: { istOffice?: boolean }) {
             <Route path="/mehr" element={<MehrPage />} />
             <Route path="/projekte" element={<ProjektePageMobil />} />
             <Route path="/projekte/:id/zeitplan" element={<ProjektZeitplanMobilPage />} />
+            <Route path="/projekte/:nummerOderId" element={<ProjektDetailMobilPage />} />
+            <Route path="/projekte/:nummerOderId/:reiter" element={<ProjektDetailMobilPage />} />
             <Route path="/boards" element={<BoardsUebersichtPage />} />
             <Route path="/boards/:id" element={<BoardMobilePage />} />
             <Route path="/pruefmittel" element={<PruefmittelPage />} />

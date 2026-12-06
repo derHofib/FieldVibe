@@ -1,5 +1,6 @@
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 
+import type { ProjektDatei } from "../api/projektAkte";
 import type { Anlage, FeedCard, Kunde, TelefonatCreate, VorgangAnlageNeu, VorgangEvent } from "../types";
 
 export interface OutboxItem {
@@ -9,7 +10,17 @@ export interface OutboxItem {
   // vorgaenge.py::create_vorgang, das denselben client_uuid als
   // Idempotenz-Schluessel nutzt wie VorgangEvent.client_uuid).
   vorgang_id: string | null;
-  kind: "kommentar" | "foto" | "dokument" | "vorgang" | "status" | "telefonat" | "anlage_im_vorgang";
+  kind:
+    | "kommentar"
+    | "foto"
+    | "dokument"
+    | "vorgang"
+    | "status"
+    | "telefonat"
+    | "anlage_im_vorgang"
+    | "bautagebuch_foto"
+    | "bautagebuch_notiz"
+    | "behinderung";
   created_at: string;
   // "kommentar": JSON-Body fuer POST .../events
   body?: string;
@@ -43,6 +54,11 @@ export interface OutboxItem {
   // "anlage_im_vorgang": POST-Body fuer .../anlagen/neu; body.id == client_uuid,
   // damit ein doppelter Sync dieselbe Anlage liefert statt eine zweite anzulegen.
   anlageNeu?: VorgangAnlageNeu;
+  // Projekt-Bautagebuch aus der Feld-App ("bautagebuch_*", "behinderung"): vorgang_id bleibt null. Das Foto nutzt
+  // fotoDaten/fotoTyp/fotoName wie "foto"; der Server ordnet "heute" beim Senden zu.
+  projektId?: string;
+  bautagebuchNotiz?: { text: string; art: "anordnung" | "leistung" };
+  behinderung?: { beginn: string; ursache: string; folgen?: string | null };
   // Vom Server abgelehnt (z. B. 409 "bereits abgeschlossen") statt eines
   // Netzwerkfehlers -- ein erneuter Versuch wuerde denselben Fehler
   // liefern, darf aber nicht den Rest der Warteschlange blockieren.
@@ -52,26 +68,43 @@ export interface OutboxItem {
   fehlerLokal?: boolean;
 }
 
+/** Plan/Datei eines Projekts für die Offline-Ansicht der Feld-App: Metadaten immer, Bytes nur bis zur Größenobergrenze. */
+export interface ProjektDateiCache {
+  id: string;
+  projekt_id: string;
+  meta: ProjektDatei;
+  daten?: ArrayBuffer;
+  typ?: string;
+  cached_at: string;
+}
+
 interface FieldVibeDB extends DBSchema {
   feed: { key: string; value: FeedCard };
   vorgang_events: { key: number; value: VorgangEvent; indexes: { "by-vorgang": string } };
   kunden: { key: string; value: Kunde };
   anlagen: { key: string; value: Anlage };
   outbox: { key: string; value: OutboxItem };
+  projekt_dateien: { key: string; value: ProjektDateiCache; indexes: { "by-projekt": string } };
 }
 
 let dbPromise: Promise<IDBPDatabase<FieldVibeDB>> | null = null;
 
 export function getDb(): Promise<IDBPDatabase<FieldVibeDB>> {
   if (!dbPromise) {
-    dbPromise = openDB<FieldVibeDB>("fieldvibe-offline", 1, {
-      upgrade(db) {
-        db.createObjectStore("feed", { keyPath: "id" });
-        const events = db.createObjectStore("vorgang_events", { keyPath: "id" });
-        events.createIndex("by-vorgang", "vorgang_id");
-        db.createObjectStore("kunden", { keyPath: "id" });
-        db.createObjectStore("anlagen", { keyPath: "id" });
-        db.createObjectStore("outbox", { keyPath: "client_uuid" });
+    dbPromise = openDB<FieldVibeDB>("fieldvibe-offline", 2, {
+      upgrade(db, oldVersion) {
+        if (oldVersion < 1) {
+          db.createObjectStore("feed", { keyPath: "id" });
+          const events = db.createObjectStore("vorgang_events", { keyPath: "id" });
+          events.createIndex("by-vorgang", "vorgang_id");
+          db.createObjectStore("kunden", { keyPath: "id" });
+          db.createObjectStore("anlagen", { keyPath: "id" });
+          db.createObjectStore("outbox", { keyPath: "client_uuid" });
+        }
+        if (oldVersion < 2) {
+          const dateien = db.createObjectStore("projekt_dateien", { keyPath: "id" });
+          dateien.createIndex("by-projekt", "projekt_id");
+        }
       },
     });
   }
@@ -86,7 +119,7 @@ export function getDb(): Promise<IDBPDatabase<FieldVibeDB>> {
 export async function clearAllOfflineData(): Promise<void> {
   const db = await getDb();
   await Promise.all(
-    (["feed", "vorgang_events", "kunden", "anlagen", "outbox"] as const).map((store) =>
+    (["feed", "vorgang_events", "kunden", "anlagen", "outbox", "projekt_dateien"] as const).map((store) =>
       db.clear(store),
     ),
   );

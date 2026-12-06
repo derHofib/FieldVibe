@@ -1,7 +1,7 @@
 // API-Typen und -Funktionen der Projektakte (Etappen A-C): Übersicht, Aufträge, Boards, Dateien, Budget, Team,
 // Bautagebuch. Vertrag: spec-projekte.md ("API (Backend)"). Geldbeträge kommen als String mit 2 Nachkommastellen.
 import { apiFetch, apiFetchBlob, apiFetchForm } from "./client";
-import type { AuftragDokument, AuftragStatus, Projekt, ProjektAufgabe, ProjektSpalte } from "../types";
+import type { AuftragDokument, AuftragStatus, EinsatzKurz, Projekt, ProjektAufgabe, ProjektSpalte } from "../types";
 
 export type ProjektPhase = "planung" | "umsetzung" | "abnahme" | "abgeschlossen";
 export const PROJEKT_PHASEN: { wert: ProjektPhase; label: string }[] = [
@@ -71,15 +71,8 @@ export interface ProjektKommentar {
 }
 
 // --- Aufträge ---------------------------------------------------------------------------------------------------
-export interface ProjektEinsatzKurz {
-  id?: string;
-  nummer: string;
-  titel: string;
-  status: string;
-  zustaendig_name: string | null;
-  termin: string | null;
-  zeit_minuten: number;
-}
+/** Einsatz im Auftrag, wie ihn GET /api/projekte/{id}/auftraege liefert (Backend-Schema EinsatzKurz). */
+export type ProjektEinsatzKurz = EinsatzKurz;
 
 export interface ProjektAuftrag {
   id: string;
@@ -92,7 +85,7 @@ export interface ProjektAuftrag {
   auftragswert: string | null;
   abgerechnet: string | null;
   zeit_minuten: number;
-  naechster_termin: string | null;
+  naechster_termin: { start_at: string; einsatz_titel: string } | null;
   ist_nachtrag: boolean;
   einsaetze: ProjektEinsatzKurz[];
 }
@@ -393,6 +386,12 @@ export const projektAkteApi = {
   bautagebuchPdf: (projektId: string, eid: string) => apiFetchBlob(`${basis(projektId)}/bautagebuch/${eid}/pdf`),
   bautagebuchPdfZeitraum: (projektId: string, von: string, bis: string) =>
     apiFetchBlob(`${basis(projektId)}/bautagebuch/pdf?von=${von}&bis=${bis}`),
+
+  /** Feld-App: Foto ins Bautagebuch von heute (multipart, Feld `datei`); legt den Eintrag bei Bedarf an. */
+  heuteFoto: (projektId: string, form: FormData) =>
+    apiFetchForm<BautagebuchEintrag>(`${basis(projektId)}/bautagebuch/heute/foto`, form),
+  heuteNotiz: (projektId: string, body: { text: string; art?: "anordnung" | "leistung"; person?: string | null }) =>
+    apiFetch<BautagebuchEintrag>(`${basis(projektId)}/bautagebuch/heute/notiz`, json("POST", body)),
 
   behinderungen: (projektId: string, offen?: boolean) =>
     apiFetch<Behinderung[]>(`${basis(projektId)}/behinderungen${offen !== undefined ? `?offen=${offen}` : ""}`),

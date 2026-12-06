@@ -13,9 +13,10 @@ vi.mock("../../api/endpoints", () => ({
       treffer: [
         { kategorie: "kunde", id: "k1", titel: "Müller GmbH", subtitel: null, nummer: "K-1" },
         { kategorie: "projekt", id: "p1", titel: "Müller Projekt", subtitel: null },
+        { kategorie: "telefonat", id: "t1", titel: "Anruf Müller", subtitel: null },
         { kategorie: "rechnung", id: "r1", titel: "R-1", subtitel: null, status: "versendet", kunde_name: "Müller" },
       ],
-      anzahl: { kunde: 1, projekt: 1, rechnung: 1 },
+      anzahl: { kunde: 1, projekt: 1, telefonat: 1, rechnung: 1 },
     })),
   },
   tagsApi: { list: vi.fn(async () => []) },
@@ -43,9 +44,25 @@ describe("Feld-SearchPage", () => {
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "müller" } });
     expect(await screen.findByText("Kunden · 1")).toBeInTheDocument();
     expect(screen.getByText("Rechnungen · 1")).toBeInTheDocument();
-    expect(screen.queryByText("Müller Projekt")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^Projekte/ })).not.toBeInTheDocument();
+    expect(screen.queryByText("Anruf Müller")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Telefonate/ })).not.toBeInTheDocument();
     fireEvent.click(screen.getByText("R-1"));
     expect(screen.getByTestId("ort")).toHaveTextContent("/rechnungen/r1");
+  });
+
+  it("Projekte sind in der Feld-App erreichbar und führen auf die Projektseite", async () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <SearchPage />
+          <Ort />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "müller" } });
+    expect(await screen.findByText("Projekte · 1")).toBeInTheDocument();
+    // Der Suchbegriff ist im Treffer hervorgehoben, der Text daher auf mehrere Elemente verteilt.
+    fireEvent.click(screen.getByRole("button", { name: /Müller Projekt/ }));
+    expect(screen.getByTestId("ort")).toHaveTextContent("/projekte/p1");
   });
 });
