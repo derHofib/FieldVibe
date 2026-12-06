@@ -2207,8 +2207,18 @@ export const projekteApi = {
     return apiFetch<Projekt[]>(`/api/projekte${qs}`);
   },
   get: (id: string) => apiFetch<Projekt>(`/api/projekte/${id}`),
-  create: (body: { name: string; beschreibung?: string; vertrag_id?: string; kunde_id?: string | null; standort_id?: string | null }) =>
-    apiFetch<Projekt>("/api/projekte", { method: "POST", body: JSON.stringify(body) }),
+  create: (body: {
+    name: string;
+    beschreibung?: string;
+    vertrag_id?: string;
+    kunde_id?: string | null;
+    standort_id?: string | null;
+    phase?: string;
+    projektleiter_id?: string | null;
+    start_am?: string | null;
+    ende_am?: string | null;
+    projektart?: string | null;
+  }) => apiFetch<Projekt>("/api/projekte", { method: "POST", body: JSON.stringify(body) }),
   update: (
     id: string,
     body: {
@@ -2219,6 +2229,12 @@ export const projekteApi = {
       kunde_id?: string | null;
       standort_id?: string | null;
       rechnung_an_kunde_id?: string | null;
+      phase?: string;
+      projektleiter_id?: string | null;
+      start_am?: string | null;
+      ende_am?: string | null;
+      projektart?: string | null;
+      budget_reserve?: string | null;
     },
   ) => apiFetch<Projekt>(`/api/projekte/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
   remove: (id: string) => apiFetch<void>(`/api/projekte/${id}`, { method: "DELETE" }),
@@ -2487,6 +2503,8 @@ export const projektAufgabenApi = {
     standort_id?: string | null;
     checkliste?: ChecklistenPunkt[];
     zusatzfelder?: Record<string, string>;
+    board_id?: string;
+    etiketten?: string[];
   }) => apiFetch<ProjektAufgabe>("/api/projekt-aufgaben", { method: "POST", body: JSON.stringify(body) }),
   update: (
     id: string,
@@ -2506,6 +2524,8 @@ export const projektAufgabenApi = {
       standort_id?: string | null;
       checkliste?: ChecklistenPunkt[];
       zusatzfelder?: Record<string, string>;
+      position?: number;
+      etiketten?: string[];
     },
   ) => apiFetch<ProjektAufgabe>(`/api/projekt-aufgaben/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
   remove: (id: string) => apiFetch<void>(`/api/projekt-aufgaben/${id}`, { method: "DELETE" }),

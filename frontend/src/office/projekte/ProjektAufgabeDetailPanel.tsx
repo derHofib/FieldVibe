@@ -21,6 +21,8 @@ import { useBestaetigung } from "../../components/ConfirmDialog";
 import { AktionsMenue } from "../../components/AktionsMenue";
 import { istOfficeHost } from "../hostname";
 import { AufgabeGehoertZu } from "./AufgabeGehoertZu";
+import type { BoardEtikett } from "../../api/projektAkte";
+import { ETIKETT_PILLE_KLASSE } from "./akte/akteDarstellung";
 
 const PRIORITAET_OPTIONEN: { wert: ProjektAufgabePrioritaet; label: string }[] = [
   { wert: "niedrig", label: "Niedrig" },
@@ -111,6 +113,8 @@ export function ProjektAufgabeDetailPanel({
   vorbelegteElternId,
   vorbelegterVorgangId,
   vorbelegterAuftragId,
+  boardId,
+  boardEtiketten,
   eingebettet = false,
   ganzeSeite = false,
   onGanzeSeite,
@@ -124,6 +128,9 @@ export function ProjektAufgabeDetailPanel({
   /** Neu-Anlage aus Vorgang bzw. Auftrag: der Bezug ist schon gesetzt. */
   vorbelegterVorgangId?: string;
   vorbelegterAuftragId?: string;
+  /** Kanban-Board der Projektakte: Neu-Anlage landet darauf, Etiketten stammen von dort. */
+  boardId?: string;
+  boardEtiketten?: BoardEtikett[];
   eingebettet?: boolean;
   /** Ganze Seite: Rücksprung und Seitentitel liegen im DetailKopf der Seite, hier bleibt nur das Formular. */
   ganzeSeite?: boolean;
@@ -152,6 +159,7 @@ export function ProjektAufgabeDetailPanel({
   const [kundeId, setKundeId] = useState(aufgabe?.kunde_id ?? "");
   const [standortId, setStandortId] = useState(aufgabe?.standort_id ?? "");
   const [checkliste, setCheckliste] = useState<ChecklistenPunkt[]>(aufgabe?.checkliste ?? []);
+  const [etikettIds, setEtikettIds] = useState<string[]>(aufgabe?.etiketten ?? []);
   const [neuerPunkt, setNeuerPunkt] = useState("");
   const [neueUnteraufgabe, setNeueUnteraufgabe] = useState("");
 
@@ -208,10 +216,12 @@ export function ProjektAufgabeDetailPanel({
         kunde_id: kundeId || null,
         standort_id: standortId || null,
         checkliste,
+        ...(boardEtiketten ? { etiketten: etikettIds } : {}),
       };
       return istNeu
         ? projektAufgabenApi.create({
             projekt_id: projektId,
+            board_id: boardId,
             eltern_aufgabe_id: vorbelegteElternId,
             ...body,
           })
@@ -484,6 +494,32 @@ export function ProjektAufgabeDetailPanel({
               options={(users ?? []).map((u) => ({ value: u.id, label: u.name }))}
             />
           </div>
+
+          {boardEtiketten && boardEtiketten.length > 0 && (
+            <div>
+              <span id={`${uid}-etiketten`} className="mb-1.5 block text-meta font-bold text-label3">
+                Etiketten
+              </span>
+              <div role="group" aria-labelledby={`${uid}-etiketten`} className="flex flex-wrap gap-1.5">
+                {boardEtiketten.map((e) => {
+                  const an = etikettIds.includes(e.id);
+                  return (
+                    <button
+                      key={e.id}
+                      type="button"
+                      aria-pressed={an}
+                      onClick={() => setEtikettIds((bisher) => (an ? bisher.filter((x) => x !== e.id) : [...bisher, e.id]))}
+                      className={`rounded-[var(--radius-ap-pill)] px-2.5 py-1 text-meta font-medium ${
+                        an ? ETIKETT_PILLE_KLASSE[e.farbe] : "bg-fill text-label3 hover:text-label"
+                      }`}
+                    >
+                      {e.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           {/* Rein referenzielle Schnellzugriffe -- kein Status-Sync in
               irgendeine Richtung, siehe app/models/projekt.py. */}

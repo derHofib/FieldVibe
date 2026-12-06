@@ -1967,7 +1967,10 @@ export type RechteAktion =
   | "rechte_verwalten"
   // Nur im Bereich "projekte": Zeitplan lesen bzw. Änderungen daran beantragen.
   | "zeitplan_sehen"
-  | "zeitplan_beantragen";
+  | "zeitplan_beantragen"
+  // Nur im Bereich "projekte": Budget/Kosten sehen, Bautagebuch abschließen und unterschreiben.
+  | "budget_sehen"
+  | "bautagebuch_abschliessen";
 
 export interface RechteMatrixEintrag {
   bereich: RechteBereich;
@@ -2730,6 +2733,8 @@ export interface Board {
 
 export interface BoardListItem {
   id: string;
+  projekt_id?: string | null;
+  projekt_name?: string | null;
   name: string;
   board_typ: BoardTyp;
   erstellt_von: string | null;
@@ -2796,6 +2801,15 @@ export interface Projekt {
   standort_bezeichnung?: string | null;
   rechnung_an_kunde_id?: string | null;
   rechnung_an?: RechnungAnKurz | null;
+  // Projektakte (Etappe A/B); optional, damit ältere Server-Stände nicht crashen.
+  projektnummer?: string | null;
+  phase?: "planung" | "umsetzung" | "abnahme" | "abgeschlossen";
+  projektleiter_id?: string | null;
+  projektleiter_name?: string | null;
+  start_am?: string | null;
+  ende_am?: string | null;
+  projektart?: string | null;
+  budget_reserve?: string | null;
 }
 
 export type ZeitplanTyp = "phase" | "schritt" | "meilenstein";
@@ -3136,6 +3150,7 @@ export interface PortalAuftrag {
 
 export interface ProjektSpalte {
   id: string;
+  board_id?: string | null;
   projekt_id: string;
   name: string;
   reihenfolge: number;
@@ -3164,6 +3179,10 @@ export interface ProjektAufgabe {
   standort_id: string | null;
   checkliste: ChecklistenPunkt[];
   zusatzfelder: Record<string, string>;
+  // Kanban-Board der Projektakte: Board, Rang in der Spalte, Etikett-IDs des Boards.
+  board_id?: string | null;
+  position?: number;
+  etiketten?: string[];
   erstellt_von: string;
   created_at: string;
   updated_at: string;

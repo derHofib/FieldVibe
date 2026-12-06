@@ -72,6 +72,16 @@ export interface StickerDaten extends Record<string, unknown> {
   icon: string;
 }
 
+export interface AuftragKarteDaten extends Record<string, unknown> {
+  auftrag_id: string;
+}
+export interface KanbanKarteDaten extends Record<string, unknown> {
+  aufgabe_id: string;
+}
+export interface ProjektDateiDaten extends Record<string, unknown> {
+  datei_id: string;
+}
+
 export type BoardNodeTyp =
   | "klebezettel"
   | "form"
@@ -85,7 +95,11 @@ export type BoardNodeTyp =
   | "grundriss"
   | "checkliste"
   | "datei_anhang"
-  | "sticker";
+  | "sticker"
+  // Projekt-Knoten (nur in Whiteboards einer Projektakte); camelCase laut API-Vertrag.
+  | "auftragKarte"
+  | "kanbanKarte"
+  | "projektDatei";
 
 export type BoardNode = Node<Record<string, unknown>, BoardNodeTyp>;
 export type BoardEdge = Edge;
