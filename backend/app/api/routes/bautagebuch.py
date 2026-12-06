@@ -219,6 +219,21 @@ async def update_eintrag(
     return await svc.lese_modell(session, eintrag)
 
 
+@router.delete("/bautagebuch/{eintrag_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_eintrag(
+    projekt_id: UUID,
+    eintrag_id: UUID,
+    auth: AuthContext = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db),
+) -> None:
+    """Nur Entwuerfe: ein abgeschlossener Eintrag ist Nachweis und bleibt (Nachtraege statt Loeschen)."""
+    await _zugang(session, auth, projekt_id, "bearbeiten")
+    eintrag = await svc.eintrag_laden(session, projekt_id, eintrag_id)
+    svc.require_entwurf(eintrag)
+    await session.delete(eintrag)
+    await session.flush()
+
+
 @router.post("/bautagebuch/{eintrag_id}/vorbefuellen", response_model=BautagebuchRead)
 async def vorbefuellen(
     projekt_id: UUID,

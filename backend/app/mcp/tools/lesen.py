@@ -32,7 +32,8 @@ LesbarTyp = Literal[
     "formular", "vorlage", "angebot", "rechnung", "mangel", "ich", "ki_aktion",
 ]
 ListenTyp = Literal[
-    "vorgang", "auftrag", "projekt", "aufgabe", "termin", "telefonat", "vorlage", "angebot", "rechnung", "mitarbeiter", "ki_aktion"
+    "vorgang", "auftrag", "projekt", "aufgabe", "termin", "telefonat", "vorlage", "angebot", "rechnung", "mitarbeiter", "ki_aktion",
+    "projekt_dateien",
 ]
 
 
@@ -115,18 +116,65 @@ async def _auftrag(z, id_: str, umfang: str) -> dict[str, Any]:
     return bereinigen(ergebnis)
 
 
+def _projekt_boards_und_karten(boards: Any, karten: Any) -> Any:
+    """Offene Karten je Kanban-Board mit Spalten- und Etikettennamen statt IDs (knapp, hoechstens 50 je Board)."""
+    if not isinstance(boards, dict) or not isinstance(karten, list):
+        return boards
+    ergebnis = []
+    for board in boards.get("kanban", []):
+        etiketten = {e["id"]: e["name"] for e in board.get("etiketten", [])}
+        eigene = [k for k in karten if str(k.get("board_id")) == str(board["id"])]
+        ergebnis.append(
+            {
+                "id": board["id"],
+                "name": board["name"],
+                "etiketten": list(etiketten.values()),
+                "offene_karten_gesamt": len(eigene),
+                "offene_karten": [
+                    {
+                        "id": k["id"],
+                        "titel": k["titel"],
+                        "etiketten": [etiketten.get(e, e) for e in k.get("etiketten", [])],
+                        "faelligkeit_am": k.get("faelligkeit_am"),
+                        "zugewiesen_an": k.get("zugewiesen_an"),
+                    }
+                    for k in eigene[:50]
+                ],
+            }
+        )
+    return ergebnis
+
+
 async def _projekt(z, id_: str, umfang: str) -> dict[str, Any]:
     projekt = await api_get(z, f"/api/projekte/{id_}")
     if umfang == "kurz":
         return bereinigen({"projekt": projekt})
-    return bereinigen(
-        {
-            "projekt": projekt,
-            "spalten": await _optional(api_get(z, f"/api/projekte/{id_}/spalten")),
-            "aufgaben": _seite(await _optional(api_get(z, "/api/projekt-aufgaben", {"projekt_id": id_}))),
-            "auftraege": _seite(await _optional(api_get(z, "/api/auftraege", {"projekt_id": id_}))),
-        }
-    )
+    boards = await _optional(api_get(z, f"/api/projekte/{id_}/boards"))
+    karten = await _optional(api_get(z, "/api/projekt-aufgaben", {"projekt_id": id_, "erledigt": "offen"}))
+    auftraege = await _optional(api_get(z, f"/api/projekte/{id_}/auftraege"))
+    uebersicht = await _optional(api_get(z, f"/api/projekte/{id_}/uebersicht"))
+    ergebnis: dict[str, Any] = {
+        "projekt": projekt,
+        "spalten": await _optional(api_get(z, f"/api/projekte/{id_}/spalten")),
+        "aufgaben": _seite(await _optional(api_get(z, "/api/projekt-aufgaben", {"projekt_id": id_}))),
+        "auftraege": (
+            [
+                {k: a.get(k) for k in ("id", "auftragsnummer", "titel", "status", "ist_nachtrag")}
+                for a in auftraege.get("auftraege", [])
+            ]
+            if isinstance(auftraege, dict) and "auftraege" in auftraege
+            else auftraege
+        ),
+        "boards": _projekt_boards_und_karten(boards, karten),
+        "meilensteine": uebersicht.get("meilensteine") if isinstance(uebersicht, dict) else uebersicht,
+        "offene_behinderungen": _seite(await _optional(api_get(z, f"/api/projekte/{id_}/behinderungen", {"offen": "true"}))),
+    }
+    # Budget-Summen nur mit projekte.budget_sehen: ohne das Recht liefert die Route 403 und der Schluessel fehlt ganz.
+    try:
+        ergebnis["budget"] = (await api_get(z, f"/api/projekte/{id_}/budget"))["kennzahlen"]
+    except ToolError:
+        pass
+    return bereinigen(ergebnis)
 
 
 async def _kunde(z, id_: str, umfang: str) -> dict[str, Any]:
@@ -284,6 +332,13 @@ class AufgabeFilter(_Filter):
     erledigt: bool | None = None
 
 
+class ProjektDateienFilter(_Filter):
+    projekt_id: str
+    ordner: str | None = None
+    suche: str | None = None
+    nur_aktuell: bool | None = None
+
+
 class TerminFilter(_Filter):
     von: datetime | None = None
     bis: datetime | None = None
@@ -343,6 +398,7 @@ _FILTER: dict[str, type[_Filter]] = {
     "rechnung": RechnungFilter,
     "mitarbeiter": MitarbeiterFilter,
     "ki_aktion": KiAktionFilter,
+    "projekt_dateien": ProjektDateienFilter,
 }
 
 
@@ -380,6 +436,18 @@ async def _auflisten(z, typ: str, f: dict[str, Any], seite: int) -> dict[str, An
         return seite_aus(_liste(await api_get(z, "/api/auftraege", params)), seite)
     if typ == "projekt":
         return seite_aus(_liste(await api_get(z, "/api/projekte", f)), seite)
+    if typ == "projekt_dateien":
+        params = {"ordner": f.get("ordner"), "suche": f.get("suche"), "nur_aktuell": _bool(f.get("nur_aktuell"))}
+        daten = await api_get(z, f"/api/projekte/{f['projekt_id']}/dateien", params)
+        dateien = daten.get("dateien", []) if isinstance(daten, dict) else []
+        # Inhalte holt dokument_abrufen nicht; hier nur Metadaten (Name, Ordner, Stand, Auftrag), keine Links.
+        kompakt = [
+            {k: d.get(k) for k in ("id", "dateiname", "ordner", "stand", "mime", "groesse", "auftragsnummer", "aeltere_staende", "created_at")}
+            for d in dateien
+        ]
+        ergebnis = seite_aus(kompakt, seite)
+        ergebnis["ordner"] = [o["pfad"] for o in daten.get("ordner", [])] if isinstance(daten, dict) else []
+        return ergebnis
     if typ == "aufgabe":
         params = {**f, "mir_zugewiesen": _bool(f.get("mir_zugewiesen")), "erledigt": _bool(f.get("erledigt"))}
         return seite_aus(_liste(await api_get(z, "/api/projekt-aufgaben", params)), seite)
@@ -485,7 +553,7 @@ def registrieren(mcp: MCPServer) -> None:
             "Liest einen Datensatz per ID. typ: auftrag (die Akte A-…: Kopf, alle Einsätze, Summen für Zeit, Wert und "
             "Abgerechnetes, Kontakte vor Ort und die Dokumentliste mit Angeboten, Rechnungen, Protokollen, Fotos), "
             "vorgang (ein Einsatz im Auftrag mit Verlauf, Mängeln, Protokollen, "
-            "Kontakten vor Ort), projekt (Kanban-Spalten, Aufgaben, Aufträge), aufgabe, kunde (mit "
+            "Kontakten vor Ort), projekt (Projektnummer, Phase, Projektleitung, Aufträge, Meilensteine, offene Karten je Board, offene Behinderungen, bei Recht auch Budget-Summen), aufgabe, kunde (mit "
             "Standorten, Anlagen, Betreuung), anlage (Betriebsmittel mit Historie und Prüfzyklen), kontakt_vor_ort "
             "(braucht zusätzlich kunde_id), termin, telefonat, formular (ausgefülltes Protokoll mit Werten, Abschnitten, "
             "Grenzwert-Markierung und fehlenden Pflichtfeldern), vorlage (Aufbau einer Protokoll-Vorlage), angebot, "
@@ -534,6 +602,8 @@ def registrieren(mcp: MCPServer) -> None:
             "angebot: status, kunde_id, vorgang_id. "
             "rechnung: status, kunde_id, vorgang_id, suche, von, bis, nur_offen, nur_ueberfaellig. "
             "mitarbeiter (zuweisbare Nutzer mit ID): suche. "
+            "projekt_dateien (Projektablage, nur Metadaten: Name, Ordner, Stand, Auftrag): projekt_id (Pflicht), ordner, "
+            "suche, nur_aktuell (Standard true). "
             "ki_aktion (KI-Journal, eigene Einträge; Administratoren alle): status, suche, von, bis. "
             "Sichtbar ist nur, was der Nutzer in der App sehen darf."
         ),

@@ -72,6 +72,64 @@ class ErsterEinsatz(BaseModel):
         return body
 
 
+async def _etiketten_aufloesen(
+    z: KiAccessToken, projekt_id: str, board_id: str, angaben: list[str]
+) -> list[str]:
+    """Etikett-Namen (oder schon IDs) des Boards -> IDs; unbekannte Namen werden mit den moeglichen genannt."""
+    boards = await api_get(z, f"/api/projekte/{projekt_id}/boards")
+    board = next((b for b in boards.get("kanban", []) if str(b["id"]) == str(board_id)), None)
+    if board is None:
+        raise ToolError("Das Board gehört nicht zu diesem Projekt.")
+    vorhanden = board.get("etiketten", [])
+    nach_name = {e["name"].casefold(): e["id"] for e in vorhanden}
+    ids = {e["id"] for e in vorhanden}
+    ergebnis: list[str] = []
+    unbekannt: list[str] = []
+    for angabe in angaben:
+        if angabe in ids:
+            ergebnis.append(angabe)
+        elif angabe.casefold() in nach_name:
+            ergebnis.append(nach_name[angabe.casefold()])
+        else:
+            unbekannt.append(angabe)
+    if unbekannt:
+        moegliche = ", ".join(e["name"] for e in vorhanden) or "keine (das Board hat keine Etiketten)"
+        raise ToolError(f"Unbekannte Etiketten: {', '.join(unbekannt)}. Auf diesem Board gibt es: {moegliche}.")
+    return list(dict.fromkeys(ergebnis))
+
+
+async def _aufgabe_board_aufloesen(
+    z: KiAccessToken,
+    *,
+    id_: str | None,
+    projekt_id: str | None,
+    spalte_id: str | None,
+    board_id: str | None,
+    etiketten: list[str] | None,
+    werte: dict[str, Any],
+) -> None:
+    """Uebersetzt die KI-Felder board_id und etiketten (Namen) in das, was die Fachroute kennt (spalte_id, Etikett-IDs)."""
+    bestehend: dict[str, Any] = await api_get(z, f"/api/projekt-aufgaben/{id_}") if id_ else {}
+    projekt = projekt_id or bestehend.get("projekt_id")
+    if (board_id or etiketten) and not projekt:
+        raise ToolError("Board und Etiketten gibt es nur bei Aufgaben eines Projekts (projekt_id angeben).")
+    ziel_board = board_id
+    if board_id and not spalte_id and str(bestehend.get("board_id")) != str(board_id):
+        # Die Route kennt nur die Spalte; ein Board-Wechsel heisst: erste Spalte des Boards.
+        spalten = await api_get(z, f"/api/projekte/{projekt}/spalten", {"board_id": board_id})
+        if not spalten:
+            raise ToolError("Das Board gehört nicht zu diesem Projekt oder hat keine Spalten.")
+        werte["spalte_id"] = spalten[0]["id"]
+    if not ziel_board and spalte_id and projekt:
+        spalten = await api_get(z, f"/api/projekte/{projekt}/spalten")
+        ziel_board = next((str(sp["board_id"]) for sp in spalten if str(sp["id"]) == str(spalte_id)), None)
+    ziel_board = ziel_board or bestehend.get("board_id")
+    if etiketten is not None:
+        if etiketten and not ziel_board:
+            raise ToolError("Für Etiketten bitte board_id oder spalte_id angeben.")
+        werte["etiketten"] = await _etiketten_aufloesen(z, str(projekt), str(ziel_board), etiketten) if etiketten else []
+
+
 def _iso(wert: date | datetime | None) -> str | None:
     return wert.isoformat() if wert is not None else None
 
@@ -535,7 +593,9 @@ def registrieren(mcp: MCPServer) -> None:
         title="Projekt anlegen oder ändern",
         description=(
             "Legt ein Projekt (Kanban/Zeitplan mit Aufgaben, Aufträgen und Vorgängen) an (ohne id) oder ändert es "
-            "(mit id). Pflicht beim Anlegen: name. Archivieren und Löschen macht der Mensch in der App. Nicht "
+            "(mit id): Name, Beschreibung, Kunde, Standort, Phase (planung, umsetzung, abnahme, abgeschlossen), "
+            "Projektleitung, Start/Ende, Projektart. Pflicht beim Anlegen: name. Die Projektnummer vergibt das System. "
+            "Budget, Archivieren und Löschen macht der Mensch in der App. Nicht "
             "übergebene Felder bleiben beim Ändern unverändert, Leeren mit felder_leeren." + _RUECKGAENGIG + _NUR_SCHREIBZUGRIFF
         ),
         annotations=AENDERND,
@@ -547,10 +607,20 @@ def registrieren(mcp: MCPServer) -> None:
         beschreibung: Annotated[str | None, Field(max_length=4000)] = None,
         kunde_id: Annotated[str | None, Field(description="Auftraggeber (Kunde-ID).")] = None,
         standort_id: Annotated[str | None, Field(description="Standort (ID).")] = None,
+        phase: Annotated[
+            Literal["planung", "umsetzung", "abnahme", "abgeschlossen"] | None, Field(description="Projektphase.")
+        ] = None,
+        projektleiter_id: Annotated[str | None, Field(description="Projektleitung (User-ID, siehe auflisten typ=mitarbeiter).")] = None,
+        start_am: Annotated[date | None, Field(description="Projektstart, Datum JJJJ-MM-TT.")] = None,
+        ende_am: Annotated[date | None, Field(description="Projektende, Datum JJJJ-MM-TT.")] = None,
+        projektart: Annotated[str | None, Field(max_length=100, description="Freie Projektart, z. B. Neubau, Sanierung.")] = None,
         felder_leeren: _Leeren = None,
     ) -> dict[str, Any]:
         z = zugriff(SCOPE_SCHREIBEN)
-        werte = _werte(name=name, beschreibung=beschreibung, kunde_id=kunde_id, standort_id=standort_id)
+        werte = _werte(
+            name=name, beschreibung=beschreibung, kunde_id=kunde_id, standort_id=standort_id, phase=phase,
+            projektleiter_id=projektleiter_id, start_am=start_am, ende_am=ende_am, projektart=projektart,
+        )
         return await speichern(z, ARTEN["projekt"], tool="projekt_speichern", id_=id, werte=werte, leeren=felder_leeren)
 
     @mcp.tool(
@@ -558,7 +628,8 @@ def registrieren(mcp: MCPServer) -> None:
         title="Aufgabe anlegen oder ändern",
         description=(
             "Legt eine Aufgabe an (ohne id) oder ändert sie (mit id): Aufgaben eines Projekts (Kanban) und „Meine "
-            "Aufgaben“ (ohne Projekt, dann ist sie dir zugewiesen). Pflicht beim Anlegen: titel. Eine Aufgabe hängt "
+            "Aufgaben“ (ohne Projekt, dann ist sie dir zugewiesen). Bei Projekt-Karten: board_id (sonst Board der "
+            "Spalte), etiketten (Namen des Boards) und position in der Spalte. Pflicht beim Anlegen: titel. Eine Aufgabe hängt "
             "an einem Vorgang ODER einem Auftrag, nicht an beiden. erledigt=true hakt sie ab. Löschen macht der Mensch "
             "in der App. Nicht übergebene Felder bleiben unverändert, Leeren mit felder_leeren." + _RUECKGAENGIG + _NUR_SCHREIBZUGRIFF
         ),
@@ -577,15 +648,29 @@ def registrieren(mcp: MCPServer) -> None:
         erledigt: Annotated[bool | None, Field(description="true = erledigt, false = wieder offen.")] = None,
         vorgang_id: Annotated[str | None, Field(description="Verknüpfter Vorgang (ID).")] = None,
         auftrag_id: Annotated[str | None, Field(description="Verknüpfter Auftrag (ID).")] = None,
+        board_id: Annotated[
+            str | None,
+            Field(description="Kanban-Board des Projekts (ID, aus lesen typ=projekt). Ohne spalte_id kommt die Karte in die erste Spalte des Boards."),
+        ] = None,
+        etiketten: Annotated[
+            list[str] | None,
+            Field(description="Etiketten der Karte als Namen (z. B. „Lieferverzug“) aus dem Board; ersetzt die bisherigen. Leere Liste entfernt alle."),
+        ] = None,
+        position: Annotated[int | None, Field(ge=0, description="Platz in der Spalte (0 = ganz oben); nur mit Spalte.")] = None,
         felder_leeren: _Leeren = None,
     ) -> dict[str, Any]:
         z = zugriff(SCOPE_SCHREIBEN)
         werte = _werte(
             titel=titel, beschreibung=beschreibung, projekt_id=projekt_id, spalte_id=spalte_id, faelligkeit_am=faelligkeit_am,
             prioritaet=prioritaet, zugewiesen_an=zugewiesen_an, erledigt=erledigt, vorgang_id=vorgang_id, auftrag_id=auftrag_id,
+            position=position,
         )
         if "vorgang_id" in werte and "auftrag_id" in werte:
             raise ToolError("Eine Aufgabe hängt entweder an einem Vorgang oder an einem Auftrag, nicht an beiden.")
+        if board_id or etiketten is not None:
+            await _aufgabe_board_aufloesen(
+                z, id_=id, projekt_id=projekt_id, spalte_id=spalte_id, board_id=board_id, etiketten=etiketten, werte=werte
+            )
         return await speichern(z, ARTEN["aufgabe"], tool="aufgabe_speichern", id_=id, werte=werte, leeren=felder_leeren)
 
     @mcp.tool(

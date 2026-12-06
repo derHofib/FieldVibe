@@ -22,7 +22,7 @@ from app.core.rate_limit import SlidingWindowRateLimiter
 from app.mcp.oauth_provider import FieldVibeOAuthProvider, KiAccessToken, resource_url
 from app.mcp import prompts
 from app.mcp.ansichten import baue_apps
-from app.mcp.tools import auswertung, journal_tools, lesen, protokolle, schreiben, stammdaten
+from app.mcp.tools import auswertung, bautagebuch, journal_tools, lesen, protokolle, schreiben, stammdaten
 from app.mcp.zugang import ALLE_SCOPES, SCOPE_LESEN, SCOPE_SCHREIBEN
 
 logger = logging.getLogger(__name__)
@@ -83,7 +83,7 @@ def _transport_security() -> TransportSecuritySettings:
 
 
 SCHREIB_TOOLS = (
-    schreiben.SCHREIB_TOOLS | protokolle.SCHREIB_TOOLS | stammdaten.SCHREIB_TOOLS | journal_tools.SCHREIB_TOOLS
+    schreiben.SCHREIB_TOOLS | protokolle.SCHREIB_TOOLS | stammdaten.SCHREIB_TOOLS | journal_tools.SCHREIB_TOOLS | bautagebuch.SCHREIB_TOOLS
 )
 
 
@@ -134,6 +134,7 @@ def baue_mcp_server() -> tuple[MCPServer, ASGIApp] | None:
         schreiben.registrieren(server)
         stammdaten.registrieren(server)
         journal_tools.registrieren(server)
+        bautagebuch.registrieren(server)
         prompts.registrieren(server)
         _schreib_tools_nach_scope_listen(server)
 

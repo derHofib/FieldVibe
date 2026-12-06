@@ -14,6 +14,8 @@ Fehlermeldungen. Bezeichner im Code und URLs bleiben unverändert
 | Anlage | Betriebsmittel beim Kunden | |
 | Standort | Site eines Kunden; bei Hausverwaltungen als "Liegenschaft" beschriftet | |
 | Kontakt vor Ort | Person beim Kunden des Kunden (Mieter, Eigentümer, Bauherr, Hausmeister) an Projekt, Auftrag oder Vorgang; kein eigener Kunde, keine Rechnung, kein Portalzugang | "Endkunde" (meint im Kundenportal unseren Kunden) |
+| Projekt | Akte der Projektleitung mit Phase, Projektleitung, Team, Boards mit Aufgaben, zugeordneten Aufträgen, Dateien (Planstände), Budget und Bautagebuch | |
+| Bautagebuch | Tageseintrag je Projekt (Wetter, Personal, Leistungen, Fotos, Behinderungen); Entwurf, dann abgeschlossen und unterschrieben, danach nur Nachträge | "Baubericht" |
 | Mandant | Tenant (Betrieb, der FieldVibe nutzt) | |
 | Mangel | Defekt, der zu Angebot und Rechnung führt | |
 | Telefonat | Erfasstes Gespräch (Richtung, Partner, Dauer, Ergebnis, Notiz) am Einsatz oder Kunden, optional mit Rückruf | "Anruf", "Telefonnotiz" |
