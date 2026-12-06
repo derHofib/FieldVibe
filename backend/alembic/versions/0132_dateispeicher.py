@@ -7,14 +7,11 @@
   plattform_integrationen nach 0117: ENABLE + FORCE ohne Policy, nur die System-Rolle
   (system_session) kommt heran.
 
-Hinweis zur Nummerierung: 0131 ("Auftrag zentral") entsteht parallel in einem anderen Branch. Beim
-Zusammenfuehren down_revision dieser Migration auf "0131" umhaengen.
-
 Downgrade loescht die objektspeicher-Zeile (die Einstellung geht verloren, die App faellt auf den
 Speicher aus der .env zurueck) und die Tabelle speicher_umzuege.
 
 Revision ID: 0132
-Revises: 0130
+Revises: 0131
 Create Date: 2026-12-05
 """
 from typing import Sequence, Union
@@ -26,7 +23,7 @@ from sqlalchemy.dialects import postgresql
 from app.db.migrations_helfer import rls_fuer_backfill_aufheben
 
 revision: str = "0132"
-down_revision: Union[str, None] = "0130"
+down_revision: Union[str, None] = "0131"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
