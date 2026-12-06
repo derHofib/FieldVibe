@@ -12,9 +12,10 @@ from app.models.abwesenheit import Abwesenheitsantrag
 from app.models.arbeitszeit import ArbeitszeitSoll
 from app.models.auftrag import Auftrag
 from app.models.termin import Termin
+from app.services.projekt_akte_service import heute
 from tests.projekt_helfer import admin_kopf, boards, custom_kopf, projekt_anlegen
 
-HEUTE = date.today()
+HEUTE = heute()
 
 
 def _ts(tag: date, stunde: int) -> datetime:
