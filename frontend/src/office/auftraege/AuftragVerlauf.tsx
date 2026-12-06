@@ -13,14 +13,22 @@ import { useAuth } from "../../context/AuthContext";
 import { EVENT_LABEL } from "../../pages/feld/vorgang/konstanten";
 import type { AuftragVerlaufEintrag, EinsatzKurz } from "../../types";
 
-type Segment = "alle" | "kommentare" | "dokumente" | "email";
+type Segment = "alle" | "kommentare" | "dokumente";
 
 const SEGMENTE: { wert: Segment; label: string }[] = [
   { wert: "alle", label: "Alle" },
   { wert: "kommentare", label: "Kommentare" },
   { wert: "dokumente", label: "Dokumente" },
-  { wert: "email", label: "E-Mail" },
 ];
+
+// Der Server filtert nach Ereignistypen, nicht nach Segmentnamen.
+const SEGMENT_TYPEN: Record<Exclude<Segment, "alle">, string> = {
+  kommentare: "kommentar,telefonat",
+  dokumente: "foto,dokument,unterschrift,formular",
+};
+
+// "Zuletzt" zeigt, was Menschen geschrieben oder erfasst haben; Systemereignisse nur, wenn es sonst nichts gibt.
+const ZULETZT_TYPEN = new Set(["kommentar", "telefonat", "foto", "dokument", "mangel"]);
 
 const SEITE = 30;
 
@@ -143,8 +151,10 @@ export function AuftragZuletzt({
   const { hatRecht } = useAuth();
   const { data, error, isLoading, refetch } = useQuery({
     queryKey: ["auftraege", auftragId, "verlauf", { zuletzt: anzahl }],
-    queryFn: () => auftraegeApi.verlauf(auftragId, { limit: anzahl }),
+    queryFn: () => auftraegeApi.verlauf(auftragId, { limit: 30 }),
   });
+  const menschlich = (data ?? []).filter((e) => ZULETZT_TYPEN.has(e.event_type));
+  const eintraege = (menschlich.length > 0 ? menschlich : (data ?? [])).slice(0, anzahl);
   return (
     <Karte
       titel="Zuletzt"
@@ -161,11 +171,11 @@ export function AuftragZuletzt({
         <FehlerZustand fehler={error} was="Den Verlauf" onErneut={() => void refetch()} />
       ) : isLoading ? (
         <p className="py-2 text-fliess text-label2">Lädt…</p>
-      ) : (data ?? []).length === 0 ? (
+      ) : eintraege.length === 0 ? (
         <p className="py-2 text-fliess text-label2">Noch keine Einträge.</p>
       ) : (
         <ul className="divide-y-[0.5px] divide-sep">
-          {(data ?? []).slice(0, anzahl).map((e) => (
+          {eintraege.map((e) => (
             <Eintrag key={e.id} e={e} autor={autorName(e)} />
           ))}
         </ul>
@@ -188,7 +198,7 @@ export function AuftragVerlauf({ auftragId, einsaetze, voll = false }: { auftrag
     queryFn: ({ pageParam }: { pageParam: number | undefined }) =>
       auftraegeApi.verlauf(auftragId, {
         vorgang_id: vorgangId || undefined,
-        typ: segment === "alle" ? undefined : segment,
+        typ: segment === "alle" ? undefined : SEGMENT_TYPEN[segment],
         limit: SEITE,
         vor_id: pageParam,
       }),

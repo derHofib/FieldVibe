@@ -427,6 +427,15 @@ async def test_detail_summen(client, make_mandant, make_user, make_kunde, make_v
         )
         assert r.status_code == 201, r.text
         assert r.json()["auftrag_id"] == str(e1.auftrag_id)
+        versendet = await client.patch(f"/api/rechnungen/{r.json()['id']}", headers=h, json={"status": "versendet"})
+        assert versendet.status_code == 200, versendet.text
+    # Ein Entwurf zählt noch nicht als abgerechnet (wie im Reiter Abrechnung).
+    entwurf = await client.post(
+        "/api/rechnungen", headers=h,
+        json={"kunde_id": str(k.id), "auftrag_id": str(e1.auftrag_id),
+              "positionen": [{"beschreibung": "Nachtrag", "menge": "1", "einzelpreis": "999"}]},
+    )
+    assert entwurf.status_code == 201, entwurf.text
     # fremder Auftrag in der Rechnung -> 400
     fremd = await client.post(
         "/api/rechnungen", headers=h, json={"kunde_id": str(k.id), "auftrag_id": str(uuid.uuid4()), "betrag_netto": "1"}
@@ -438,7 +447,7 @@ async def test_detail_summen(client, make_mandant, make_user, make_kunde, make_v
     assert summen["angebot_netto"] == "200.00"
     assert summen["abgerechnet_netto"] == "350.00"
     assert summen["offene_maengel"] == 0 and summen["anlagen"] == 0
-    assert summen["dokumente"] == 3 and summen["verlauf"] == 0
+    assert summen["dokumente"] == 4 and summen["verlauf"] == 0
 
 
 # --- Dokumente -------------------------------------------------------------------

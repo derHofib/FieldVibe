@@ -176,6 +176,9 @@ class EinsatzKurz(BaseModel):
     prioritaet: int
     leistungstyp: str
     naechster_termin_start: datetime | None = None
+    # Erster und letzter Termin (auch vergangene), damit erledigte Einsätze ihr Datum behalten.
+    termin_von: datetime | None = None
+    termin_bis: datetime | None = None
     zeit_minuten: int = 0
     laeuft: bool = False
     # Einsatz, den der Nutzer nicht sehen darf: nur Nummer, Titel, Status und Position.

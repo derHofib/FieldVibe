@@ -8,7 +8,7 @@ import { adresseAlsZeile } from "../../pages/feld/vorgang/konstanten";
 import { AuftragAuftraggeberAbschnitt, AuftragLeistungsortAbschnitt } from "./AuftragOrtAbschnitte";
 import { useAuftragAktualisieren } from "./useAuftragAktualisieren";
 
-/** Karte "Ort und Kontakt": die bestehenden Abschnitte für Auftraggeber, Leistungsort und Kontakte vor Ort. */
+/** Karte "Ort und Kontakt": Auftraggeber, Leistungsort und Kontakte vor Ort (Reihenfolge wie Konzept 5.0). */
 export function AuftragOrtKarte({ auftrag }: { auftrag: AuftragDetail }) {
   const { hatRecht } = useAuth();
   const aktualisieren = useAuftragAktualisieren(auftrag.id);
@@ -30,8 +30,8 @@ export function AuftragOrtKarte({ auftrag }: { auftrag: AuftragDetail }) {
       }
     >
       <div className="space-y-4">
-        <AuftragLeistungsortAbschnitt auftrag={auftrag} laeuft={aktualisieren.isPending} speichern={speichern} />
         <AuftragAuftraggeberAbschnitt auftrag={auftrag} laeuft={aktualisieren.isPending} speichern={speichern} />
+        <AuftragLeistungsortAbschnitt auftrag={auftrag} laeuft={aktualisieren.isPending} speichern={speichern} />
         <VorOrtKontakteAbschnitt
           ziel="auftrag"
           zielId={auftrag.id}

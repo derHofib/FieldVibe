@@ -11,7 +11,7 @@ import { VorgangStatusPille } from "../../components/VorgangStatusPille";
 import type { Auftrag, AuftragDokument, AuftragDokumentArt, EinsatzKurz } from "../../types";
 import { formatDatum, formatEuro } from "../../utils/format";
 import { AUFTRAG_STATUS_LABEL, auftragStatusZuToken, einsatzLink } from "../../utils/verknuepfung";
-import { formatMinuten, formatTermin } from "./auftragDarstellung";
+import { formatMinuten, formatTermin, formatTerminSpanne } from "./auftragDarstellung";
 
 export const DOKUMENT_ART_LABEL: Record<AuftragDokumentArt, string> = {
   angebot: "Angebot",
@@ -67,6 +67,7 @@ export function EinsatzTermin({ einsatz: e, kurz = false }: { einsatz: EinsatzKu
     const text = formatTermin(e.naechster_termin_start);
     return <span className="text-label2 tabular-nums">{kurz ? text.split(",").slice(0, 2).join(",") : text}</span>;
   }
+  if (istErledigt(e) && e.termin_von) return <span className="text-label2 tabular-nums">{formatTerminSpanne(e.termin_von, e.termin_bis)}</span>;
   if (e.faelligkeit_am) return <span className="text-label2 tabular-nums">fällig {formatDatum(e.faelligkeit_am)}</span>;
   if (istErledigt(e) || e.nur_kurz) return <span className="text-label3">–</span>;
   return <span className="font-medium text-st-fehlt">kein Termin</span>;

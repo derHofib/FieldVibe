@@ -3155,6 +3155,8 @@ export interface EinsatzKurz {
   prioritaet: number;
   leistungstyp: string;
   naechster_termin_start: string | null;
+  termin_von?: string | null;
+  termin_bis?: string | null;
   zeit_minuten: number;
   laeuft: boolean;
   // Einsatz ausserhalb der eigenen Sichtbarkeit: nur Kurzzeile, keine Details.
