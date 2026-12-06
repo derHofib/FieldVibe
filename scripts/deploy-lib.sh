@@ -132,6 +132,288 @@ deploy_besitz_pruefen() {
     <"$REPO_DIR/scripts/sql/besitz_pruefen.sql" 2>&1
 }
 
+# --- PostgreSQL-Major-Umzug (16 -> 18) ------------------------------------------------------
+# Das 18er-Image kann das Datenverzeichnis des 16ers nicht oeffnen und hat ein anderes
+# Layout (Mount /var/lib/postgresql, PGDATA darunter). Bestandsdaten liegen im alten Volume
+# <projekt>_postgres-data; der Umzug ist dump/restore in das neue Volume <projekt>_postgres-data-18.
+# Das alte Volume wird nie veraendert (nur lesend gemountet bzw. vom alten Server geoeffnet) und
+# bleibt als Rueckfallweg liegen. Ablauf und Notausgang: docs/DEPLOYMENT.md, "PostgreSQL 16 -> 18".
+
+PG_UMZUG_CONTAINER="fieldvibe-pg-umzug-alt"
+PG_UMZUG_ALT=""
+PG_UMZUG_NEU=""
+PG_UMZUG_VERSION=""
+PG_UMZUG_ALT_IMAGE=""
+PG_UMZUG_DUMP=""
+
+# Alle Tabellen in public mit exakter Zeilenzahl, dazu der alembic-Stand; wird auf dem alten und dem
+# neuen Server ausgefuehrt und verglichen. Als Superuser, der RLS (auch FORCE) umgeht.
+PG_UMZUG_ZAEHL_SQL="SELECT table_name || '|' || (xpath('/row/c/text()', query_to_xml(format('SELECT count(*) AS c FROM %I.%I', table_schema, table_name), false, true, '')))[1]::text FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE'"
+PG_UMZUG_ALEMBIC_SQL="SELECT 'alembic_version_stand|' || coalesce(string_agg(version_num, ','), '') FROM alembic_version"
+
+# Compose-Projektname: Label eines vorhandenen Containers, sonst COMPOSE_PROJECT_NAME, sonst
+# Verzeichnisname (Compose-Standard, normalisiert).
+deploy_compose_projekt() {
+  local cid p=""
+  cid="$("${COMPOSE[@]}" ps -a -q 2>/dev/null | head -n1 || true)"
+  if [[ -n "$cid" ]]; then
+    p="$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project"}}' "$cid" 2>/dev/null || true)"
+  fi
+  [[ -n "$p" ]] || p="$(_dl_env COMPOSE_PROJECT_NAME)"
+  [[ -n "$p" ]] || p="$(basename "$REPO_DIR" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9_-')"
+  printf '%s' "$p"
+}
+
+# Name des alten Datenvolumes (Mount /var/lib/postgresql/data): vom vorhandenen Container, sonst
+# <projekt>_postgres-data. Leer = es gibt keins.
+deploy_pg_altes_volume() {
+  local cid name
+  cid="$("${COMPOSE[@]}" ps -a -q postgres 2>/dev/null | head -n1 || true)"
+  if [[ -n "$cid" ]]; then
+    name="$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/var/lib/postgresql/data"}}{{.Name}}{{end}}{{end}}' "$cid" 2>/dev/null || true)"
+    if [[ -n "$name" ]]; then printf '%s' "$name"; return 0; fi
+  fi
+  name="$(deploy_compose_projekt)_postgres-data"
+  if docker volume inspect "$name" >/dev/null 2>&1; then printf '%s' "$name"; fi
+  return 0
+}
+
+# Major aus PG_VERSION im Volume-Wurzelverzeichnis (altes Layout), "LEER" fuer ein leeres Volume.
+# Leere Ausgabe heisst "nicht lesbar" (z. B. alpine nicht ladbar) und darf NICHT als leer gelten:
+# sonst startete Compose 18 auf einem leeren Volume und die Migration legte eine leere DB an.
+deploy_pg_volume_version() {
+  docker run --rm -v "$1":/v:ro alpine sh -c \
+    'if [ -f /v/PG_VERSION ]; then cat /v/PG_VERSION; elif [ -z "$(ls -A /v)" ]; then echo LEER; else echo UNBEKANNT; fi' \
+    2>/dev/null | tr -d '[:space:]' || true
+}
+
+# Enthaelt das Volume einen Cluster (altes oder neues Layout)?
+deploy_pg_volume_hat_cluster() {
+  [[ -n "$(docker run --rm -v "$1":/v:ro alpine sh -c 'ls -d /v/PG_VERSION /v/*/docker/PG_VERSION 2>/dev/null' || true)" ]]
+}
+
+# Rueckgabe: 0 = Umzug steht an (setzt PG_UMZUG_ALT/_NEU/_VERSION), 1 = nichts zu tun
+# (Erstinstallation, schon umgezogen, bewusst auf altem Image), 2 = unklarer Zustand (Abbruch).
+deploy_postgres_umzug_ansteht() {
+  local img alt ver neu
+  PG_UMZUG_ALT=""; PG_UMZUG_NEU=""; PG_UMZUG_VERSION=""
+  img="$(_dl_env POSTGRES_IMAGE)"
+  if [[ -n "$img" ]]; then
+    _dl "POSTGRES_IMAGE=$img in .env: Postgres bleibt auf diesem Image, kein Umzug."
+    return 1
+  fi
+  [[ -z "$(deploy_state_lesen POSTGRES_UMZUG_18_AM)" ]] || return 1
+  alt="$(deploy_pg_altes_volume)"
+  [[ -n "$alt" ]] || return 1
+  ver="$(deploy_pg_volume_version "$alt")"
+  # Leeres altes Volume (z. B. von Compose angelegt): nichts umzuziehen.
+  [[ "$ver" == "LEER" ]] && return 1
+  if [[ ! "$ver" =~ ^[0-9]+$ ]]; then
+    _de "Inhalt des alten Datenvolumes $alt nicht bestimmbar (${ver:-Pruefcontainer mit dem Image alpine liess sich nicht starten})."
+    _de "Abbruch, damit Postgres 18 nicht auf einem leeren Volume startet. Pruefen: docker run --rm -v $alt:/v:ro alpine ls -la /v"
+    return 2
+  fi
+  (( ver < 18 )) || return 1
+  if [[ "$alt" != *postgres-data ]]; then
+    _de "Unerwarteter Name des alten Datenvolumes: $alt (erwartet <projekt>_postgres-data) -- automatischer Umzug nicht moeglich, siehe docs/DEPLOYMENT.md (PostgreSQL 16 -> 18)."
+    return 2
+  fi
+  neu="${alt}-18"
+  if docker volume inspect "$neu" >/dev/null 2>&1 && deploy_pg_volume_hat_cluster "$neu"; then
+    _de "Das neue Volume $neu enthaelt schon einen Postgres-Cluster, der Umzug ist aber nicht vermerkt (.deploy-state: POSTGRES_UMZUG_18_AM), und das alte Volume $alt (Postgres $ver) existiert noch."
+    _de "Es ist nicht erkennbar, welches die aktuellen Daten haelt -- es wird nichts veraendert. Pruefen:"
+    _de "  War der Umzug schon erfolgreich:           echo 'POSTGRES_UMZUG_18_AM=manuell' >> .deploy-state"
+    _de "  Wurde $neu nur leer angelegt (Start ohne deploy.sh): ${COMPOSE[*]} stop postgres && docker volume rm $neu  (erst pruefen, dass dort keine Daten liegen!)"
+    return 2
+  fi
+  PG_UMZUG_ALT="$alt"; PG_UMZUG_NEU="$neu"; PG_UMZUG_VERSION="$ver"
+  return 0
+}
+
+# Plattenplatz fuer den Umzug: neues Volume (etwa so gross wie das alte) und der Dump.
+deploy_pg_platz_pruefen() { # altes-volume
+  local mb frei bdir
+  mb="$(docker run --rm -v "$1":/v:ro alpine du -sm /v 2>/dev/null | awk '{print $1}' || true)"
+  if [[ ! "$mb" =~ ^[0-9]+$ ]]; then
+    _dw "Groesse des alten Volumes nicht ermittelbar -- Plattenplatzpruefung fuer den Umzug uebersprungen."
+    return 0
+  fi
+  frei="$(df -Pm "${DEPLOY_DISK_PFAD:-/var/lib/docker}" 2>/dev/null | awk 'NR==2 {print $4}')"
+  if [[ -n "$frei" && "$frei" -lt $(( mb + mb / 2 + 512 )) ]]; then
+    _de "Zu wenig Plattenplatz fuer den Umzug: ${frei} MB frei, gebraucht werden etwa $(( mb + mb / 2 + 512 )) MB (neues Volume neben dem alten, Alt: ${mb} MB)."
+    return 1
+  fi
+  bdir="$(_dl_env BACKUP_DIR)"; bdir="${bdir:-/opt/fieldvibe-backups}"
+  frei="$(df -Pm "$bdir" 2>/dev/null | awk 'NR==2 {print $4}')"
+  if [[ -n "$frei" && "$frei" -lt $(( mb + 256 )) ]]; then
+    _de "Zu wenig Platz in $bdir fuer den Umzugs-Dump: ${frei} MB frei, gebraucht werden vorsichtig geschaetzt $(( mb + 256 )) MB."
+    return 1
+  fi
+}
+
+_pg_warten() { # kommando ...: wartet, bis es gelingt
+  local i
+  for ((i = 0; i < ${DEPLOY_PG_WARTE_VERSUCHE:-60}; i++)); do
+    if "$@" >/dev/null 2>&1; then return 0; fi
+    sleep "${DEPLOY_PG_WARTE_INTERVALL:-2}"
+  done
+  return 1
+}
+
+# Bei jedem Fehler im Umzug: temporaeren Altserver und den (halben) neuen Server wegraeumen, das
+# neue Volume verwerfen (es gehoert dem Umzug) und den alten Stand wieder starten -- Postgres mit dem
+# alten Image auf dem unveraenderten alten Volume, danach Backend/Worker. Nur env-Overrides fuer
+# diesen Aufruf, die .env bleibt unveraendert.
+deploy_pg_umzug_zurueck() { # grund
+  local alt="$PG_UMZUG_ALT" neu="$PG_UMZUG_NEU" img="${PG_UMZUG_ALT_IMAGE:-postgres:${PG_UMZUG_VERSION}-alpine}"
+  local manuell="POSTGRES_IMAGE=$img POSTGRES_DATEN_MOUNT=postgres-data:/var/lib/postgresql/data ${COMPOSE[*]} up -d --no-build --no-deps postgres && ${COMPOSE[*]} start backend worker"
+  _de "$1"
+  _dw "Der Umzug ist fehlgeschlagen und wird zurueckgenommen: das alte Volume $alt wurde nicht veraendert."
+  if docker inspect "$PG_UMZUG_CONTAINER" >/dev/null 2>&1; then
+    docker stop -t 60 "$PG_UMZUG_CONTAINER" >/dev/null 2>&1 || true
+    docker rm -f "$PG_UMZUG_CONTAINER" >/dev/null 2>&1 || true
+  fi
+  "${COMPOSE[@]}" rm -sf postgres >/dev/null 2>&1 || true
+  docker volume rm "$neu" >/dev/null 2>&1 || true
+  _dl "Starte den alten Stand wieder (Postgres ${PG_UMZUG_VERSION} auf $alt)..."
+  if POSTGRES_IMAGE="$img" POSTGRES_DATEN_MOUNT="postgres-data:/var/lib/postgresql/data" \
+       "${COMPOSE[@]}" up -d --no-build --no-deps postgres \
+     && _pg_warten "${COMPOSE[@]}" exec -T postgres pg_isready \
+     && "${COMPOSE[@]}" start backend worker; then
+    _dw "Alter Stand laeuft wieder, das Deployment wurde abgebrochen. Ursache beheben (Meldung oben) und ./scripts/deploy.sh erneut starten; der Umzug beginnt dann von vorn."
+  else
+    _de "Der alte Stand liess sich nicht automatisch wieder starten. Von Hand (Daten sind unversehrt):"
+    _de "  $manuell"
+  fi
+  [[ -z "${PG_UMZUG_DUMP:-}" ]] || _dw "Der Dump des Umzugs liegt weiterhin unter ${PG_UMZUG_DUMP}."
+  _dw "Dauerhaft auf dem alten Stand bleiben: in die .env schreiben: POSTGRES_IMAGE=$img und POSTGRES_DATEN_MOUNT=postgres-data:/var/lib/postgresql/data"
+}
+
+# Der eigentliche Umzug; Voraussetzung: deploy_postgres_umzug_ansteht == 0, Backup erledigt, Images
+# gebaut. Ausfallzeit: ab dem Stoppen von Backend/Worker bis zum Rollout (Dump, initdb, Restore,
+# Pruefung, danach Migration). Rueckgabe 0 = umgezogen, 1 = Fehler (alter Stand ist wieder hergestellt).
+deploy_postgres_umzug() {
+  local alt="$PG_UMZUG_ALT" neu="$PG_UMZUG_NEU" ver="$PG_UMZUG_VERSION"
+  local pg_user pg_db bdir stamp dump arbeits cid
+  pg_user="$(_dl_env POSTGRES_USER)"; pg_user="${pg_user:-fieldvibe}"
+  pg_db="$(_dl_env POSTGRES_DB)"; pg_db="${pg_db:-fieldvibe}"
+  bdir="$(_dl_env BACKUP_DIR)"; bdir="${bdir:-/opt/fieldvibe-backups}"
+  stamp="$(date +%Y%m%d-%H%M%S)"
+  dump="$bdir/umzug-pg${ver}-${stamp}.dump"
+  PG_UMZUG_DUMP=""
+  PG_UMZUG_ALT_IMAGE=""
+
+  deploy_pg_platz_pruefen "$alt" || return 1
+  mkdir -p "$bdir"
+  arbeits="$(mktemp -d "$bdir/.umzug.XXXXXX")"
+
+  # Image des alten Servers: das des vorhandenen Containers, wenn es zur Major passt (sonst haette
+  # ein zwischendurch neu erzeugter Container schon das 18er-Image), andernfalls das Standard-Tag.
+  cid="$("${COMPOSE[@]}" ps -a -q postgres 2>/dev/null | head -n1 || true)"
+  if [[ -n "$cid" ]]; then
+    PG_UMZUG_ALT_IMAGE="$(docker inspect -f '{{.Config.Image}}' "$cid" 2>/dev/null || true)"
+  fi
+  [[ "$PG_UMZUG_ALT_IMAGE" == postgres:${ver}* ]] || PG_UMZUG_ALT_IMAGE="postgres:${ver}-alpine"
+
+  _dl "PostgreSQL-Umzug $ver -> 18: Backend und Worker stehen ab jetzt bis zum Rollout still (Ausfallzeit)."
+  "${COMPOSE[@]}" stop backend worker \
+    || { rm -rf "$arbeits"; deploy_pg_umzug_zurueck "Backend/Worker liessen sich nicht stoppen."; return 1; }
+  "${COMPOSE[@]}" stop -t 60 postgres \
+    || { rm -rf "$arbeits"; deploy_pg_umzug_zurueck "Der alte Postgres liess sich nicht stoppen."; return 1; }
+
+  _dl "Starte den alten Server ($PG_UMZUG_ALT_IMAGE) isoliert auf $alt und sichere die Daten (Dump $dump)..."
+  docker rm -f "$PG_UMZUG_CONTAINER" >/dev/null 2>&1 || true
+  if ! docker run -d --name "$PG_UMZUG_CONTAINER" --network none \
+        -v "$alt":/var/lib/postgresql/data "$PG_UMZUG_ALT_IMAGE" >/dev/null; then
+    rm -rf "$arbeits"; deploy_pg_umzug_zurueck "Der alte Server liess sich nicht isoliert starten."; return 1
+  fi
+  if ! _pg_warten docker exec "$PG_UMZUG_CONTAINER" pg_isready -U "$pg_user" -d "$pg_db"; then
+    rm -rf "$arbeits"; deploy_pg_umzug_zurueck "Der alte Server wurde nicht bereit (docker logs $PG_UMZUG_CONTAINER)."; return 1
+  fi
+  if ! ( umask 077; docker exec "$PG_UMZUG_CONTAINER" pg_dump -Fc -U "$pg_user" "$pg_db" </dev/null >"$dump.tmp" ) \
+     || [[ ! -s "$dump.tmp" ]]; then
+    rm -f "$dump.tmp"; rm -rf "$arbeits"; deploy_pg_umzug_zurueck "pg_dump auf dem alten Server ist fehlgeschlagen."; return 1
+  fi
+  mv -f -- "$dump.tmp" "$dump"
+  PG_UMZUG_DUMP="$dump"
+  if ! { docker exec "$PG_UMZUG_CONTAINER" psql -U "$pg_user" -d "$pg_db" -Atq -v ON_ERROR_STOP=1 -c "$PG_UMZUG_ZAEHL_SQL" </dev/null \
+         && { docker exec "$PG_UMZUG_CONTAINER" psql -U "$pg_user" -d "$pg_db" -Atq -v ON_ERROR_STOP=1 -c "$PG_UMZUG_ALEMBIC_SQL" </dev/null 2>/dev/null \
+              || echo 'alembic_version_stand|(fehlt)'; } ; } | LC_ALL=C sort >"$arbeits/alt.txt"; then
+    rm -rf "$arbeits"; deploy_pg_umzug_zurueck "Zeilenzaehlung auf dem alten Server ist fehlgeschlagen."; return 1
+  fi
+  docker stop -t 60 "$PG_UMZUG_CONTAINER" >/dev/null && docker rm "$PG_UMZUG_CONTAINER" >/dev/null \
+    || { rm -rf "$arbeits"; deploy_pg_umzug_zurueck "Der alte Server liess sich nicht sauber beenden."; return 1; }
+
+  _dl "Starte PostgreSQL 18 mit dem neuen Volume $neu..."
+  "${COMPOSE[@]}" rm -sf postgres >/dev/null 2>&1 || true
+  if ! "${COMPOSE[@]}" up -d postgres \
+     || ! _pg_warten "${COMPOSE[@]}" exec -T postgres pg_isready -U "$pg_user" -d "$pg_db"; then
+    rm -rf "$arbeits"; deploy_pg_umzug_zurueck "PostgreSQL 18 wurde nicht bereit (${COMPOSE[*]} logs postgres)."; return 1
+  fi
+
+  # Rollen vor dem Restore: der Besitz wird danach per --nur-besitz zugeordnet.
+  _dl "Richte die Datenbank-Rollen im neuen Cluster ein..."
+  if ! "$REPO_DIR/scripts/app_rolle_einrichten.sh" --nur-rolle --compose "${COMPOSE[*]}"; then
+    rm -rf "$arbeits"; deploy_pg_umzug_zurueck "Einrichtung der Rollen im neuen Cluster fehlgeschlagen."; return 1
+  fi
+  _dl "Spiele den Dump ein (pg_restore, eine Transaktion)..."
+  if ! "${COMPOSE[@]}" exec -T postgres pg_restore -U "$pg_user" -d "$pg_db" \
+        --exit-on-error --single-transaction --no-owner --no-acl <"$dump"; then
+    rm -rf "$arbeits"; deploy_pg_umzug_zurueck "pg_restore in PostgreSQL 18 ist fehlgeschlagen."; return 1
+  fi
+  _dl "Setze Eigentum und Rechte (Owner-/App-/System-Rolle)..."
+  if ! "$REPO_DIR/scripts/app_rolle_einrichten.sh" --nur-besitz --compose "${COMPOSE[*]}"; then
+    rm -rf "$arbeits"; deploy_pg_umzug_zurueck "Eigentum/Rechte konnten im neuen Cluster nicht gesetzt werden."; return 1
+  fi
+  local besitz
+  if ! besitz="$(deploy_besitz_pruefen)"; then
+    rm -rf "$arbeits"; deploy_pg_umzug_zurueck "Besitzpruefung im neuen Cluster meldet eine Abweichung: $besitz"; return 1
+  fi
+  _dl "Besitzpruefung: $besitz"
+
+  if ! { "${COMPOSE[@]}" exec -T postgres psql -U "$pg_user" -d "$pg_db" -Atq -v ON_ERROR_STOP=1 -c "$PG_UMZUG_ZAEHL_SQL" </dev/null \
+         && { "${COMPOSE[@]}" exec -T postgres psql -U "$pg_user" -d "$pg_db" -Atq -v ON_ERROR_STOP=1 -c "$PG_UMZUG_ALEMBIC_SQL" </dev/null 2>/dev/null \
+              || echo 'alembic_version_stand|(fehlt)'; } ; } | LC_ALL=C sort >"$arbeits/neu.txt"; then
+    rm -rf "$arbeits"; deploy_pg_umzug_zurueck "Zeilenzaehlung im neuen Cluster fehlgeschlagen."; return 1
+  fi
+  if ! diff -u "$arbeits/alt.txt" "$arbeits/neu.txt" >"$arbeits/diff.txt"; then
+    local d; d="$(head -n 20 "$arbeits/diff.txt")"
+    rm -rf "$arbeits"; deploy_pg_umzug_zurueck "Zeilenzahlen bzw. alembic-Stand weichen zwischen altem und neuem Cluster ab:
+$d"; return 1
+  fi
+  _dl "Abgleich ok: $(grep -vc '^alembic_version_stand|' "$arbeits/neu.txt") Tabellen mit identischen Zeilenzahlen, $(grep '^alembic_version_stand|' "$arbeits/neu.txt")."
+  rm -rf "$arbeits"
+
+  deploy_state_setzen POSTGRES_UMZUG_18_AM "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  deploy_state_setzen POSTGRES_UMZUG_18_ALTES_VOLUME "$alt"
+  deploy_state_setzen POSTGRES_UMZUG_18_DUMP "$dump"
+  _dl "PostgreSQL-Umzug $ver -> 18 abgeschlossen."
+  _dl "Das alte Volume $alt (Postgres $ver) bleibt als Rueckfallweg liegen und belegt Platz. Nach einigen Tagen Betrieb ohne Auffaelligkeiten loeschen:"
+  _dl "  docker volume rm $alt     (Dump: $dump kann ebenfalls weg)"
+}
+
+# Gesamtschritt fuer deploy.sh (Abschnitt 7d, nach dem Backup). Rueckgabe 0 = nichts zu tun oder
+# umgezogen, 1 = Abbruch (Meldungen schon ausgegeben, der alte Stand laeuft bzw. nichts wurde veraendert).
+deploy_postgres_umzug_ausfuehren() { # image-tag
+  local rc=0
+  deploy_postgres_umzug_ansteht || rc=$?
+  case "$rc" in
+    0) ;;
+    1) return 0 ;;
+    *) _de "Abbruch wegen unklarem Datenbank-Zustand (siehe oben). Es wurde nichts veraendert."; return 1 ;;
+  esac
+  if [[ "$DEPLOY_OHNE_BACKUP" == "1" ]]; then
+    _de "Der einmalige Umzug der Datenbank auf PostgreSQL 18 (alt: Version ${PG_UMZUG_VERSION}) braucht ein Backup. Ohne --ohne-backup erneut starten."
+    _de "Auf dem alten Stand bleiben: in die .env schreiben: POSTGRES_IMAGE=postgres:${PG_UMZUG_VERSION}-alpine und POSTGRES_DATEN_MOUNT=postgres-data:/var/lib/postgresql/data"
+    return 1
+  fi
+  _dl "Bestandsinstallation mit PostgreSQL ${PG_UMZUG_VERSION}: Umzug auf PostgreSQL 18 (Backup liegt vor)."
+  # Images vorab bauen (spaeter im Release Cache-Treffer): die Ausfallzeit soll nur Dump,
+  # Restore und Pruefung umfassen, nicht den Build.
+  deploy_bauen "$1" || { _de "Build fehlgeschlagen -- der Umzug wurde noch nicht begonnen, es wurde nichts veraendert."; return 1; }
+  deploy_postgres_umzug
+}
+
 deploy_backup() {
   if [[ "$DEPLOY_OHNE_BACKUP" == "1" ]]; then
     _dw "Backup uebersprungen (--ohne-backup): bei einer fehlgeschlagenen Migration gibt es keinen frischen Wiederherstellungspunkt."

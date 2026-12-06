@@ -1,9 +1,7 @@
 import {
   createColumnHelper,
   flexRender,
-  getCoreRowModel,
-  getSortedRowModel,
-  useReactTable,
+  useTable,
   type SortingState,
 } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
@@ -16,6 +14,7 @@ import { AUFTRAG_STATUS_LABEL, auftragStatusZuToken, projektLink } from "../../u
 import { ZustaendigeAvatare } from "./AuftragBausteine";
 import { einsaetzeErledigt, einsaetzeGesamt } from "./auftragDarstellung";
 import { Karte } from "../OfficeUi";
+import { tabellenFeatures } from "../tabellenFeatures";
 import { StatusPille } from "../../components/apple/StatusPille";
 import { VerknuepfungsLink } from "../../components/apple/VerknuepfungsLink";
 
@@ -25,12 +24,12 @@ import { VerknuepfungsLink } from "../../components/apple/VerknuepfungsLink";
 // gebraucht wird.
 export { AUFTRAG_STATUS_LABEL };
 
-const spalten = createColumnHelper<Auftrag>();
+const spalten = createColumnHelper<typeof tabellenFeatures, Auftrag>();
 
 // Projektname bevorzugt vom Server (projekt_name), sonst aus der Projektliste der Seite.
 function baueSpalten(projektNamen: Map<string, string> | undefined) {
   const projektName = (a: Auftrag) => a.projekt_name ?? (a.projekt_id ? projektNamen?.get(a.projekt_id) : undefined) ?? null;
-  return [
+  return spalten.columns([
     spalten.accessor((a) => a.auftragsnummer ?? "", {
       id: "nummer",
       header: "Nummer",
@@ -91,11 +90,11 @@ function baueSpalten(projektNamen: Map<string, string> | undefined) {
       header: "Zuständig",
       cell: (info) => (info.row.original.zustaendige?.length ? <ZustaendigeAvatare auftrag={info.row.original} /> : "—"),
     }),
-  ];
+  ]);
 }
 
 /** Sortierbare Tabellen-Ansicht aller Auftraege -- gleiches Muster wie
- * VorgaengeTabelle.tsx. Zeilenklick oeffnet die Auftrag-Seite (siehe
+ * ProjekteTabelle.tsx. Zeilenklick oeffnet die Auftrag-Seite (siehe
  * OfficeAuftraegePage.tsx), noch keine serverseitigen Filter -- die Liste
  * ist bei der erwarteten Groessenordnung (deutlich weniger Auftraege als
  * Vorgaenge) bewusst ungefiltert. */
@@ -115,13 +114,12 @@ export function AuftraegeTabelle({
   const SPALTEN = useMemo(() => baueSpalten(projektNamen), [projektNamen]);
   const [sorting, setSorting] = useState<SortingState>([]);
 
-  const table = useReactTable({
+  const table = useTable({
+    features: tabellenFeatures,
     data: auftraege,
     columns: SPALTEN,
     state: { sorting },
     onSortingChange: setSorting,
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
   });
 
   return (
@@ -163,7 +161,7 @@ export function AuftraegeTabelle({
               onClick={() => onZeileKlick(row.original)}
               className="cursor-pointer border-b border-sep last:border-b-0 hover:bg-fill"
             >
-              {row.getVisibleCells().map((cell) => (
+              {row.getAllCells().map((cell) => (
                 <td key={cell.id} className="px-3 py-2 text-label">
                   {flexRender(cell.column.columnDef.cell, cell.getContext())}
                 </td>

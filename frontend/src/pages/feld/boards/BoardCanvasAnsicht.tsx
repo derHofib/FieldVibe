@@ -249,7 +249,7 @@ export function BoardCanvasAnsicht({
         minZoom={0.3}
         maxZoom={2}
         fitView
-        fitViewOptions={{ padding: 0.25 }}
+        fitViewOptions={{ padding: "20%" }}
         onNodeClick={(_event, node) => onNodeTap(node)}
         proOptions={{ hideAttribution: true }}
       >
