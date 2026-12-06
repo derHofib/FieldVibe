@@ -328,7 +328,7 @@ export function RechnungAusAuftragDialog({
                       value={abschlagWert}
                       onChange={(e) => setAbschlagWert(e.target.value)}
                       aria-label={abschlagModus === "prozent" ? "Prozent vom Auftragswert" : "Betrag netto"}
-                      className="field-ap w-32"
+                      className="field-ap !w-32 shrink-0"
                     />
                     {abschlagModus === "prozent" ? `% von ${euroGenau(wert)} (Angebot ${a.angebot_nummer})` : "€ netto"}
                   </label>
@@ -375,7 +375,7 @@ export function RechnungAusAuftragDialog({
                     value={stundensatz}
                     onChange={(e) => setStundensatz(e.target.value)}
                     aria-label="Stundensatz in Euro"
-                    className="field-ap w-28"
+                    className="field-ap !w-28"
                   />
                   <span className="text-label2">€/Std</span>
                 </label>
