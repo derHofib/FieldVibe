@@ -54,12 +54,19 @@ _BASIS = [
 _SCHREIBEN = [Depends(require_roles("mandant_admin", "custom")), Depends(require_recht("projekte", "bearbeiten"))]
 
 router = APIRouter(prefix="/api/projekte", tags=["projekte"], dependencies=_BASIS)
+# Lesende Endpunkte der Feld-Projektseite: nur das Rollen-Gate, das Recht (sehen oder Feld-Zugang) prueft
+# projekt_service.require_projekt_lesen je Route.
+feld_router = APIRouter(
+    prefix="/api/projekte",
+    tags=["projekte"],
+    dependencies=[Depends(require_roles("mandant_admin", "custom", "loesch_operativ"))],
+)
 
 
 # --- Zugriff per Nummer ---------------------------------------------------------------------------------------
 
 
-@router.get("/by-nummer/{nummer}", response_model=ProjektRead)
+@feld_router.get("/by-nummer/{nummer}", response_model=ProjektRead)
 async def get_projekt_by_nummer(
     nummer: str, auth: AuthContext = Depends(get_current_user), session: AsyncSession = Depends(get_db)
 ) -> ProjektRead:
@@ -68,7 +75,15 @@ async def get_projekt_by_nummer(
     )
     if projekt is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Projekt nicht gefunden")
-    projekt = await projekt_service.require_projekt(session, auth, projekt.id)
+    projekt, _ = await projekt_service.require_projekt_lesen(session, auth, projekt.id)
+    return (await _mit_zaehlern(session, [projekt], auth))[0]
+
+
+@feld_router.get("/{projekt_id}", response_model=ProjektRead)
+async def get_projekt(
+    projekt_id: UUID, auth: AuthContext = Depends(get_current_user), session: AsyncSession = Depends(get_db)
+) -> ProjektRead:
+    projekt, _ = await projekt_service.require_projekt_lesen(session, auth, projekt_id)
     return (await _mit_zaehlern(session, [projekt], auth))[0]
 
 
@@ -138,12 +153,21 @@ async def delete_kommentar(
 # --- Auftraege ------------------------------------------------------------------------------------------------
 
 
-@router.get("/{projekt_id}/auftraege", response_model=ProjektAuftraegeRead)
+@feld_router.get("/{projekt_id}/auftraege", response_model=ProjektAuftraegeRead)
 async def get_auftraege(
     projekt_id: UUID, auth: AuthContext = Depends(get_current_user), session: AsyncSession = Depends(get_db)
 ) -> ProjektAuftraegeRead:
-    projekt = await projekt_service.require_projekt(session, auth, projekt_id)
-    return await projekt_akte_service.auftraege_liste(session, auth, projekt)
+    projekt, nur_feld = await projekt_service.require_projekt_lesen(session, auth, projekt_id)
+    antwort = await projekt_akte_service.auftraege_liste(session, auth, projekt)
+    if nur_feld:
+        # Feld ohne projekte.sehen: keine Auftragswerte, nur Auftraege mit eigenem Einsatz.
+        antwort.auftraege = [
+            z.model_copy(update={"auftragswert": None, "abgerechnet": None})
+            for z in antwort.auftraege
+            if any(e.zugewiesener_user_id == auth.user_id for e in z.einsaetze)
+        ]
+        antwort.summen.auftragswert = antwort.summen.abgerechnet = None
+    return antwort
 
 
 @router.get("/{projekt_id}/auftraege/zuordenbar", response_model=list[AuftragRead], dependencies=_SCHREIBEN)
@@ -220,11 +244,11 @@ async def _karten_anzahl(session: AsyncSession, board_ids: list[UUID]) -> dict[U
     return dict(zeilen.all())
 
 
-@router.get("/{projekt_id}/boards", response_model=ProjektBoardsRead)
+@feld_router.get("/{projekt_id}/boards", response_model=ProjektBoardsRead)
 async def list_boards(
     projekt_id: UUID, auth: AuthContext = Depends(get_current_user), session: AsyncSession = Depends(get_db)
 ) -> ProjektBoardsRead:
-    await projekt_service.require_projekt(session, auth, projekt_id)
+    await projekt_service.require_projekt_lesen(session, auth, projekt_id)
     boards = list(
         (
             await session.execute(

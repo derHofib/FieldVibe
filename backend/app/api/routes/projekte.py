@@ -382,16 +382,6 @@ async def create_projekt(
     return (await _mit_zaehlern(session, [projekt], auth))[0]
 
 
-@router.get("/{projekt_id}", response_model=ProjektRead)
-async def get_projekt(
-    projekt_id: UUID,
-    auth: AuthContext = Depends(get_current_user),
-    session: AsyncSession = Depends(get_db),
-) -> ProjektRead:
-    projekt = await projekt_service.require_projekt(session, auth, projekt_id)
-    return (await _mit_zaehlern(session, [projekt], auth))[0]
-
-
 @router.patch(
     "/{projekt_id}",
     response_model=ProjektRead,
@@ -735,6 +725,7 @@ async def list_aufgaben(
         ProjektAufgabe.projekt_id.is_(None),
         or_(ProjektAufgabe.zugewiesen_an == auth.user_id, ProjektAufgabe.erstellt_von == auth.user_id),
     )
+    feld_eigene = False
 
     if eltern_aufgabe_id is not None:
         eltern = await _require_aufgabe(session, auth, eltern_aufgabe_id)
@@ -754,9 +745,17 @@ async def list_aufgaben(
         )
     elif projekt_id is not None:
         if not darf_kanban_sehen:
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Keine Berechtigung für diese Aktion")
+            # Feld-App ohne projekte.sehen: nur die eigenen Karten, und nur bei Zeitplan-Recht plus Feld-Zugang.
+            if not (
+                await _hat_projekte_recht(session, auth, "zeitplan_sehen")
+                and await projekt_service.hat_feld_zugang(session, auth, projekt_id)
+            ):
+                raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Keine Berechtigung für diese Aktion")
+            feld_eigene = True
         # Unteraufgaben erscheinen nicht als eigene Karte auf dem Board.
         bedingung = and_(ProjektAufgabe.projekt_id == projekt_id, ProjektAufgabe.eltern_aufgabe_id.is_(None))
+        if feld_eigene:
+            bedingung = and_(bedingung, ProjektAufgabe.zugewiesen_an == auth.user_id)
     elif auftrag_id is not None:
         # Wie vorgang_id, plus Aufgaben an Vorgaengen dieses Auftrags.
         bedingung = and_(
@@ -808,7 +807,7 @@ async def list_aufgaben(
             or_(Vorgang.id.is_(None), Vorgang.kunde_id.in_(erlaubte_kunden)),
             or_(Anlage.id.is_(None), Anlage.kunde_id.is_(None), Anlage.kunde_id.in_(erlaubte_kunden)),
         )
-    aufgaben_users = await erlaubte_user_ids(session, auth, "projekte", "sehen")
+    aufgaben_users = None if feld_eigene else await erlaubte_user_ids(session, auth, "projekte", "sehen")
     if aufgaben_users is not None:
         kanban_sichtbar = [ProjektAufgabe.zugewiesen_an.in_(aufgaben_users)]
         if erlaubte_kunden is not None:

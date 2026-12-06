@@ -178,3 +178,19 @@ async def hat_feld_zugang(session: AsyncSession, auth: AuthContext, projekt_id: 
         )
         is not None
     )
+
+
+async def require_projekt_lesen(
+    session: AsyncSession, auth: AuthContext, projekt_id: UUID
+) -> tuple[Projekt, bool]:
+    """(Projekt, nur_feld) fuer lesende Endpunkte der Feld-Projektseite. Mit projekte.sehen wie require_projekt; sonst
+    genuegt projekte.zeitplan_sehen plus Feld-Zugang (nur_feld=True). Ohne beides 404, damit die Existenz nicht verraten wird."""
+    if await berechtigung_service.hat_recht(session, auth, "projekte", "sehen"):
+        return await require_projekt(session, auth, projekt_id), False
+    if await berechtigung_service.hat_recht(session, auth, "projekte", "zeitplan_sehen") and await hat_feld_zugang(
+        session, auth, projekt_id
+    ):
+        projekt = await session.get(Projekt, projekt_id)
+        if projekt is not None and projekt.geloescht_am is None:
+            return projekt, True
+    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Projekt nicht gefunden")
