@@ -263,7 +263,7 @@ export function RechnungAusAuftragDialog({
                             const stunden = e.posten.filter((p) => p.einheit === "Std").reduce((n, p) => n + zahl(p.menge), 0);
                             return (
                               <tr key={e.vorgang_id} className={`border-t-[0.5px] border-sep ${waehlbar ? "" : "text-label3"}`}>
-                                <td className="w-10 pl-3">
+                                <td className="w-10 pr-3 pl-4 align-middle">
                                   <input
                                     type="checkbox"
                                     aria-label={`${e.vorgangsnummer} abrechnen`}
