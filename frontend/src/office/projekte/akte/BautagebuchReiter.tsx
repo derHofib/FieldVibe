@@ -150,6 +150,8 @@ function EintragDetail({ projekt, eintragId, darfAbschliessen, darfBearbeiten }:
   const partner = e.personal.filter((p) => p.art === "partner").reduce((s, p) => s + (p.anzahl ?? 1), 0);
   const behinderungen = e.behinderungen ?? [];
   const listeSpeichern = (teil: BautagebuchUpdate) => speichern.mutate(teil);
+  // Beim Verlassen eines Feldes den Stand aus dem Cache lesen: das lokale Tippen schreibt dorthin, `e` kann noch alt sein.
+  const aktuell = () => queryClient.getQueryData<BautagebuchEintrag>(key) ?? e;
   const leistungAendern = (i: number, teil: Partial<BautagebuchLeistung>) => {
     const neu = e.leistungen.map((l, j) => (j === i ? { ...l, ...teil } : l));
     queryClient.setQueryData(key, { ...e, leistungen: neu });
@@ -237,7 +239,7 @@ function EintragDetail({ projekt, eintragId, darfAbschliessen, darfBearbeiten }:
                       rows={2}
                       value={l.text}
                       onChange={(ev) => leistungAendern(i, { text: ev.target.value })}
-                      onBlur={() => listeSpeichern({ leistungen: e.leistungen })}
+                      onBlur={() => listeSpeichern({ leistungen: aktuell().leistungen })}
                       className="field-ap min-w-0 flex-1"
                     />
                   ) : (
@@ -336,8 +338,8 @@ function EintragDetail({ projekt, eintragId, darfAbschliessen, darfBearbeiten }:
                   <span className="min-w-0 flex-1 truncate"><span className="font-medium text-label">{p.name}</span>{p.rolle && <span className="text-label2"> · {p.rolle}</span>}{p.anzahl && p.anzahl > 1 && <span className="text-label2"> · {p.anzahl} Personen</span>}</span>
                   {offen && p.art === "frei" ? (
                     <>
-                      <input aria-label={`Von ${p.name}`} type="time" value={p.von?.slice(0, 5) ?? ""} onChange={(ev) => personAendern(i, { von: ev.target.value })} onBlur={() => listeSpeichern({ personal: e.personal })} className="field-ap w-24" />
-                      <input aria-label={`Bis ${p.name}`} type="time" value={p.bis?.slice(0, 5) ?? ""} onChange={(ev) => personAendern(i, { bis: ev.target.value })} onBlur={() => listeSpeichern({ personal: e.personal })} className="field-ap w-24" />
+                      <input aria-label={`Von ${p.name}`} type="time" value={p.von?.slice(0, 5) ?? ""} onChange={(ev) => personAendern(i, { von: ev.target.value })} onBlur={() => listeSpeichern({ personal: aktuell().personal })} className="field-ap w-24" />
+                      <input aria-label={`Bis ${p.name}`} type="time" value={p.bis?.slice(0, 5) ?? ""} onChange={(ev) => personAendern(i, { bis: ev.target.value })} onBlur={() => listeSpeichern({ personal: aktuell().personal })} className="field-ap w-24" />
                     </>
                   ) : (
                     <span className="shrink-0 tabular-nums text-sekundaer text-label2">{p.von?.slice(0, 5)}{p.bis && `–${p.bis.slice(0, 5)}`}</span>
