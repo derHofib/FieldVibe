@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ExternalLink, FileCheck2, Plus, Receipt, Search } from "lucide-react";
+import { FileCheck2, Plus, Receipt, Search } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -14,8 +14,6 @@ import { useFilterZustand } from "../../components/filter/useFilterZustand";
 import { angebotFelder, kundenOptionen, rechnungFelder, rechnungServerParameter } from "../../components/rechnung/rechnungenFilter";
 import { SearchableSelect } from "../../components/SearchableSelect";
 import { EmptyState } from "../../components/EmptyState";
-import { AngebotDetailPage } from "../../pages/feld/AngebotDetailPage";
-import { RechnungDetailPage } from "../../pages/feld/RechnungDetailPage";
 import { KpiKachel } from "../../components/apple/KpiKachel";
 import { StatusPille } from "../../components/apple/StatusPille";
 import type { StatusKey } from "../../components/apple/status";
@@ -24,7 +22,6 @@ import {
   RECHNUNGSART_LABEL,
   rechnungsartVon,
 } from "../../utils/rechnungsart";
-import { ListeMitPanel } from "../ListeMitPanel";
 import { AnsichtUmschalter, SeitenKopf } from "../OfficeUi";
 import { SortierbareTabelle, type Spalte } from "../SortierbareTabelle";
 import { FehlerZustand } from "../../components/FehlerZustand";
@@ -172,14 +169,12 @@ const spalten: Spalte<ZeilenEintrag>[] = [
   },
 ];
 
-/** Liste links, bestehende Detailseite rechts -- dasselbe Muster wie bei den
- * Vorgaengen, damit Rechnungen und Angebote nicht in einer zweiten Fassung
- * gepflegt werden muessen. */
+/** Liste der Rechnungen und Angebote; ein Klick und jedes Neuanlegen führen
+ * in den Beleg-Editor (office/beleg), der als ganze Seite arbeitet. */
 export function OfficeRechnungenPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [bereich, setBereich] = useState<Bereich>("rechnungen");
-  const [gewaehlt, setGewaehlt] = useState<string | null>(null);
   const [zeigeNeu, setZeigeNeu] = useState(false);
   const { hatRecht } = useAuth();
   const darfAnlegen = hatRecht("abrechnung", "erstellen");
@@ -225,14 +220,15 @@ export function OfficeRechnungenPage() {
 
   const wechsle = (neu: Bereich) => {
     setBereich(neu);
-    setGewaehlt(null);
     setZeigeNeu(false);
   };
 
+  const oeffnen = (id: string) => navigate(bereich === "rechnungen" ? `/rechnungen/${id}` : `/angebote/${id}`);
+
   const neuAngelegt = (id: string) => {
     setZeigeNeu(false);
-    setGewaehlt(id);
     queryClient.invalidateQueries({ queryKey: [bereich === "rechnungen" ? "rechnungen" : "angebote"] });
+    oeffnen(id);
   };
 
   const angebotGefiltert = useMemo(
@@ -287,7 +283,6 @@ export function OfficeRechnungenPage() {
   const aktuelleAbfrage = bereich === "rechnungen" ? rechnungen : angebote;
   const laedt = aktuelleAbfrage.isLoading;
   const filterAktiv = zustand.aktiveAnzahl > 0 || zustand.suche.trim() !== "";
-  const aktiv = gewaehlt && eintraege.some((e) => e.id === gewaehlt) ? gewaehlt : null;
 
   return (
     <div>
@@ -392,51 +387,24 @@ export function OfficeRechnungenPage() {
           />
         )
       ) : (
-        <ListeMitPanel
-          panelTitel={bereich === "rechnungen" ? "Rechnung" : "Angebot"}
-          onSchliessen={() => setGewaehlt(null)}
-          kopfAktionen={
-            aktiv ? (
-              <button
-                onClick={() => navigate(bereich === "rechnungen" ? `/rechnungen/${aktiv}` : `/angebote/${aktiv}`)}
-                className="btn-ap-ghost flex items-center gap-1.5 text-meta"
-              >
-                <ExternalLink size={13} strokeWidth={2} aria-hidden="true" />
-                Ganze Seite
-              </button>
-            ) : undefined
-          }
-          panel={
-            aktiv ? (
-              bereich === "rechnungen" ? (
-                <RechnungDetailPage id={aktiv} />
-              ) : (
-                <AngebotDetailPage id={aktiv} />
-              )
-            ) : null
-          }
-          liste={
-            <>
-              <SortierbareTabelle
-                zeilen={eintraege}
-                spalten={spalten.filter((sp) => !aktiv || !["datum", "netto"].includes(sp.key))}
-                zeilenKey={(e) => e.id}
-                gewaehlt={aktiv}
-                onWaehlen={(e) => setGewaehlt(e.id)}
-              />
-              {bereich === "rechnungen" && rechnungen.hasNextPage && (
-                <button
-                  type="button"
-                  onClick={() => void rechnungen.fetchNextPage()}
-                  disabled={rechnungen.isFetchingNextPage}
-                  className="btn-ap mt-3 px-3 py-1.5 text-sekundaer font-medium disabled:opacity-50"
-                >
-                  {rechnungen.isFetchingNextPage ? "Lädt…" : "Weitere laden"}
-                </button>
-              )}
-            </>
-          }
-        />
+        <>
+          <SortierbareTabelle
+            zeilen={eintraege}
+            spalten={spalten}
+            zeilenKey={(e) => e.id}
+            onWaehlen={(e) => oeffnen(e.id)}
+          />
+          {bereich === "rechnungen" && rechnungen.hasNextPage && (
+            <button
+              type="button"
+              onClick={() => void rechnungen.fetchNextPage()}
+              disabled={rechnungen.isFetchingNextPage}
+              className="btn-ap mt-3 px-3 py-1.5 text-sekundaer font-medium disabled:opacity-50"
+            >
+              {rechnungen.isFetchingNextPage ? "Lädt…" : "Weitere laden"}
+            </button>
+          )}
+        </>
       )}
     </div>
   );

@@ -5,7 +5,6 @@ import { useGlobaleSucheFenster } from "../components/suche/GlobaleSucheProvider
 import { useAuth } from "../context/AuthContext";
 import { AccountTypenPage } from "../pages/AccountTypenPage";
 import { UsersPage } from "../pages/UsersPage";
-import { AngebotDetailPage } from "../pages/feld/AngebotDetailPage";
 import { AnlagenFelderPage } from "../pages/feld/AnlagenFelderPage";
 import { AnlageProfilePage } from "../pages/feld/AnlageProfilePage";
 import { BestellungDetailPage } from "../pages/feld/BestellungDetailPage";
@@ -14,6 +13,7 @@ import { DauerauftragNeuPage } from "../pages/feld/DauerauftragNeuPage";
 import { DauerauftraegePage } from "../pages/feld/DauerauftraegePage";
 import { EingangsrechnungDetailPage } from "../pages/feld/EingangsrechnungDetailPage";
 import { FormSchemaEditorPage } from "../pages/feld/FormSchemaEditorPage";
+import { BelegEditorSeite } from "./beleg/BelegEditorSeite";
 import { OfficeFormularePage } from "./formulare/OfficeFormularePage";
 import { FormSubmissionAusfuellenPage } from "../pages/feld/FormSubmissionAusfuellenPage";
 import { HighlightsPage } from "../pages/feld/HighlightsPage";
@@ -30,7 +30,6 @@ import { PlanSymbolePage } from "../pages/feld/PlanSymbolePage";
 import { KiVerbindenPage } from "../pages/KiVerbindenPage";
 import { ProfilePage } from "../pages/feld/ProfilePage";
 import { OfficePruefmittelPage } from "./pruefmittel/OfficePruefmittelPage";
-import { RechnungDetailPage } from "../pages/feld/RechnungDetailPage";
 import { SettingsPage } from "../pages/feld/SettingsPage";
 import { StandortDetailPage } from "../pages/feld/StandortDetailPage";
 import { TeamZeitenPage } from "../pages/feld/TeamZeitenPage";
@@ -253,8 +252,8 @@ export function OfficeApp() {
           <Route path="/papierkorb" element={<PapierkorbPage />} />
           <Route path="/plan-symbole" element={<PlanSymbolePage />} />
           {/* Detailseiten Typ 3: zwei Spalten ab Containerbreite, deshalb breiter als die Lesespalte */}
-          <Route path="/angebote/:id" element={<div className="max-w-[1400px]"><AngebotDetailPage /></div>} />
-          <Route path="/rechnungen/:id" element={<div className="max-w-[1400px]"><RechnungDetailPage /></div>} />
+          <Route path="/angebote/:id" element={<div className="max-w-[1400px]"><BelegEditorSeite art="angebot" /></div>} />
+          <Route path="/rechnungen/:id" element={<div className="max-w-[1400px]"><BelegEditorSeite art="rechnung" /></div>} />
 
           {/* Aus der Feld-App uebernommen, in begrenzter Lesespalte */}
           <Route element={<SchmaleSpalte />}>
