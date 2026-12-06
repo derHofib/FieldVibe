@@ -21,8 +21,8 @@ const ANTWORT = {
   auftraege: [
     {
       id: "a1", auftragsnummer: "A-0051", titel: "Ladeinfrastruktur", status: "in_arbeit", einsaetze_gesamt: 4, einsaetze_erledigt: 1,
-      auftragswert: "9840.00", abgerechnet: "4920.00", zeit_minuten: 135, naechster_termin: "2026-12-10", ist_nachtrag: false,
-      einsaetze: [{ nummer: "V-1011", titel: "Wallboxen montieren", status: "in_arbeit", zustaendig_name: "Ali Yildiz", termin: "2026-12-10", zeit_minuten: 60 }],
+      auftragswert: "9840.00", abgerechnet: "4920.00", zeit_minuten: 135, naechster_termin: { start_at: "2026-12-10T08:00:00Z", einsatz_titel: "Wallboxen montieren" }, ist_nachtrag: false,
+      einsaetze: [{ id: "v1", vorgangsnummer: "V-1011", titel: "Wallboxen montieren", status: "in_arbeit", zugewiesener_name: "Ali Yildiz", naechster_termin_start: "2026-12-10T08:00:00Z", zeit_minuten: 60 }],
     },
     {
       id: "a2", auftragsnummer: "A-0058", titel: "Nachtrag Kellerleitung", status: "angebot", einsaetze_gesamt: 1, einsaetze_erledigt: 0,

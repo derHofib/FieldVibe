@@ -132,19 +132,19 @@ function ListeAnsicht({ auftraege, summen }: { auftraege: ProjektAuftrag[]; summ
                     <span className="flex items-center gap-2"><span className="tabular-nums text-label2">{a.einsaetze_erledigt ?? 0} / {a.einsaetze_gesamt ?? a.einsaetze.length}</span><Fortschrittsbalken erledigt={a.einsaetze_erledigt ?? 0} gesamt={a.einsaetze_gesamt ?? a.einsaetze.length} /></span>
                   </td>
                   <td className="px-2 py-2 text-right tabular-nums text-label2">{stundenText(a.zeit_minuten)} Std.</td>
-                  <td className="px-2 py-2 tabular-nums text-label2">{a.naechster_termin ? datumKurz(a.naechster_termin) : "–"}</td>
+                  <td className="px-2 py-2 tabular-nums text-label2">{a.naechster_termin ? datumKurz(a.naechster_termin.start_at) : "–"}</td>
                   <td className="px-2 py-2 text-right tabular-nums text-label">{geld(a.auftragswert)}</td>
                   <td className="px-3 py-2 text-right tabular-nums text-label">{geld(a.abgerechnet)}</td>
                 </tr>
                 {auf &&
                   a.einsaetze.map((e) => (
-                    <tr key={e.nummer} className="border-b-[0.5px] border-sep bg-fill/50 text-sekundaer">
+                    <tr key={e.id} className="border-b-[0.5px] border-sep bg-fill/50 text-sekundaer">
                       <td />
-                      <td className="px-2 py-1.5"><span className="mr-2 tabular-nums text-label2">{e.nummer}</span><span className="text-label">{e.titel}</span></td>
+                      <td className="px-2 py-1.5"><span className="mr-2 tabular-nums text-label2">{e.vorgangsnummer}</span><span className="text-label">{e.titel}</span></td>
                       <td className="px-2 py-1.5 text-label2">{e.status}</td>
-                      <td className="px-2 py-1.5 text-label2">{e.zustaendig_name ?? "–"}</td>
+                      <td className="px-2 py-1.5 text-label2">{e.zugewiesener_name ?? "–"}</td>
                       <td className="px-2 py-1.5 text-right tabular-nums text-label2">{stundenText(e.zeit_minuten)} Std.</td>
-                      <td className="px-2 py-1.5 tabular-nums text-label2">{e.termin ? datumKurz(e.termin) : "–"}</td>
+                      <td className="px-2 py-1.5 tabular-nums text-label2">{e.naechster_termin_start ? datumKurz(e.naechster_termin_start) : "–"}</td>
                       <td colSpan={2} />
                     </tr>
                   ))}
@@ -207,7 +207,7 @@ function ZeitachseAnsicht({ auftraege }: { auftraege: ProjektAuftrag[] }) {
   const zeilen = useMemo(
     () =>
       auftraege.map((a) => {
-        const tage = [...a.einsaetze.map((e) => e.termin), a.naechster_termin].filter((t): t is string => !!t).map((t) => Date.parse(t.slice(0, 10)));
+        const tage = [...a.einsaetze.map((e) => e.naechster_termin_start), a.naechster_termin?.start_at].filter((t): t is string => !!t).map((t) => Date.parse(t.slice(0, 10)));
         return { a, von: tage.length ? Math.min(...tage) : null, bis: tage.length ? Math.max(...tage) : null };
       }),
     [auftraege],
