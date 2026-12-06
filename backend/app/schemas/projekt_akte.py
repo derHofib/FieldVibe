@@ -117,6 +117,9 @@ class AktivitaetEintrag(BaseModel):
     text: str | None = None
     auftragsnummer: str | None = None
     link: str | None = None
+    # Nur bei art "kommentar": zum Loeschen eigener Kommentare im Frontend.
+    id: UUID | None = None
+    autor_id: UUID | None = None
 
 
 # --- Team -----------------------------------------------------------------------------------------------------

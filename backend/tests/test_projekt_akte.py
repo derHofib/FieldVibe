@@ -292,6 +292,7 @@ async def test_kommentare_aktivitaet_und_uebersicht(client, make_mandant, make_u
 
     akt = (await client.get(f"/api/projekte/{p['id']}/aktivitaet?limit=5", headers=h)).json()
     assert akt[0]["art"] == "kommentar" and akt[0]["text"] == "Baustart bestätigt" and akt[0]["autor_name"] == admin.name
+    assert akt[0]["id"] == resp.json()["id"] and akt[0]["autor_id"] == str(admin.id)
 
     board = (await boards(client, h, p["id"]))["kanban"][0]
     spalten = await _spalten(client, h, p["id"], board["id"])

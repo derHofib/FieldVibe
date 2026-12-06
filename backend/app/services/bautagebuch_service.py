@@ -24,7 +24,8 @@ from app.models.zeiterfassung import Zeiterfassung
 from app.schemas.bautagebuch import (
     BautagebuchListeEintrag,
     BautagebuchRead,
-    BehinderungKurz,
+    BautagebuchAuftrag,
+    BehinderungRead,
     FotoAnzeige,
 )
 from app.services import geocoding_service, storage_service, wetter_service
@@ -277,6 +278,52 @@ async def offene_behinderungen_am(session: AsyncSession, projekt_id: UUID, tag: 
     )
 
 
+async def auftraege_am(session: AsyncSession, projekt_id: UUID, tag: date) -> list[BautagebuchAuftrag]:
+    """Auftraege des Projekts mit der Zahl ihrer Einsaetze, an denen an dem Tag etwas passiert ist (Zeit, Kommentar, Foto)."""
+    einsaetze = await _einsaetze_des_projekts(session, projekt_id)
+    if not einsaetze:
+        return []
+    von, bis = tagesbeginn_utc(tag), tagesende_utc(tag)
+    mit_zeit = set(
+        (
+            await session.execute(
+                select(Zeiterfassung.vorgang_id).where(
+                    Zeiterfassung.vorgang_id.in_(einsaetze),
+                    Zeiterfassung.geloescht_am.is_(None),
+                    Zeiterfassung.ende_at.is_not(None),
+                    Zeiterfassung.kategorie == "auftrag",
+                    Zeiterfassung.start_at >= von,
+                    Zeiterfassung.start_at < bis,
+                )
+            )
+        ).scalars()
+    )
+    mit_event = set(
+        (
+            await session.execute(
+                select(VorgangEvent.vorgang_id).where(
+                    VorgangEvent.vorgang_id.in_(einsaetze),
+                    VorgangEvent.event_type.in_(("kommentar", "foto")),
+                    VorgangEvent.created_at >= von.replace(tzinfo=None),
+                    VorgangEvent.created_at < bis.replace(tzinfo=None),
+                )
+            )
+        ).scalars()
+    )
+    je_auftrag: dict[UUID, int] = {}
+    for vorgang_id in mit_zeit | mit_event:
+        auftrag_id = einsaetze[vorgang_id].auftrag_id
+        if auftrag_id is not None:
+            je_auftrag[auftrag_id] = je_auftrag.get(auftrag_id, 0) + 1
+    if not je_auftrag:
+        return []
+    auftraege = (await session.execute(select(Auftrag).where(Auftrag.id.in_(je_auftrag)))).scalars().all()
+    return [
+        BautagebuchAuftrag(auftrag_id=a.id, auftragsnummer=a.auftragsnummer, titel=a.titel, einsaetze=je_auftrag[a.id])
+        for a in sorted(auftraege, key=lambda a: a.auftragsnummer or "")
+    ]
+
+
 async def fotos_aufloesen(session: AsyncSession, refs: list[dict]) -> list[FotoAnzeige]:
     ergebnis: list[FotoAnzeige] = []
     event_ids = [int(r["id"]) for r in refs if r.get("quelle") == "vorgang_event" and str(r.get("id")).isdigit()]
@@ -319,10 +366,15 @@ async def fotos_aufloesen(session: AsyncSession, refs: list[dict]) -> list[FotoA
 async def lese_modell(session: AsyncSession, eintrag: BautagebuchEintrag) -> BautagebuchRead:
     lese = BautagebuchRead.model_validate(eintrag)
     lese.fotos = await fotos_aufloesen(session, eintrag.foto_refs)
-    lese.behinderungen = [
-        BehinderungKurz(id=b.id, beginn=b.beginn, ende=b.ende, ursache=b.ursache)
-        for b in await offene_behinderungen_am(session, eintrag.projekt_id, eintrag.datum)
+    urls = {(f.quelle, f.id): f for f in lese.fotos}
+    lese.foto_refs = [
+        {**r, "url": f.url, "vorschau_url": f.vorschau_url} if (f := urls.get((r.get("quelle"), str(r.get("id"))))) else dict(r)
+        for r in eintrag.foto_refs
     ]
+    lese.behinderungen = [
+        BehinderungRead.model_validate(b) for b in await offene_behinderungen_am(session, eintrag.projekt_id, eintrag.datum)
+    ]
+    lese.auftraege = await auftraege_am(session, eintrag.projekt_id, eintrag.datum)
     if eintrag.abgeschlossen_von:
         lese.abgeschlossen_von_name = await session.scalar(select(User.name).where(User.id == eintrag.abgeschlossen_von))
     return lese

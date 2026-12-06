@@ -80,6 +80,10 @@ async def test_anlegen_vorbefuellt_aus_zeiten_kommentaren_fotos_und_wetter(
     assert [r["quelle"] for r in e["foto_refs"]] == ["vorgang_event"] and len(e["fotos"]) == 1
     assert e["wetter"]["lage"] == "Regen" and e["wetter"]["quelle"] == "auto"
     assert wetter_stub == [(52.5, 13.4, heute)]
+    # foto_refs tragen die presigned URLs, auftraege zaehlt die aktiven Einsaetze je Auftrag
+    assert e["foto_refs"][0]["url"].startswith("http") and e["foto_refs"][0]["vorschau_url"].startswith("http")
+    assert [(a["auftrag_id"], a["einsaetze"]) for a in e["auftraege"]] == [(str(e1.auftrag_id), 1)]
+    assert e["auftraege"][0]["titel"] and "auftragsnummer" in e["auftraege"][0]
 
     # Zweiter Eintrag am selben Datum: 409; naechster Tag bekommt Nummer 2
     assert (await client.post(f"/api/projekte/{p['id']}/bautagebuch", headers=h, json={"datum": str(heute)})).status_code == 409
@@ -310,6 +314,8 @@ async def test_behinderungen_crud_offen_filter_und_tageseintrag(client, make_man
     basis = f"/api/projekte/{p['id']}/bautagebuch"
     tag = (await client.post(basis, headers=h, json={"datum": "2025-04-10"})).json()
     assert [b["id"] for b in tag["behinderungen"]] == [offen["id"]]
+    assert tag["behinderungen"][0]["ursache"] == "Lieferverzug Fenster" and tag["behinderungen"][0]["angezeigt_an"] == "Bauherr"
+    assert tag["auftraege"] == []
     vorher = (await client.post(basis, headers=h, json={"datum": "2025-03-03"})).json()
     assert [b["id"] for b in vorher["behinderungen"]] == [erledigt["id"]]
     assert {x["id"]: x["hat_behinderung"] for x in (await client.get(basis, headers=h)).json()} == {tag["id"]: True, vorher["id"]: True}

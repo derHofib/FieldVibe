@@ -434,7 +434,9 @@ async def aktivitaet(
         .all()
     )
     for k in kommentare:
-        eintrag = AktivitaetEintrag(art="kommentar", zeit=k.created_at, titel="Kommentar", text=k.text)
+        eintrag = AktivitaetEintrag(
+            art="kommentar", zeit=k.created_at, titel="Kommentar", text=k.text, id=k.id, autor_id=k.autor_id
+        )
         eintraege.append(eintrag)
         autoren.append((eintrag, k.autor_id))
 

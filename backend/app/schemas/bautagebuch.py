@@ -51,11 +51,12 @@ class FotoAnzeige(FotoRef):
     vorschau_url: str | None = None
 
 
-class BehinderungKurz(BaseModel):
-    id: UUID
-    beginn: date
-    ende: date | None
-    ursache: str
+class BautagebuchAuftrag(BaseModel):
+    auftrag_id: UUID
+    auftragsnummer: str | None
+    titel: str
+    # Einsaetze des Auftrags mit Aktivitaet (Zeit, Kommentar oder Foto) an dem Tag.
+    einsaetze: int
 
 
 class BautagebuchListeEintrag(BaseModel):
@@ -89,7 +90,8 @@ class BautagebuchRead(BaseModel):
     abgeschlossen_von_name: str | None = None
     unterschrift: dict | None
     nachtraege: list[dict]
-    behinderungen: list[BehinderungKurz] = []
+    behinderungen: list["BehinderungRead"] = []
+    auftraege: list[BautagebuchAuftrag] = []
     erstellt_von: UUID | None
     created_at: datetime
     updated_at: datetime
@@ -177,3 +179,6 @@ class BehinderungRead(BaseModel):
     erstellt_von: UUID | None
     created_at: datetime
     updated_at: datetime
+
+
+BautagebuchRead.model_rebuild()

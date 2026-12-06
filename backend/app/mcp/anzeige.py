@@ -277,11 +277,11 @@ def app_pfad(typ: str, id_: Any, objekt: dict[str, Any] | None = None) -> str:
     if typ == "auftrag":
         return f"/auftraege/{id_}"
     if typ == "projekt":
-        return f"/projekte?projekt={id_}"
+        return f"/projekte/{id_}"
     if typ == "aufgabe":
-        return f"/projekte?projekt={objekt['projekt_id']}" if objekt.get("projekt_id") else f"/meine-aufgaben/{id_}"
+        return f"/projekte/{objekt['projekt_id']}/boards" if objekt.get("projekt_id") else f"/meine-aufgaben/{id_}"
     if typ == "bautagebuch":
-        return f"/projekte?projekt={objekt['projekt_id']}" if objekt.get("projekt_id") else "/projekte"
+        return f"/projekte/{objekt['projekt_id']}/bautagebuch" if objekt.get("projekt_id") else "/projekte"
     if typ == "kunde":
         return f"/kunden/{id_}"
     if typ == "kontakt_vor_ort":
