@@ -266,10 +266,9 @@ async def _mit_zaehlern(session: AsyncSession, projekte: list[Projekt], auth: Au
         leiter = dict((await session.execute(select(User.id, User.name).where(User.id.in_(leiter_ids)))).all())
         for read in gelesen:
             read.projektleiter_name = leiter.get(read.projektleiter_id)
-    if await projekt_service.hat_budget_recht(session, auth):
-        for read, p in zip(gelesen, projekte):
-            if p.budget_reserve is not None:
-                read.budget_reserve = f"{p.budget_reserve:.2f}"
+    if not await projekt_service.hat_budget_recht(session, auth):
+        for read in gelesen:
+            read.budget_reserve = None
     kunde_ids = {p.kunde_id for p in projekte if p.kunde_id}
     if kunde_ids:
         namen = dict((await session.execute(select(Kunde.id, Kunde.name).where(Kunde.id.in_(kunde_ids)))).all())
@@ -1074,6 +1073,8 @@ async def update_aufgabe(
     if neue_spalte is not None:
         await _spalte_sortieren(session, neue_spalte.id, aufgabe, position)
         if alte_spalte_id is not None and alte_spalte_id != neue_spalte.id:
+            # Autoflush ist aus: ohne flush zaehlt die verschobene Karte noch zur alten Spalte.
+            await session.flush()
             await _spalte_sortieren(session, alte_spalte_id, None, None)
     await session.flush()
     await session.refresh(aufgabe)

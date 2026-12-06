@@ -3,7 +3,7 @@ from decimal import Decimal
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.schemas.kunde_kurz import RechnungAnKurz
 
@@ -91,6 +91,11 @@ class ProjektRead(BaseModel):
     standort_id: UUID | None
     rechnung_an_kunde_id: UUID | None = None
     erstellt_von: UUID
+
+    @field_validator("budget_reserve", mode="before")
+    @classmethod
+    def _betrag_als_text(cls, wert):
+        return f"{wert:.2f}" if isinstance(wert, Decimal) else wert
     created_at: datetime
     updated_at: datetime
     kunde_name: str | None = None

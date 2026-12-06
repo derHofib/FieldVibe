@@ -154,7 +154,6 @@ class ProjektAuftragZeile(AuftragRead):
     auftragswert: str | None = None
     abgerechnet: str | None = None
     zeit_minuten: int = 0
-    ist_nachtrag: bool = False
     einsaetze: list[EinsatzKurz] = Field(default_factory=list)
 
 

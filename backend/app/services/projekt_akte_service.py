@@ -190,7 +190,6 @@ async def auftraege_liste(session: AsyncSession, auth: AuthContext, projekt: Pro
             auftragswert=s.angebot_netto,
             abgerechnet=s.abgerechnet_netto if mit_betraegen else None,
             zeit_minuten=s.zeit_minuten,
-            ist_nachtrag=auftrag.ist_nachtrag,
             einsaetze=await auftrag_service._einsaetze_kurz(session, auth, vorgaenge, sichtbar),
         )
         zeilen.append(zeile)
