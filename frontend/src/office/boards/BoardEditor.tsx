@@ -203,12 +203,18 @@ function BoardEditorInnen({
     mutationFn: (inhalt: BoardInhalt) => boardsApi.update(boardId, { inhalt_json: inhalt }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["boards"] }),
   });
+  // Autosave ohne Toast: React Flow misst die Knoten nach dem Laden nach, das loest sofort einen Speicherlauf aus,
+  // und der soll beim blossen Oeffnen keine "Gespeichert"-Meldung zeigen.
+  const autoSpeichern = useMutation({
+    mutationFn: (inhalt: BoardInhalt) => boardsApi.update(boardId, { inhalt_json: inhalt }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["boards"] }),
+  });
   const speicherTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     if (!geladen) return;
     if (speicherTimer.current) clearTimeout(speicherTimer.current);
     speicherTimer.current = setTimeout(() => {
-      speichern.mutate({ nodes, edges });
+      autoSpeichern.mutate({ nodes, edges });
     }, 1200);
     return () => {
       if (speicherTimer.current) clearTimeout(speicherTimer.current);
@@ -364,7 +370,7 @@ function BoardEditorInnen({
         )}
         <p className="text-fliess font-bold text-label">{board.name}</p>
         <span className="text-sekundaer text-label2">
-          {speichern.isPending ? "Speichert…" : "Gespeichert"}
+          {speichern.isPending || autoSpeichern.isPending ? "Speichert…" : "Gespeichert"}
         </span>
         <div className="ml-auto flex items-center gap-2">
           {board.board_typ === "bauplanung" && (
@@ -427,6 +433,8 @@ function BoardEditorInnen({
           nodeTypes={BOARD_NODE_TYPES}
           minZoom={0.2}
           maxZoom={2}
+          fitView
+          fitViewOptions={{ maxZoom: 1 }}
           onNodeContextMenu={(event, node) => {
             if (node.type === "grundriss") return;
             event.preventDefault();
@@ -459,8 +467,8 @@ function BoardEditorInnen({
           </div>
         )}
 
-        <div className="pointer-events-none absolute inset-y-0 left-5 z-10 flex items-center">
-          <div className="pointer-events-auto flex flex-col gap-1 rounded-2xl border border-sep bg-card p-2 shadow-xl">
+        <div className="pointer-events-none absolute inset-y-3 left-5 z-10 flex items-center">
+          <div className="pointer-events-auto flex max-h-full flex-col gap-1 overflow-y-auto rounded-2xl border border-sep bg-card p-2 shadow-xl">
             {HINZUFUEGEN_WERKZEUGE.map((w) => (
               <button
                 key={w.typ}

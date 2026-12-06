@@ -19,7 +19,14 @@ export function ProjektDateiNode({ id, data, selected }: NodeProps<BoardNode>) {
     queryFn: () => projektAkteApi.dateien(projektId!, { nur_aktuell: true }),
     enabled: !!projektId,
   });
-  const datei = antwort?.dateien.find((d) => d.id === datei_id);
+  // Eine einmal platzierte Datei kann inzwischen ein aelterer Planstand sein, darum fuer die Anzeige alle Staende laden.
+  const { data: alle, isLoading: alleLaden } = useQuery({
+    queryKey: ["projekt-dateien", projektId, "alle-staende"],
+    queryFn: () => projektAkteApi.dateien(projektId!, { nur_aktuell: false }),
+    enabled: !!projektId && !!datei_id,
+  });
+  const datei = alle?.dateien.find((d) => d.id === datei_id);
+  const veraltet = !!datei && !!antwort && !antwort.dateien.some((d) => d.id === datei_id);
 
   if (!datei_id) {
     return (
@@ -48,8 +55,12 @@ export function ProjektDateiNode({ id, data, selected }: NodeProps<BoardNode>) {
           <FileText size={16} strokeWidth={1.75} aria-hidden="true" />
         </span>
         <div className="min-w-0">
-          <p className="truncate text-sekundaer font-semibold text-label">{datei?.dateiname ?? "Lädt…"}</p>
-          {datei && <p className="text-meta text-label2">{[datei.ordner, datei.stand && `Stand ${datei.stand}`].filter(Boolean).join(" · ") || "Projektablage"}</p>}
+          <p className="truncate text-sekundaer font-semibold text-label">{datei?.dateiname ?? (alleLaden ? "Lädt…" : "Datei nicht mehr vorhanden")}</p>
+          {datei && (
+            <p className="text-meta text-label2">
+              {[datei.ordner, datei.stand && `Stand ${datei.stand}`, veraltet && "älterer Stand"].filter(Boolean).join(" · ") || "Projektablage"}
+            </p>
+          )}
         </div>
       </div>
       <Handle type="source" position={Position.Bottom} className="!h-2 !w-2 !border-none !bg-sepstrong" />
