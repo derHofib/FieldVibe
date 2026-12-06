@@ -233,7 +233,7 @@ export function NeuesProjektPanel({ onClose, onAngelegt }: { onClose: () => void
                 />
               </div>
             ))}
-            <div className={(vorlagen?.length ?? 0) % 2 === 1 ? "" : "col-span-2"}>
+            <div className={(vorlagen?.length ?? 0) % 2 === 0 && (vorlagen?.length ?? 0) > 0 ? "" : "col-span-2"}>
               <VorlageKarte
                 name=""
                 gruppe={gruppe}

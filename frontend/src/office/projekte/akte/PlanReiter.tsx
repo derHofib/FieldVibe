@@ -52,7 +52,7 @@ function AuslastungKarte({ plan, montag, onVerschieben }: { plan: ProjektPlan; m
       ) : (
         <div className="-mx-4 overflow-x-auto">
           <table className="w-full border-collapse text-fliess">
-            <caption className="sr-only">Geplante Stunden je Person und Kalenderwoche ab {montag}</caption>
+            <caption className="sr-only">Geplante Stunden je Person und Kalenderwoche ab {montag.split("-").reverse().join(".")}</caption>
             <thead>
               <tr className="border-b border-sep">
                 <th scope="col" className="px-4 py-2 text-left text-meta font-medium text-label2">Person</th>
