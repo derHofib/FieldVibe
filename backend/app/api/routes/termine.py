@@ -2,7 +2,7 @@ from datetime import datetime
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import (
@@ -114,9 +114,14 @@ async def list_termine(
         stmt = stmt.where(Termin.vorgang_id == vorgang_id)
     if projekt_id:
         # Termin selbst hat kein projekt_id -- Filter ueber den verknuepften
-        # Vorgang, damit sich die Dispo-Zeitachse auf ein Projekt eingrenzen
-        # laesst (siehe office/dispo/OfficeDispoPage.tsx).
-        stmt = stmt.join(Vorgang, Vorgang.id == Termin.vorgang_id).where(Vorgang.projekt_id == projekt_id)
+        # Vorgang (direkt am Projekt oder ueber den Auftrag, der im Projekt liegt), damit sich die
+        # Dispo-Zeitachse auf ein Projekt eingrenzen laesst (siehe office/dispo/OfficeDispoPage.tsx).
+        stmt = stmt.join(Vorgang, Vorgang.id == Termin.vorgang_id).where(
+            or_(
+                Vorgang.projekt_id == projekt_id,
+                Vorgang.auftrag_id.in_(select(Auftrag.id).where(Auftrag.projekt_id == projekt_id)),
+            )
+        )
     if von:
         stmt = stmt.where(Termin.ende_at >= von)
     if bis:

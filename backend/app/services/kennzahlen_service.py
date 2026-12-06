@@ -18,6 +18,7 @@ from app.core.config import get_settings
 from app.core.zeit import tagesbeginn_utc, tagesende_utc, zeitzone
 from app.models.angebot import Angebot
 from app.models.kunde import Kunde
+from app.models.projekt import Projekt
 from app.models.user import User
 from app.models.vorgang import Vorgang
 from app.schemas.kennzahlen import (
@@ -28,7 +29,7 @@ from app.schemas.kennzahlen import (
     KennzahlGruppierung,
     KennzahlZeile,
 )
-from app.services import auswertung_service
+from app.services import auswertung_service, berechtigung_service, projekt_budget_service, projekt_service
 from app.services.date_utils import add_months
 from app.services.statistik_aggregat_service import (
     _LEISTUNGSTYP_LABEL,
@@ -88,7 +89,8 @@ _Berechne = Callable[[AsyncSession, AuthContext, str, date | None, date | None],
 class _Kennzahl:
     definition: KennzahlDef
     # None = nur statistik.sehen (vom Router geprueft); "finanzen" = zusaetzlich Modul abrechnung,
-    # abrechnung.sehen und keine Kundeneinschraenkung (wie /api/auswertung).
+    # abrechnung.sehen und keine Kundeneinschraenkung (wie /api/auswertung); "projekte" = zusaetzlich
+    # projekte.sehen und projekte.budget_sehen (Projekt-Scope gilt in der Berechnung).
     recht: str | None
     berechne: _Berechne
 
@@ -109,6 +111,12 @@ async def _finanzen_erlaubt(session: AsyncSession, auth: AuthContext) -> bool:
     except HTTPException:
         return False
     return await erlaubte_kunde_ids(session, auth) is None
+
+
+async def _projekte_erlaubt(session: AsyncSession, auth: AuthContext) -> bool:
+    return await berechtigung_service.hat_recht(
+        session, auth, "projekte", "sehen"
+    ) and await projekt_service.hat_budget_recht(session, auth)
 
 
 def _gruppierungen(*schluessel: str) -> list[KennzahlGruppierung]:
@@ -321,6 +329,26 @@ def _offene_posten(seite: str, nur_ueberfaellig: bool) -> _Berechne:
     return berechne
 
 
+# --- Projekt-Kennzahlen (Stand heute, je Projekt aus der Budget-Berechnung) -----------------------------------------
+
+def _projekte(feld: str) -> _Berechne:
+    async def berechne(session, auth, gruppierung, von, bis) -> _Roh:
+        stmt = select(Projekt).where(Projekt.geloescht_am.is_(None), Projekt.archiviert.is_(False))
+        klausel = await projekt_service.zugriffs_klausel(session, auth, "sehen")
+        if klausel is not None:
+            stmt = stmt.where(klausel)
+        zeilen: list[tuple[str, str, float | None]] = []
+        gesamt = 0.0
+        for projekt in (await session.execute(stmt.order_by(Projekt.projektnummer))).scalars():
+            k = (await projekt_budget_service.berechnen(session, projekt)).kennzahlen
+            wert = float(getattr(k, feld))
+            gesamt += wert
+            zeilen.append((str(projekt.id), f"{projekt.projektnummer} {projekt.name}", wert))
+        return _Roh(round(gesamt, 2), [] if gruppierung == "gesamt" else zeilen)
+
+    return berechne
+
+
 KENNZAHLEN: dict[str, _Kennzahl] = {
     k.definition.schluessel: k
     for k in [
@@ -405,6 +433,24 @@ KENNZAHLEN: dict[str, _Kennzahl] = {
                  "minuten", "zeitraum", True, ("monat", "woche", "techniker", "kunde")),
             None, _aggregat("telefonate", "telefonzeit_minuten", True),
         ),
+        _Kennzahl(
+            _def("projekte.kosten_ist", "Projektkosten (Ist)",
+                 "Aufgelaufene Kosten (Lohn, Material, Fremdleistung) der laufenden Projekte (Stand heute).",
+                 "eur", "stand", True, ("projekt",)),
+            "projekte", _projekte("kosten_ist"),
+        ),
+        _Kennzahl(
+            _def("projekte.ergebnis", "Projektergebnis (Prognose)",
+                 "Prognostiziertes Ergebnis der laufenden Projekte: Erlös abzüglich höherem Wert aus Plan- und Ist-Kosten.",
+                 "eur", "stand", True, ("projekt",)),
+            "projekte", _projekte("ergebnis_prognose"),
+        ),
+        _Kennzahl(
+            _def("projekte.nachtraege", "Offene Nachträge",
+                 "Nachträge, die noch nicht beauftragt sind, in laufenden Projekten (Stand heute).",
+                 "eur", "stand", True, ("projekt",)),
+            "projekte", _projekte("nachtrag_offen"),
+        ),
     ]
 }
 # Altersstufen haben eine fachliche Reihenfolge statt "groesster Wert zuerst".
@@ -413,7 +459,12 @@ _FESTE_REIHENFOLGE_GRUPPIERUNGEN = ("alter",)
 
 async def katalog_fuer(session: AsyncSession, auth: AuthContext) -> list[KennzahlDef]:
     finanzen = await _finanzen_erlaubt(session, auth)
-    return [k.definition for k in KENNZAHLEN.values() if k.recht is None or finanzen]
+    projekte = await _projekte_erlaubt(session, auth)
+    return [
+        k.definition
+        for k in KENNZAHLEN.values()
+        if k.recht is None or (k.recht == "finanzen" and finanzen) or (k.recht == "projekte" and projekte)
+    ]
 
 
 def _runden(wert: float | None) -> float | None:
@@ -448,6 +499,8 @@ async def kennzahl_daten(
     if kz is None:
         raise UnbekannteKennzahl(f"Unbekannte Kennzahl '{schluessel}'")
     if kz.recht == "finanzen" and not await _finanzen_erlaubt(session, auth):
+        raise KeinRecht("Keine Berechtigung für diese Kennzahl")
+    if kz.recht == "projekte" and not await _projekte_erlaubt(session, auth):
         raise KeinRecht("Keine Berechtigung für diese Kennzahl")
     erlaubt = [g.schluessel for g in kz.definition.gruppierungen]
     if gruppierung != "gesamt" and gruppierung not in erlaubt:

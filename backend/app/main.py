@@ -66,6 +66,7 @@ from app.api.routes import (
     plan_symbole,
     plattform_integrationen,
     projekt_akte,
+    projekt_budget,
     projekt_dateien,
     projekte,
     pruefmittel,
@@ -256,6 +257,7 @@ app.include_router(nav_kategorien.router)
 app.include_router(zeitplan.meine_router)
 app.include_router(projekt_akte.router)
 app.include_router(projekt_dateien.router)
+app.include_router(projekt_budget.router)
 app.include_router(projekte.router)
 app.include_router(projekte.aufgaben_router)
 app.include_router(zeitplan.router)
