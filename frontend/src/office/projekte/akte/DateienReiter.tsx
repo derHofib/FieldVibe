@@ -270,7 +270,7 @@ export function DateienReiter({ projekt }: { projekt: Projekt }) {
                           )}
                         </td>
                         <td className="px-2 py-2 text-label2">{d.art}</td>
-                        <td className="px-2 py-2 tabular-nums text-label2">{d.auftragsnummer ?? d.vorgangsnummer ?? "–"}</td>
+                        <td className="px-2 py-2 tabular-nums whitespace-nowrap text-label2">{d.auftragsnummer ?? d.vorgangsnummer ?? "–"}</td>
                         <td className="px-3 py-2 tabular-nums text-label2">{datumLang(d.datum)}</td>
                       </tr>
                     ))}
@@ -309,9 +309,9 @@ export function DateienReiter({ projekt }: { projekt: Projekt }) {
                             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-fill text-label2"><FileText size={15} strokeWidth={1.75} aria-hidden="true" /></span>
                             <div className="min-w-0">
                               <button type="button" onClick={() => void projektDateiOeffnen(projekt.id, d.id)} className="link-fein block max-w-[320px] truncate text-left font-medium text-label">{d.dateiname}</button>
-                              <span className="text-meta text-label3">{d.ordner || "Projektablage"} · {groesseText(d.groesse)}</span>
+                              <span className="mt-0.5 block text-meta text-label3">{d.ordner || "Projektablage"}{" · "}<span className="whitespace-nowrap">{groesseText(d.groesse)}</span></span>
                               {d.aeltere_staende > 0 && (
-                                <button type="button" aria-expanded={auf} onClick={() => setOffeneStaende((o) => ({ ...o, [d.id]: !auf }))} className="ml-2 inline-flex items-center gap-0.5 text-meta text-label2 hover:text-label">
+                                <button type="button" aria-expanded={auf} onClick={() => setOffeneStaende((o) => ({ ...o, [d.id]: !auf }))} className="mt-0.5 inline-flex items-center gap-0.5 text-meta text-label2 hover:text-label">
                                   {auf ? <ChevronDown size={12} aria-hidden="true" /> : <ChevronRight size={12} aria-hidden="true" />}
                                   {d.aeltere_staende} ältere
                                 </button>
@@ -320,8 +320,8 @@ export function DateienReiter({ projekt }: { projekt: Projekt }) {
                           </div>
                         </td>
                         <td className="px-2 py-2 text-label">{d.stand ?? "–"}</td>
-                        <td className="px-2 py-2 tabular-nums text-label2">{d.auftragsnummer ?? "–"}</td>
-                        <td className="px-2 py-2 text-label2"><span className="tabular-nums">{datumLang(d.created_at)}</span>{d.hochgeladen_von_name && <span className="block text-meta text-label3">{d.hochgeladen_von_name}</span>}</td>
+                        <td className="px-2 py-2 tabular-nums whitespace-nowrap text-label2">{d.auftragsnummer ?? "–"}</td>
+                        <td className="px-2 py-2 whitespace-nowrap text-label2"><span className="tabular-nums">{datumLang(d.created_at)}</span>{d.hochgeladen_von_name && <span className="block text-meta text-label3">{d.hochgeladen_von_name}</span>}</td>
                         <td className="px-2 py-2"><Switch ariaLabel={`${d.dateiname} in der Feld-App sichtbar`} checked={d.sichtbar_feld} disabled={!darfBearbeiten || aendern.isPending} onChange={(v) => aendern.mutate({ id: d.id, body: { sichtbar_feld: v } })} /></td>
                         <td className="px-2 py-2"><Switch ariaLabel={`${d.dateiname} im Kundenportal sichtbar`} checked={d.sichtbar_portal} disabled={!darfBearbeiten || aendern.isPending} onChange={(v) => aendern.mutate({ id: d.id, body: { sichtbar_portal: v } })} /></td>
                         <td className="px-3 py-2">
