@@ -39,7 +39,13 @@ export function ListeDetailRahmen({
           className="z-[2] -mx-[3px] w-[6px] shrink-0 cursor-col-resize hover:bg-tint/20"
         />
       )}
-      {detail !== null && <div className="min-w-0 flex-1 overflow-y-auto px-6 py-5">{detail}</div>}
+      {detail !== null && (
+        // Unteres Padding innen statt am Scroll-Container: sonst klebt eine sticky Fußleiste im Detail um das
+        // Padding zu hoch und Inhalt scrollt sichtbar darunter durch.
+        <div className="min-w-0 flex-1 overflow-y-auto px-6 pt-5">
+          <div className="flex min-h-full flex-col pb-5">{detail}</div>
+        </div>
+      )}
     </div>
   );
 }

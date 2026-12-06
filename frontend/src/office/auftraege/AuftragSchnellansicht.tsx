@@ -24,7 +24,7 @@ import { AuftragAnlagenKarte } from "./AuftragAnlagenKarte";
 import { AuftragStatusZeile, DokumenteKarte, EinsaetzeKarte } from "./AuftragBausteine";
 import { AuftragEckdaten, NaechsterSchrittStreifen, abrechnungsartText } from "./AuftragUebersicht";
 import { AuftragZuletzt } from "./AuftragVerlauf";
-import { type AssistentArt, type AuftragReiter, abrechnungZaehler, naechsterSchritt } from "./auftragAbrechnung";
+import { type AssistentArt, type AuftragReiter, naechsterSchritt } from "./auftragAbrechnung";
 
 const PILLE = "inline-flex h-[22px] items-center rounded-[var(--radius-ap-pill)] bg-fill px-2.5 text-meta font-medium text-label2";
 
@@ -181,7 +181,8 @@ export function AuftragSchnellansicht({ auftragId, kopf }: { auftragId: string; 
           reiter={[
             { wert: "uebersicht", label: "Überblick" },
             { wert: "arbeit", label: "Arbeit", zaehler: `${erledigt} / ${gesamt}` },
-            ...(darfAbrechnungSehen ? [{ wert: "abrechnung" as const, label: "Abrechnung", zaehler: abrechnungZaehler(abrechnung.data) }] : []),
+            // Ohne Betrag als Zähler: im schmalen Panel liefe "Verlauf" sonst aus der Leiste.
+            ...(darfAbrechnungSehen ? [{ wert: "abrechnung" as const, label: "Abrechnung" }] : []),
             { wert: "dokumente", label: "Dokumente", zaehler: auftrag.summen?.dokumente },
             { wert: "verlauf", label: "Verlauf", zaehler: auftrag.summen?.verlauf },
           ]}
