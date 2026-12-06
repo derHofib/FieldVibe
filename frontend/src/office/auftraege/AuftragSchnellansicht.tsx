@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, ChevronUp, KeyRound, Mail, Maximize2, MessageSquare, Phone, Plus, Receipt } from "lucide-react";
+import { KeyRound, Mail, MessageSquare, Phone, Plus, Receipt } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -18,6 +18,7 @@ import { istModulAktiv } from "../../utils/module";
 import { auftragLink, istVorgangErledigt } from "../../utils/verknuepfung";
 import { istAnonymisiert, kontaktAnzeigename, telHref } from "../../utils/vorOrt";
 import { RechnungAusAuftragDialog } from "../rechnungen/RechnungAusAuftragDialog";
+import { BlaetternLeiste } from "../Schnellansicht";
 import { AuftragAbrechnungReiter } from "./AuftragAbrechnungReiter";
 import { AuftragAnlagenKarte } from "./AuftragAnlagenKarte";
 import { AuftragStatusZeile, DokumenteKarte, EinsaetzeKarte } from "./AuftragBausteine";
@@ -41,35 +42,14 @@ export function SchnellansichtNavigation({
 }) {
   const navigate = useNavigate();
   return (
-    <div className="flex items-center gap-1.5">
-      <button
-        type="button"
-        onClick={() => onBlaettern(-1)}
-        disabled={index <= 0}
-        aria-label="Vorheriger Auftrag"
-        className="btn-touch rounded-full p-1.5 text-label2 hover:bg-fill hover:text-label disabled:opacity-40"
-      >
-        <ChevronUp size={16} strokeWidth={2} aria-hidden="true" />
-      </button>
-      <button
-        type="button"
-        onClick={() => onBlaettern(1)}
-        disabled={index >= anzahl - 1}
-        aria-label="Nächster Auftrag"
-        className="btn-touch rounded-full p-1.5 text-label2 hover:bg-fill hover:text-label disabled:opacity-40"
-      >
-        <ChevronDown size={16} strokeWidth={2} aria-hidden="true" />
-      </button>
-      {index >= 0 && (
-        <span className="mr-1 text-sekundaer text-label2 tabular-nums">
-          {index + 1} von {anzahl}
-        </span>
-      )}
-      <button type="button" onClick={() => navigate(auftragLink(auftragId))} className="btn-ap">
-        <Maximize2 size={14} strokeWidth={1.75} aria-hidden="true" />
-        Auftrag öffnen
-      </button>
-    </div>
+    <BlaetternLeiste
+      index={index}
+      anzahl={anzahl}
+      onBlaettern={onBlaettern}
+      einheit={{ vorheriger: "Vorheriger Auftrag", naechster: "Nächster Auftrag" }}
+      oeffnenText="Auftrag öffnen"
+      onOeffnen={() => navigate(auftragLink(auftragId))}
+    />
   );
 }
 

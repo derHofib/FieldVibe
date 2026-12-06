@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { CalendarClock, CircleDot, Columns3, FolderKanban, Inbox, LayoutGrid, List, Plus, Rss, UserRound, Users, CalendarX } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { auftraegeApi, kundenApi, projekteApi } from "../../api/endpoints";
@@ -19,6 +19,7 @@ import { useAlleSeitenLaden } from "../../hooks/useVorgangsListe";
 import type { Auftrag } from "../../types";
 import { AUFTRAG_STATUS_LABEL } from "../../utils/verknuepfung";
 import { AnsichtUmschalter, SeitenKopf } from "../OfficeUi";
+import { usePfeilBlaettern } from "../Schnellansicht";
 import { AuftraegeFeed } from "./AuftraegeFeed";
 import { AuftraegeKanban } from "./AuftraegeKanban";
 import { AuftraegeRaster } from "./AuftraegeRaster";
@@ -234,19 +235,7 @@ export function OfficeAuftraegePage() {
     const ziel = auftraege[schnellIndex + richtung];
     if (ziel) setSchnellId(ziel.id);
   };
-  useEffect(() => {
-    if (!schnellId || ansicht !== "tabelle") return;
-    function aufTaste(e: KeyboardEvent) {
-      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-      const el = e.target as HTMLElement | null;
-      if (el?.tagName === "INPUT" || el?.tagName === "TEXTAREA" || el?.tagName === "SELECT" || el?.isContentEditable) return;
-      e.preventDefault();
-      const ziel = auftraege[schnellIndex + (e.key === "ArrowDown" ? 1 : -1)];
-      if (ziel) setSchnellId(ziel.id);
-    }
-    document.addEventListener("keydown", aufTaste);
-    return () => document.removeEventListener("keydown", aufTaste);
-  }, [schnellId, schnellIndex, auftraege, ansicht]);
+  usePfeilBlaettern(!!schnellId && ansicht === "tabelle", schnellBlaettern);
 
   return (
     <div>

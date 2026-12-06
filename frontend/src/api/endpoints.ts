@@ -2257,6 +2257,10 @@ export const projekteApi = {
     start_am?: string | null;
     ende_am?: string | null;
     projektart?: string | null;
+    /** Zeitplan, Boards und Ordner aus der Vorlage (Zeitplan ab start_am, sonst ab heute). */
+    vorlage_id?: string | null;
+    /** Legt gleich einen Auftrag mit dem Projektnamen an (Recht vorgaenge.erstellen). */
+    erster_auftrag?: boolean;
   }) => apiFetch<Projekt>("/api/projekte", { method: "POST", body: JSON.stringify(body) }),
   update: (
     id: string,

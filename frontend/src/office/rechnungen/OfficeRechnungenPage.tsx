@@ -28,6 +28,7 @@ import { AbrechenbarBlock, NeueRechnungStart } from "./AbrechenbarBlock";
 import { RechnungAusAuftragDialog } from "./RechnungAusAuftragDialog";
 import { ErinnernDialog, ZahlungErfassenPopover } from "./RechnungZeilenAktionen";
 import { type RechnungKachel, kachelAusParam, kachelFilter, monatsName, zeilenAktion } from "./rechnungListe";
+import { FilterKachel } from "../ListenBausteine";
 
 const SEITENGROESSE = 50;
 
@@ -52,37 +53,6 @@ function statusVon(r: Rechnung): { ton: StatusKey; label: string } {
   return { ton: STATUS_TON[r.status], label: STATUS_LABEL[r.status] };
 }
 
-function Kachel({
-  label,
-  wert,
-  text,
-  punkt,
-  aktiv,
-  onClick,
-}: {
-  label: string;
-  wert: string;
-  text: string;
-  punkt?: string;
-  aktiv: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={aktiv}
-      onClick={onClick}
-      className={`card-ap min-w-0 px-[18px] py-3.5 text-left hover:bg-fill ${aktiv ? "outline-2 outline-acc" : ""}`}
-    >
-      <span className="flex items-center gap-1.5 truncate text-sekundaer font-medium text-label2">
-        {punkt && <span className={`h-2 w-2 shrink-0 rounded-full ${punkt}`} aria-hidden="true" />}
-        {label}
-      </span>
-      <span className="mt-1 block truncate text-[24px] leading-8 font-semibold tracking-[-0.02em] tabular-nums text-label">{wert}</span>
-      <span className="block truncate text-sekundaer text-label2">{text}</span>
-    </button>
-  );
-}
 
 const anzahlText = (k: BelegKennzahl | undefined, einzahl: string, mehrzahl: string) =>
   k ? `${k.anzahl} ${k.anzahl === 1 ? einzahl : mehrzahl}` : "";
@@ -272,7 +242,7 @@ export function OfficeRechnungenPage() {
 
       <div role="group" aria-label="Kennzahlen" className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
         {darfAuftraegeSehen && (
-          <Kachel
+          <FilterKachel
             label="Abrechenbar"
             wert={abrechenbar.data ? formatEuroBetrag(abrechenbarSumme) : "–"}
             text={abrechenbar.data ? `${abrechenbareAuftraege.length} ${abrechenbareAuftraege.length === 1 ? "Auftrag" : "Aufträge"} fertig` : ""}
@@ -280,21 +250,21 @@ export function OfficeRechnungenPage() {
             onClick={() => setzeKachel("abrechenbar")}
           />
         )}
-        <Kachel
+        <FilterKachel
           label="Entwürfe"
           wert={k ? String(k.entwuerfe.anzahl) : "–"}
           text={k ? `${formatEuroBetrag(k.entwuerfe.betrag)} brutto` : ""}
           aktiv={kachel === "entwuerfe"}
           onClick={() => setzeKachel("entwuerfe")}
         />
-        <Kachel
+        <FilterKachel
           label="Offen"
           wert={k ? formatEuroBetrag(k.offen.betrag) : "–"}
           text={anzahlText(k?.offen, "Rechnung", "Rechnungen")}
           aktiv={kachel === "offen"}
           onClick={() => setzeKachel("offen")}
         />
-        <Kachel
+        <FilterKachel
           label="Überfällig"
           punkt="bg-st-fehlt-dot"
           wert={k ? formatEuroBetrag(k.ueberfaellig.betrag) : "–"}
@@ -302,7 +272,7 @@ export function OfficeRechnungenPage() {
           aktiv={kachel === "ueberfaellig"}
           onClick={() => setzeKachel("ueberfaellig")}
         />
-        <Kachel
+        <FilterKachel
           label={`Bezahlt im ${monatsName()}`}
           punkt="bg-st-erledigt-dot"
           wert={k ? formatEuroBetrag(k.bezahlt_monat.betrag) : "–"}

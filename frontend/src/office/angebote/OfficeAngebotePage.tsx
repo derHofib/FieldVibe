@@ -24,6 +24,7 @@ import { formatEuroBetrag } from "../beleg/belegZeilen";
 import { SeitenKopf } from "../OfficeUi";
 import { SortierbareTabelle, type Spalte } from "../SortierbareTabelle";
 import { type AngebotKachel, angebotKachelAusParam, angebotListenParameter, angebotZeilenAktion } from "./angebotListe";
+import { FilterKachel } from "../ListenBausteine";
 
 const SEITENGROESSE = 50;
 
@@ -90,20 +91,6 @@ function NeuesAngebotForm({ onAbbrechen, onErfolg }: { onAbbrechen: () => void; 
   );
 }
 
-function Kachel({ label, wert, text, aktiv, onClick }: { label: string; wert: string; text: string; aktiv: boolean; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={aktiv}
-      onClick={onClick}
-      className={`card-ap min-w-0 px-[18px] py-3.5 text-left hover:bg-fill ${aktiv ? "outline-2 outline-acc" : ""}`}
-    >
-      <span className="block truncate text-sekundaer font-medium text-label2">{label}</span>
-      <span className="mt-1 block truncate text-[24px] leading-8 font-semibold tracking-[-0.02em] tabular-nums text-label">{wert}</span>
-      <span className="block truncate text-sekundaer text-label2">{text}</span>
-    </button>
-  );
-}
 
 /** Angebote als eigene Liste (Konzept 5.3, früher Umschalter in den Rechnungen): Kacheln über alle Angebote als
  * Filter, Suche und Seiten vom Server, je Zeile Nachfassen bzw. zum Auftrag. */
@@ -251,28 +238,28 @@ export function OfficeAngebotePage() {
       </AnlegenPanel>
 
       <div role="group" aria-label="Kennzahlen" className="mb-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <Kachel
+        <FilterKachel
           label="Entwürfe"
           wert={k ? String(k.entwuerfe.anzahl) : "–"}
           text={k ? `${formatEuroBetrag(k.entwuerfe.netto)} netto` : ""}
           aktiv={kachel === "entwuerfe"}
           onClick={() => setzeKachel("entwuerfe")}
         />
-        <Kachel
+        <FilterKachel
           label="Versendet"
           wert={k ? formatEuroBetrag(k.versendet.netto) : "–"}
           text={k ? `${k.versendet.anzahl} ${k.versendet.anzahl === 1 ? "Angebot" : "Angebote"} offen` : ""}
           aktiv={kachel === "versendet"}
           onClick={() => setzeKachel("versendet")}
         />
-        <Kachel
+        <FilterKachel
           label="Seit 5 Tagen ohne Antwort"
           wert={k ? String(k.ohne_antwort.anzahl) : "–"}
           text={k ? `${formatEuroBetrag(k.ohne_antwort.netto)} netto` : ""}
           aktiv={kachel === "ohne_antwort"}
           onClick={() => setzeKachel("ohne_antwort")}
         />
-        <Kachel
+        <FilterKachel
           label="Angenommen"
           wert={k ? formatEuroBetrag(k.angenommen.netto) : "–"}
           text={k ? `${k.angenommen.anzahl} ${k.angenommen.anzahl === 1 ? "Angebot" : "Angebote"}` : ""}

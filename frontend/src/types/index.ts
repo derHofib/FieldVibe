@@ -3036,6 +3036,12 @@ export interface ProjektVorlage {
   beschreibung: string | null;
   anzahl_elemente: number;
   dauer_tage: number;
+  anzahl_phasen?: number;
+  anzahl_schritte?: number;
+  anzahl_meilensteine?: number;
+  /** Boardnamen bzw. Ordnerpfade für neue Projekte; null = Standard-Ausstattung. */
+  boards?: string[] | null;
+  ordner?: string[] | null;
 }
 
 export interface ProjektVorlageElement {

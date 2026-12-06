@@ -177,3 +177,43 @@ export function faelligText(iso: string | null, ueberfaellig: boolean, tageUeber
   const [j, m, t] = iso.slice(0, 10).split("-").map(Number);
   return new Date(j, m - 1, t).toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" });
 }
+
+/** Kennzahl-Kachel über einer Arbeitsliste, die zugleich Filter ist (Rechnungen, Angebote, Projekte): Klick setzt
+ * bzw. löst den Filter, `punkt` ist die Statusfarbe vor dem Label. Ohne `onClick` ist sie reine Anzeige. */
+export function FilterKachel({
+  label,
+  wert,
+  text,
+  punkt,
+  aktiv = false,
+  onClick,
+}: {
+  label: string;
+  wert: string;
+  text: string;
+  punkt?: string;
+  aktiv?: boolean;
+  onClick?: () => void;
+}) {
+  const inhalt = (
+    <>
+      <span className="flex items-center gap-1.5 truncate text-sekundaer font-medium text-label2">
+        {punkt && <span className={`h-2 w-2 shrink-0 rounded-full ${punkt}`} aria-hidden="true" />}
+        {label}
+      </span>
+      <span className="mt-1 block truncate text-[24px] leading-8 font-semibold tracking-[-0.02em] tabular-nums text-label">{wert}</span>
+      <span className="block truncate text-sekundaer text-label2">{text}</span>
+    </>
+  );
+  if (!onClick) return <div className="card-ap min-w-0 px-[18px] py-3.5">{inhalt}</div>;
+  return (
+    <button
+      type="button"
+      aria-pressed={aktiv}
+      onClick={onClick}
+      className={`card-ap min-w-0 px-[18px] py-3.5 text-left hover:bg-fill ${aktiv ? "outline-2 outline-acc" : ""}`}
+    >
+      {inhalt}
+    </button>
+  );
+}
