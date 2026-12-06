@@ -3,7 +3,7 @@ Kommentare, Aktivitaet, Uebersicht und Mandantentrennung der neuen Tabellen."""
 import asyncio
 import os
 import uuid
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 import pytest
 import pytest_asyncio
@@ -291,7 +291,7 @@ async def test_kommentare_aktivitaet_und_uebersicht(client, make_mandant, make_u
     assert (await client.post(f"/api/projekte/{p['id']}/kommentare", headers=h, json={"text": "  "})).status_code == 422
 
     akt = (await client.get(f"/api/projekte/{p['id']}/aktivitaet?limit=5", headers=h)).json()
-    assert akt[0]["art"] == "kommentar" and akt[0]["titel"] or akt[0]["text"]
+    assert akt[0]["art"] == "kommentar" and akt[0]["text"] == "Baustart bestätigt" and akt[0]["autor_name"] == admin.name
 
     board = (await boards(client, h, p["id"]))["kanban"][0]
     spalten = await _spalten(client, h, p["id"], board["id"])
@@ -457,3 +457,25 @@ async def test_migration_0133_backfill_board_aufgaben_nummern_und_downgrade(make
             assert not conn.execute(text("SELECT to_regclass('projekt_boards')")).scalar_one()
     finally:
         engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_aktivitaet_fuehrt_quellen_zusammen_und_sortiert(client, make_mandant, make_user, make_kunde):
+    mandant, admin, h = await admin_kopf(client, make_mandant, make_user)
+    kunde = await make_kunde(mandant=mandant)
+    p = await projekt_anlegen(client, h, "Aktiv", kunde_id=str(kunde.id))
+    auftrag = (await client.post("/api/auftraege", headers=h, json={"titel": "A", "kunde_id": str(kunde.id), "projekt_id": p["id"]})).json()
+    assert (await client.post(f"/api/auftraege/{auftrag['id']}/kommentare", headers=h, json={"body": "Material bestellt"})).status_code == 201
+    await client.post(f"/api/projekte/{p['id']}/kommentare", headers=h, json={"text": "Projektnotiz"})
+    spalte = (await _spalten(client, h, p["id"]))[0]
+    karte = await _karte(client, h, p["id"], spalte["id"], "Erledigte Karte")
+    await client.patch(f"/api/projekt-aufgaben/{karte['id']}", headers=h, json={"erledigt": True})
+    await client.post(f"/api/projekte/{p['id']}/bautagebuch", headers=h, json={"datum": str(date.today())})
+
+    akt = (await client.get(f"/api/projekte/{p['id']}/aktivitaet?limit=20", headers=h)).json()
+    assert {"kommentar", "auftrag_verlauf", "karte_erledigt", "bautagebuch"} <= {a["art"] for a in akt}
+    zeiten = [a["zeit"] for a in akt]
+    assert [datetime.fromisoformat(z) for z in zeiten] == sorted((datetime.fromisoformat(z) for z in zeiten), reverse=True)
+    verlauf = next(a for a in akt if a["art"] == "auftrag_verlauf")
+    assert verlauf["auftragsnummer"] == auftrag["auftragsnummer"] and verlauf["text"] == "Material bestellt"
+    assert len((await client.get(f"/api/projekte/{p['id']}/aktivitaet?limit=2", headers=h)).json()) == 2

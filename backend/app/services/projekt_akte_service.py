@@ -518,5 +518,9 @@ async def aktivitaet(
     )
     for eintrag, uid in autoren:
         eintrag.autor_name = namen.get(uid) if uid else None
+    for eintrag in eintraege:
+        # vorgang_events.created_at ist ohne Zeitzone (UTC) gespeichert; ohne Angleichen scheitert der Vergleich.
+        if eintrag.zeit.tzinfo is None:
+            eintrag.zeit = eintrag.zeit.replace(tzinfo=timezone.utc)
     eintraege.sort(key=lambda e: e.zeit, reverse=True)
     return eintraege[:limit]

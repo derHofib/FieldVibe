@@ -203,6 +203,9 @@ async def update_eintrag(
     eintrag = await svc.eintrag_laden(session, projekt_id, eintrag_id)
     svc.require_entwurf(eintrag)
     aenderungen = body.model_dump(exclude_unset=True, mode="json")
+    if aenderungen.get("wetter") is not None:
+        # exclude_unset laesst den Default weg; von Hand gesetztes Wetter wird als solches gekennzeichnet.
+        aenderungen["wetter"].setdefault("quelle", "hand")
     if "foto_refs" in aenderungen:
         await svc.foto_refs_pruefen(session, projekt_id, aenderungen["foto_refs"] or [])
     for feld, wert in aenderungen.items():

@@ -1,7 +1,7 @@
 import uuid
 from datetime import date, datetime, time
 
-from sqlalchemy import CheckConstraint, Date, ForeignKey, Integer, Text, Time, UniqueConstraint, func
+from sqlalchemy import DateTime, CheckConstraint, Date, ForeignKey, Integer, Text, Time, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -33,7 +33,7 @@ class ProjektMitglied(Base):
         UUID(as_uuid=True), ForeignKey("partner.id", ondelete="CASCADE"), nullable=True
     )
     rolle: Mapped[str | None] = mapped_column(Text, nullable=True)
-    created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
 
 class BautagebuchEintrag(TimestampMixin, Base):
@@ -63,7 +63,7 @@ class BautagebuchEintrag(TimestampMixin, Base):
     anordnungen: Mapped[str | None] = mapped_column(Text, nullable=True)
     foto_refs: Mapped[list] = mapped_column(JSONB, nullable=False, default=list, server_default="[]")
     status: Mapped[str] = mapped_column(Text, nullable=False, default="entwurf", server_default="entwurf")
-    abgeschlossen_am: Mapped[datetime | None] = mapped_column(nullable=True)
+    abgeschlossen_am: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     abgeschlossen_von: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)
     unterschrift: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     nachtraege: Mapped[list] = mapped_column(JSONB, nullable=False, default=list, server_default="[]")
@@ -86,7 +86,7 @@ class BautagebuchBehinderung(TimestampMixin, Base):
     ursache: Mapped[str] = mapped_column(Text, nullable=False)
     folgen: Mapped[str | None] = mapped_column(Text, nullable=True)
     angezeigt_an: Mapped[str | None] = mapped_column(Text, nullable=True)
-    angezeigt_am: Mapped[datetime | None] = mapped_column(nullable=True)
+    angezeigt_am: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     mail_message_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("mail_messages.id", ondelete="SET NULL"), nullable=True
     )

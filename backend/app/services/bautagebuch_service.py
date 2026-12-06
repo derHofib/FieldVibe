@@ -76,6 +76,8 @@ async def vorschlag(session: AsyncSession, projekt: Projekt, tag: date) -> dict:
     if not einsaetze:
         return leer
     von, bis = tagesbeginn_utc(tag), tagesende_utc(tag)
+    # vorgang_events.created_at ist ohne Zeitzone gespeichert (UTC).
+    von_naiv, bis_naiv = von.replace(tzinfo=None), bis.replace(tzinfo=None)
 
     zeiten = (
         await session.execute(
@@ -119,8 +121,8 @@ async def vorschlag(session: AsyncSession, projekt: Projekt, tag: date) -> dict:
             select(VorgangEvent).where(
                 VorgangEvent.vorgang_id.in_(einsaetze),
                 VorgangEvent.event_type.in_(("kommentar", "foto")),
-                VorgangEvent.created_at >= von,
-                VorgangEvent.created_at < bis,
+                VorgangEvent.created_at >= von_naiv,
+                VorgangEvent.created_at < bis_naiv,
             ).order_by(VorgangEvent.id)
         )
     ).scalars().all()
