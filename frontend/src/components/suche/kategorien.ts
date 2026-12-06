@@ -91,7 +91,7 @@ export function zielPfad(
     case "auftrag":
       return `/auftraege/${encodeURIComponent(id)}`;
     case "projekt":
-      return `/projekte?projekt=${encodeURIComponent(id)}`;
+      return `/projekte/${encodeURIComponent(id)}`;
     // Die Telefonate-Liste kennt keinen Öffnen-Parameter, nur die Suche über `q`.
     case "telefonat":
       return `/telefonate?q=${encodeURIComponent(titel)}`;
