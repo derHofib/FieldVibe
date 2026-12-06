@@ -12,7 +12,27 @@ const mocks = vi.hoisted(() => ({ list: vi.fn(), get: vi.fn() }));
 
 vi.mock("../SeitenKopfSymbole", () => ({ SeitenKopfSymbole: () => null }));
 vi.mock("../../api/endpoints", () => ({
-  auftraegeApi: { list: (...a: unknown[]) => mocks.list(...a), get: (...a: unknown[]) => mocks.get(...a) },
+  auftraegeApi: {
+    list: (...a: unknown[]) => mocks.list(...a),
+    get: (...a: unknown[]) => mocks.get(...a),
+    verlauf: () => Promise.resolve([]),
+    dokumente: () => Promise.resolve([]),
+    anlagen: () => Promise.resolve([]),
+    abrechnung: () => new Promise(() => undefined),
+  },
+  vorOrtApi: {
+    listeFuerZiel: () =>
+      Promise.resolve([
+        {
+          zuordnung_id: "z1",
+          kontakt: { id: "c1", name: "Horst Brandt", rolle: "hausmeister", telefon: "0171 555 01 77", email: null, einheit: null, hinweis: "Zufahrt über Hofseite", anonymisiert_am: null },
+          ist_hauptkontakt: true,
+          herkunft: "auftrag",
+          herkunft_id: "a1",
+          herkunft_titel: "",
+        },
+      ]),
+  },
   projekteApi: { list: () => Promise.resolve([]) },
   kundenApi: { list: () => Promise.resolve([]) },
   gespeicherteFilterApi: { list: () => Promise.resolve([]) },
@@ -89,13 +109,24 @@ describe("OfficeAuftraegePage", () => {
     }
   });
 
-  it("Feed: Zeile mit Nummer, Kunde, Statuspille und Einsatz-Fortschritt, rechts die Informationsansicht", async () => {
+  it("Feed: Zeile mit Nummer, Kunde, Statuspille und Einsatz-Fortschritt, rechts die Schnellansicht", async () => {
     rendern();
     expect(await screen.findByText("Titel A-00051")).toBeInTheDocument();
     expect(screen.getAllByText("1 / 4 Einsätze").length).toBe(2);
     expect(screen.getByText(/A-00051 · Hausverwaltung Rheinblick/)).toBeInTheDocument();
     expect(await screen.findByRole("button", { name: "Auftrag öffnen" })).toBeInTheDocument();
+    expect(screen.getByText("1 von 2")).toBeInTheDocument();
     expect(mocks.get).toHaveBeenCalledWith("a1");
+    const reiter = within(await screen.findByRole("tablist", { name: "Auftrag kompakt" }));
+    expect(reiter.getAllByRole("tab").map((t) => /^[A-Za-zÜü]+/.exec(t.textContent ?? "")?.[0])).toEqual([
+      "Überblick", "Arbeit", "Abrechnung", "Dokumente", "Verlauf",
+    ]);
+    expect(await screen.findByRole("link", { name: "Horst Brandt anrufen" })).toHaveAttribute("href", "tel:01715550177");
+    expect(screen.getByText("Zufahrt über Hofseite")).toBeInTheDocument();
+    for (const name of [/Einsatz$/, /Kommentar/]) expect(screen.getAllByRole("button", { name }).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("button", { name: "Nächster Auftrag" }));
+    expect(await screen.findByText("2 von 2")).toBeInTheDocument();
+    expect(mocks.get).toHaveBeenCalledWith("a2");
   });
 
   it("Ohne Einsatzplanung blendet Aufträge mit nächstem Termin aus", async () => {
@@ -120,11 +151,16 @@ describe("OfficeAuftraegePage", () => {
     expect(await screen.findByTestId("ort")).toHaveTextContent("/neu");
   });
 
-  it("Liste: Zeilenklick öffnet die Auftragsseite", async () => {
+  it("Liste: Zeilenklick öffnet die Schnellansicht, Pfeiltasten blättern, Öffnen führt zur Auftragsseite", async () => {
     rendern();
     await screen.findByText("Titel A-00051");
     fireEvent.click(screen.getByRole("button", { name: "Liste" }));
-    fireEvent.click(await screen.findByText("Ohne Termin"));
+    fireEvent.click(await screen.findByText("Titel A-00051"));
+    const panel = within(await screen.findByRole("dialog", { name: "A-00051" }));
+    expect(panel.getByText("1 von 2")).toBeInTheDocument();
+    fireEvent.keyDown(document.body, { key: "ArrowDown" });
+    expect(await screen.findByRole("dialog", { name: "A-00052" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Auftrag öffnen" }));
     expect(await screen.findByTestId("ort")).toHaveTextContent("/auftraege/a2");
   });
 

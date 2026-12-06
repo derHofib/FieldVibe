@@ -48,7 +48,7 @@ function belegStatus(b: AuftragBeleg): { ton: StatusKey; text: string } {
 const belegPfad = (b: AuftragBeleg) => (b.art === "angebot" ? `/angebote/${b.id}` : `/rechnungen/${b.id}`);
 const belegArt = (b: AuftragBeleg) => (b.art === "angebot" ? "Angebot" : RECHNUNGSART_LABEL[b.rechnungsart ?? "rechnung"]);
 
-function Abrechnungsstand({ a }: { a: AuftragAbrechnung }) {
+function Abrechnungsstand({ a, kompakt = false }: { a: AuftragAbrechnung; kompakt?: boolean }) {
   const wert = Number(a.auftragswert_netto ?? 0);
   const abgerechnet = Number(a.abgerechnet_netto);
   const bezahlt = Number(a.bezahlt_netto);
@@ -70,7 +70,7 @@ function Abrechnungsstand({ a }: { a: AuftragAbrechnung }) {
 
   return (
     <Karte titel="Abrechnungsstand" aktion={<span className="text-sekundaer text-label3">alle Beträge netto</span>}>
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className={`grid grid-cols-2 gap-4 ${kompakt ? "" : "lg:grid-cols-4"}`}>
         {spalte("Auftragswert", a.auftragswert_netto != null ? euroGenau(wert) : "–", a.angebot_nummer ? `Angebot ${a.angebot_nummer}` : "kein Angebot")}
         {spalte(
           "Abgerechnet",
@@ -105,7 +105,17 @@ function Abrechnungsstand({ a }: { a: AuftragAbrechnung }) {
   );
 }
 
-function Belege({ a, darfErstellen, onAssistent }: { a: AuftragAbrechnung; darfErstellen: boolean; onAssistent: (art: AssistentArt) => void }) {
+function Belege({
+  a,
+  darfErstellen,
+  onAssistent,
+  kompakt = false,
+}: {
+  a: AuftragAbrechnung;
+  darfErstellen: boolean;
+  onAssistent: (art: AssistentArt) => void;
+  kompakt?: boolean;
+}) {
   const navigate = useNavigate();
   const abschlagMoeglich = rechnungsArten(a).find((x) => x.art === "abschlag")?.moeglich;
   return (
@@ -130,22 +140,24 @@ function Belege({ a, darfErstellen, onAssistent }: { a: AuftragAbrechnung; darfE
             const st = belegStatus(b);
             return (
               <li key={`${b.art}-${b.id}`} className="flex items-center gap-3 border-t-[0.5px] border-sep px-4 py-2.5">
-                <SymbolKachel icon={b.art === "angebot" ? FileText : Receipt} groesse={30} />
+                {!kompakt && <SymbolKachel icon={b.art === "angebot" ? FileText : Receipt} groesse={30} />}
                 <button type="button" onClick={() => navigate(belegPfad(b))} className="min-w-0 flex-1 truncate text-left text-fliess">
                   <span className="font-semibold text-label">{belegArt(b)}</span>{" "}
                   <span className="text-label2 tabular-nums">{b.status === "entwurf" && b.art === "rechnung" ? "Entwurf" : b.nummer}</span>
                 </button>
                 <StatusPille status={st.ton} label={st.text} />
-                <span className="w-28 text-right font-semibold tabular-nums text-label">{euroGenau(b.netto)}</span>
-                <span className="w-36 text-right">
-                  {b.status === "entwurf" ? (
-                    <button type="button" onClick={() => navigate(belegPfad(b))} className="btn-ap">
-                      Weiter bearbeiten
-                    </button>
-                  ) : b.art === "rechnung" && Number(b.offen ?? 0) > 0 && !b.ist_storno ? (
-                    <span className="text-sekundaer text-label2">{euroGenau(b.offen ?? 0)} offen</span>
-                  ) : null}
-                </span>
+                <span className={`${kompakt ? "" : "w-28"} text-right font-semibold tabular-nums text-label`}>{euroGenau(b.netto)}</span>
+                {!kompakt && (
+                  <span className="w-36 text-right">
+                    {b.status === "entwurf" ? (
+                      <button type="button" onClick={() => navigate(belegPfad(b))} className="btn-ap">
+                        Weiter bearbeiten
+                      </button>
+                    ) : b.art === "rechnung" && Number(b.offen ?? 0) > 0 && !b.ist_storno ? (
+                      <span className="text-sekundaer text-label2">{euroGenau(b.offen ?? 0)} offen</span>
+                    ) : null}
+                  </span>
+                )}
               </li>
             );
           })}
@@ -344,18 +356,30 @@ export function AuftragAbrechnungReiter({
   fehler,
   onErneut,
   onAssistent,
+  kompakt = false,
 }: {
   auftrag: AuftragDetail;
   abrechnung: AuftragAbrechnung | undefined;
   fehler: unknown;
   onErneut: () => void;
   onAssistent: (art: AssistentArt) => void;
+  /** Schmale Schnellansicht: nur Stand, Belege und offene Posten untereinander. */
+  kompakt?: boolean;
 }) {
   const { hatRecht } = useAuth();
   const aktualisieren = useAuftragAktualisieren(auftrag.id);
   const darfErstellen = hatRecht("abrechnung", "erstellen") && !!auftrag.kunde_id;
   if (fehler && !abrechnung) return <FehlerZustand fehler={fehler} was="Die Abrechnung" onErneut={onErneut} />;
   if (!abrechnung) return <p className="py-10 text-center text-fliess text-label2">Lädt…</p>;
+  if (kompakt) {
+    return (
+      <div className="space-y-4">
+        <Abrechnungsstand a={abrechnung} kompakt />
+        <Belege a={abrechnung} darfErstellen={darfErstellen} onAssistent={onAssistent} kompakt />
+        <NochNichtAbgerechnet a={abrechnung} darfErstellen={darfErstellen} onAssistent={onAssistent} />
+      </div>
+    );
+  }
   return (
     <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(320px,400px)]">
       <div className="min-w-0 space-y-4">

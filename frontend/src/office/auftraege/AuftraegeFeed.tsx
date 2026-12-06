@@ -6,11 +6,11 @@ import { istUeberfaellig, tageSeit } from "../../config/vorgangDarstellung";
 import type { Auftrag } from "../../types";
 import { AUFTRAG_STATUS_LABEL, auftragStatusZuToken } from "../../utils/verknuepfung";
 import { ListeDetailRahmen, ListenGruppenKopf, ListenZeile, faelligText } from "../ListenBausteine";
-import { AuftragInfoKompakt } from "./AuftragInfoKompakt";
 import { ZustaendigeAvatare } from "./AuftragBausteine";
+import { AuftragSchnellansicht, SchnellansichtNavigation } from "./AuftragSchnellansicht";
 import { einsaetzeErledigt, einsaetzeGesamt, type AuftragsGruppeAnzeige } from "./auftragDarstellung";
 
-/** Gruppierte Auftragsliste links, Informationsansicht des gewählten Auftrags rechts. Pfeiltasten blättern durch die
+/** Gruppierte Auftragsliste links, Schnellansicht des gewählten Auftrags rechts. Pfeiltasten blättern durch die
  * Liste, solange kein Formularfeld den Fokus hält. */
 export function AuftraegeFeed({
   gruppen,
@@ -43,6 +43,12 @@ export function AuftraegeFeed({
     document.addEventListener("keydown", aufTaste);
     return () => document.removeEventListener("keydown", aufTaste);
   }, [flach, aktiv]);
+
+  const aktivIndex = flach.findIndex((a) => a.id === aktiv);
+  const blaettern = (richtung: -1 | 1) => {
+    const ziel = flach[aktivIndex + richtung];
+    if (ziel) setGewaehlt(ziel.id);
+  };
 
   useEffect(() => {
     aktivRef.current?.scrollIntoView?.({ block: "nearest" });
@@ -118,7 +124,21 @@ export function AuftraegeFeed({
           )}
         </>
       }
-      detail={aktiv ? <AuftragInfoKompakt auftragId={aktiv} /> : <p className="py-10 text-center text-sekundaer text-label2">Links einen Auftrag auswählen.</p>}
+      detail={
+        aktiv ? (
+          <AuftragSchnellansicht
+            auftragId={aktiv}
+            kopf={
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-zeile font-semibold tabular-nums text-label">{flach[aktivIndex]?.auftragsnummer ?? "Auftrag"}</span>
+                <SchnellansichtNavigation auftragId={aktiv} index={aktivIndex} anzahl={flach.length} onBlaettern={blaettern} />
+              </div>
+            }
+          />
+        ) : (
+          <p className="py-10 text-center text-sekundaer text-label2">Links einen Auftrag auswählen.</p>
+        )
+      }
     />
   );
 }
