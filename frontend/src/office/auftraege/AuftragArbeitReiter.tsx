@@ -258,7 +258,7 @@ export function AuftragArbeitReiter({ auftrag, darfAnlegen }: { auftrag: Auftrag
                             </button>
                           )}
                         </td>
-                        <td className="max-w-0 py-2.5 pr-3">
+                        <td className="w-full max-w-0 py-2.5 pr-3">
                           <button
                             type="button"
                             onClick={() => (e.nur_kurz ? undefined : umschalten(e.id))}
@@ -319,9 +319,7 @@ export function AuftragArbeitReiter({ auftrag, darfAnlegen }: { auftrag: Auftrag
             </p>
           )}
         </Karte>
-        <Karte>
-          <AuftragAnlagenKarte auftragId={auftrag.id} />
-        </Karte>
+        <AuftragAnlagenKarte auftragId={auftrag.id} />
       </div>
     </div>
   );
