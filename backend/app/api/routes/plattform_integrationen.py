@@ -13,6 +13,11 @@ from app.schemas.plattform_integration import (
     PlattformIntegrationUpdate,
 )
 
+# Der Dateispeicher hat eine eigene Route (dateispeicher.py): config/secret_ref dieser Zeile tragen
+# Zustand und Zugangsdaten und duerfen weder in der generischen Liste erscheinen noch hier
+# angelegt, geaendert oder geloescht werden.
+_EIGENE_ROUTE = ("objektspeicher",)
+
 router = APIRouter(
     prefix="/api/plattform/integrationen",
     tags=["plattform"],
@@ -34,7 +39,11 @@ def _to_read_model(integration: PlattformIntegration) -> PlattformIntegrationRea
 
 @router.get("", response_model=list[PlattformIntegrationRead])
 async def list_plattform_integrationen(session: AsyncSession = Depends(get_db)) -> list[PlattformIntegrationRead]:
-    result = await session.execute(select(PlattformIntegration).order_by(PlattformIntegration.typ))
+    result = await session.execute(
+        select(PlattformIntegration)
+        .where(PlattformIntegration.typ.notin_(_EIGENE_ROUTE))
+        .order_by(PlattformIntegration.typ)
+    )
     return [_to_read_model(i) for i in result.scalars().all()]
 
 
@@ -42,6 +51,11 @@ async def list_plattform_integrationen(session: AsyncSession = Depends(get_db)) 
 async def create_plattform_integration(
     body: PlattformIntegrationCreate, session: AsyncSession = Depends(get_db)
 ) -> PlattformIntegrationRead:
+    if body.typ in _EIGENE_ROUTE:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Der Dateispeicher wird auf der Karte „Dateispeicher“ eingestellt.",
+        )
     if body.typ not in PLATTFORM_INTEGRATION_TYPEN:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -66,7 +80,7 @@ async def update_plattform_integration(
     session: AsyncSession = Depends(get_db),
 ) -> PlattformIntegrationRead:
     integration = await session.get(PlattformIntegration, integration_id)
-    if integration is None:
+    if integration is None or integration.typ in _EIGENE_ROUTE:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Integration nicht gefunden")
 
     changes = body.model_dump(exclude_unset=True, exclude={"secret"})
@@ -90,7 +104,7 @@ async def delete_plattform_integration(
     integration_id: UUID, session: AsyncSession = Depends(get_db)
 ) -> None:
     integration = await session.get(PlattformIntegration, integration_id)
-    if integration is None:
+    if integration is None or integration.typ in _EIGENE_ROUTE:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Integration nicht gefunden")
     await session.delete(integration)
     await session.flush()

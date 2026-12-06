@@ -71,9 +71,9 @@ function ScrollRahmen({ children }: { children: ReactNode }) {
 }
 
 function herkunft(a: VorgangAnlage, vorgangStandortId: string | null): string {
-  if (a.erstellt_in_vorgang) return "in diesem Vorgang angelegt";
+  if (a.erstellt_in_vorgang) return "in diesem Einsatz angelegt";
   if (vorgangStandortId && a.standort_id === vorgangStandortId) return "vom Standort übernommen";
-  return "dem Vorgang zugeordnet";
+  return "dem Einsatz zugeordnet";
 }
 
 export type AnlagenKartenVariante = "karte" | "reiter";
@@ -118,7 +118,7 @@ function ZeilenMenue({
       ? [{ label: "Bearbeiten", icon: Pencil, onSelect: () => props.onBearbeiten(anlage) }]
       : []),
     ...(props.kannBearbeiten
-      ? [{ label: "Aus Vorgang entfernen", icon: Trash2, destruktiv: true, onSelect: () => props.onEntfernen(anlage) }]
+      ? [{ label: "Aus Einsatz entfernen", icon: Trash2, destruktiv: true, onSelect: () => props.onEntfernen(anlage) }]
       : []),
   ];
   if (items.length === 0) return null;
@@ -326,7 +326,7 @@ export function AnlagenKarte(props: AnlagenKarteProps) {
           <p className={`text-fliess text-label2 ${office ? "" : "px-4 pb-3.5"}`}>Anlagen werden geladen…</p>
         ) : leer ? (
           <p className={`text-fliess text-label2 ${office ? "" : "px-4 pb-3.5"}`}>
-            Diesem Vorgang sind noch keine Anlagen zugeordnet.
+            Diesem Einsatz sind noch keine Anlagen zugeordnet.
           </p>
         ) : office ? (
           <Tabelle {...props} />

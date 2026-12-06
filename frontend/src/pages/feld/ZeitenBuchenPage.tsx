@@ -323,7 +323,7 @@ export function ZeitenBuchenPage({ layout = "kompakt" }: { layout?: "kompakt" | 
                 }}
                 className="rounded-sm font-semibold text-tint hover:underline"
               >
-                {e.vorgangsnummer ?? "Vorgang"}
+                {e.vorgangsnummer ?? "Einsatz"}
               </button>
             ) : (
               (ZEITERFASSUNG_KATEGORIE_LABEL[e.kategorie] ?? e.kategorie)
@@ -380,7 +380,7 @@ export function ZeitenBuchenPage({ layout = "kompakt" }: { layout?: "kompakt" | 
         <SeitenKopf titel="Zeiten buchen" anzahl={buchbareEintraege.length}>
           <label className="flex items-center gap-2 text-sekundaer font-medium text-label">
             <input type="checkbox" checked={gruppiert} onChange={(e) => setGruppiert(e.target.checked)} className="h-4 w-4" />
-            Nach Vorgang gruppieren
+            Nach Einsatz gruppieren
           </label>
           <button
             onClick={filterZuruecksetzen}
@@ -429,7 +429,7 @@ export function ZeitenBuchenPage({ layout = "kompakt" }: { layout?: "kompakt" | 
                   {spaltenKopf("Datum", "datum")}
                   {spaltenKopf("Zeit")}
                   {spaltenKopf("Techniker", "techniker")}
-                  {spaltenKopf("Vorgang", "vorgang")}
+                  {spaltenKopf("Einsatz", "vorgang")}
                   {spaltenKopf("Kunde / Auftrag / Projekt")}
                   {spaltenKopf("Tätigkeit")}
                   {spaltenKopf("Dauer", "dauer", true)}
@@ -449,7 +449,7 @@ export function ZeitenBuchenPage({ layout = "kompakt" }: { layout?: "kompakt" | 
                                   onClick={() => navigate(`/vorgaenge/${gruppe.vorgangId}`)}
                                   className="shrink-0 rounded-sm text-sekundaer font-semibold text-tint hover:underline"
                                 >
-                                  {gruppe.vorgangsnummer ?? "Vorgang"}
+                                  {gruppe.vorgangsnummer ?? "Einsatz"}
                                 </button>
                               ) : (
                                 <span className="shrink-0 text-sekundaer font-semibold text-label">{gruppe.kategorieLabel}</span>
@@ -537,7 +537,7 @@ export function ZeitenBuchenPage({ layout = "kompakt" }: { layout?: "kompakt" | 
                         onClick={() => navigate(`/vorgaenge/${gruppe.vorgangId}`)}
                         className="link-fein truncate text-sekundaer font-semibold text-label"
                       >
-                        {gruppe.vorgangsnummer ?? "Vorgang"}
+                        {gruppe.vorgangsnummer ?? "Einsatz"}
                       </button>
                     ) : (
                       <span className="truncate text-fliess font-semibold text-label">{gruppe.kategorieLabel}</span>
@@ -917,7 +917,7 @@ function TimerTabelle({
         <thead className="border-b border-sepstrong text-sekundaer text-label2">
           <tr>
             <th scope="col" className="px-3 py-2 text-left text-meta font-medium">Techniker</th>
-            <th scope="col" className="px-3 py-2 text-left text-meta font-medium">Vorgang</th>
+            <th scope="col" className="px-3 py-2 text-left text-meta font-medium">Einsatz</th>
             <th scope="col" className="px-3 py-2 text-left text-meta font-medium">Seit</th>
             <th scope="col" className="px-3 py-2 text-right text-meta font-medium">Laufzeit</th>
             <th scope="col" className="px-3 py-2 text-right"><span className="sr-only">Aktion</span></th>

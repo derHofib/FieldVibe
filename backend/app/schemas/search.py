@@ -23,6 +23,9 @@ class SearchHit(BaseModel):
     betrag: Decimal | None = None
     datum: date | None = None
     zusatz: str | None = None
+    # Bei Vorgangstreffern (Einsaetzen): der Auftrag, in dem sie oeffnen.
+    auftrag_id: UUID | None = None
+    auftragsnummer: str | None = None
 
 
 class SearchResponse(BaseModel):

@@ -105,9 +105,11 @@ async def _auftrag(z, id_: str, umfang: str) -> dict[str, Any]:
     auftrag = await api_get(z, f"/api/auftraege/{id_}")
     if umfang == "kurz":
         return bereinigen({"auftrag": auftrag})
-    vorgaenge = await _optional(api_get(z, "/api/vorgaenge", {"auftrag_id": id_, "limit": _VORGAENGE_API_LIMIT}))
+    # AuftragDetail enthaelt Einsaetze und Summen schon; die Dokumentliste (Angebote, Rechnungen, Formulare, Fotos ...)
+    # kommt aus der Sammelroute und ist hoechstens so lang wie die Rechte des Nutzers es zulassen.
     kontakte = _kontakte_fuer_ki(await _optional(api_get(z, f"/api/auftraege/{id_}/vor-ort-kontakte")))
-    ergebnis = {"auftrag": auftrag, "vor_ort_kontakte": kontakte, "vorgaenge": _seite(vorgaenge)}
+    dokumente = await _optional(api_get(z, f"/api/auftraege/{id_}/dokumente"))
+    ergebnis = {"auftrag": auftrag, "vor_ort_kontakte": kontakte, "dokumente": _seite(dokumente)}
     if umfang == "verlauf":
         ergebnis["aufgaben"] = _seite(await _optional(api_get(z, "/api/projekt-aufgaben", {"auftrag_id": id_})))
     return bereinigen(ergebnis)
@@ -261,9 +263,13 @@ class VorgangFilter(_Filter):
 
 
 class AuftragFilter(_Filter):
-    status: Literal["offen", "in_arbeit", "abgeschlossen", "storniert"] | None = None
+    status: Literal["angebot", "offen", "in_arbeit", "abgeschlossen", "abgerechnet", "storniert"] | None = None
+    nur_offen: bool | None = None
     kunde_id: str | None = None
     projekt_id: str | None = None
+    q: str | None = None
+    mir_zugewiesen: bool | None = None
+    ueberfaellig: bool | None = None
 
 
 class ProjektFilter(_Filter):
@@ -365,7 +371,13 @@ async def _auflisten(z, typ: str, f: dict[str, Any], seite: int) -> dict[str, An
         )
         return seite_aus(liste, seite, quelle_abgeschnitten=len(liste) >= _VORGAENGE_API_LIMIT)
     if typ == "auftrag":
-        return seite_aus(_liste(await api_get(z, "/api/auftraege", f)), seite)
+        params = {
+            **f,
+            "nur_offen": _bool(f.get("nur_offen")),
+            "mir_zugewiesen": _bool(f.get("mir_zugewiesen")),
+            "ueberfaellig": _bool(f.get("ueberfaellig")),
+        }
+        return seite_aus(_liste(await api_get(z, "/api/auftraege", params)), seite)
     if typ == "projekt":
         return seite_aus(_liste(await api_get(z, "/api/projekte", f)), seite)
     if typ == "aufgabe":
@@ -443,11 +455,11 @@ def registrieren(mcp: MCPServer) -> None:
         name="suchen",
         title="In FieldVibe suchen",
         description=(
-            "Volltextsuche als Einstieg: findet Kunden (Name/Kundennummer), Vorgänge, Anlagen, "
-            "Rechnungen, Kontakte vor Ort (Mieter, Bauherr, Hausmeister; Typ vor_ort_kontakt, die ID ist die "
+            "Volltextsuche als Einstieg: findet Kunden (Name/Kundennummer), Aufträge (mit Nummer A-…), Einsätze "
+            "(Vorgänge, Nummer V-…), Anlagen, Rechnungen, Kontakte vor Ort (Mieter, Bauherr, Hausmeister; Typ vor_ort_kontakt, die ID ist die "
             "des Kontakts, kunde_id der Auftraggeber) und Tags (Suchtext mit # beginnen). "
             "Liefert je Kategorie die besten Treffer mit ID, die dann mit lesen geöffnet werden "
-            "(Aufträge und Projekte findest du mit auflisten). "
+            "(Projekte findest du mit auflisten). "
             "Sichtbar ist nur, was der Nutzer auch in der App sehen darf."
         ),
         annotations=NUR_LESEN,
@@ -455,7 +467,7 @@ def registrieren(mcp: MCPServer) -> None:
     async def suchen(
         text: Annotated[str, Field(min_length=1, description="Suchtext, z. B. Kundenname oder Titel.")],
         typ: Annotated[
-            Literal["kunde", "anlage", "vorgang", "rechnung", "vor_ort_kontakt", "tag"] | None,
+            Literal["kunde", "anlage", "auftrag", "vorgang", "rechnung", "vor_ort_kontakt", "tag"] | None,
             Field(description="Optional nur diese Kategorie."),
         ] = None,
     ) -> dict[str, Any]:
@@ -470,9 +482,10 @@ def registrieren(mcp: MCPServer) -> None:
         name="lesen",
         title="Datensatz lesen",
         description=(
-            "Liest einen Datensatz per ID. typ: vorgang (das Ticket/der Einsatz mit Verlauf, Mängeln, Protokollen, "
-            "Kontakten vor Ort; das, was im Alltag „Auftrag“ heißt), auftrag (die übergeordnete Entität, die mehrere "
-            "Vorgänge bündelt, samt Vorgängen), projekt (Kanban-Spalten, Aufgaben, Aufträge), aufgabe, kunde (mit "
+            "Liest einen Datensatz per ID. typ: auftrag (die Akte A-…: Kopf, alle Einsätze, Summen für Zeit, Wert und "
+            "Abgerechnetes, Kontakte vor Ort und die Dokumentliste mit Angeboten, Rechnungen, Protokollen, Fotos), "
+            "vorgang (ein Einsatz im Auftrag mit Verlauf, Mängeln, Protokollen, "
+            "Kontakten vor Ort), projekt (Kanban-Spalten, Aufgaben, Aufträge), aufgabe, kunde (mit "
             "Standorten, Anlagen, Betreuung), anlage (Betriebsmittel mit Historie und Prüfzyklen), kontakt_vor_ort "
             "(braucht zusätzlich kunde_id), termin, telefonat, formular (ausgefülltes Protokoll mit Werten, Abschnitten, "
             "Grenzwert-Markierung und fehlenden Pflichtfeldern), vorlage (Aufbau einer Protokoll-Vorlage), angebot, "
@@ -507,10 +520,12 @@ def registrieren(mcp: MCPServer) -> None:
         description=(
             "Listet Datensätze eines Typs, gefiltert über `filter` (Objekt; unbekannte Filter werden mit der Liste der "
             "erlaubten abgelehnt). Je Seite höchstens 100 Einträge (seite). Typen und Filter: "
-            "vorgang (das Ticket/der Einsatz, nicht die Entität Auftrag; neueste Aktivität zuerst; höchstens 200 je "
+            "vorgang (ein Einsatz; neueste Aktivität zuerst; höchstens 200 je "
             "Filter): status (neu, geplant, in_arbeit, wartet_kunde, abgeschlossen, abgerechnet, storniert), kunde_id, "
             "anlage_id, standort_id, projekt_id, auftrag_id, leistungstyp, faellig_von, faellig_bis (JJJJ-MM-TT). "
-            "auftrag (Entität Auftrag): status (offen, in_arbeit, abgeschlossen, storniert), kunde_id, projekt_id. "
+            "auftrag (die Akte A-…; Fälligkeit zuerst): status (angebot, offen, in_arbeit, abgeschlossen, abgerechnet, "
+            "storniert), nur_offen (Angebot/Offen/In Arbeit), kunde_id, projekt_id, q (Titel, Nummer, Kunde), "
+            "mir_zugewiesen, ueberfaellig. "
             "projekt: vertrag_id. aufgabe: projekt_id, vorgang_id, auftrag_id, mir_zugewiesen, erledigt. "
             "termin (Dispo): von, bis, techniker_id, vorgang_id, projekt_id. "
             "telefonat: kunde_id, vorgang_id, rueckruf_offen. "

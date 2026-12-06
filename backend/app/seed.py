@@ -590,7 +590,7 @@ async def _seed_vorgaenge(
                 event_type="system",
                 author_user_id=admin_user.id if admin_user else None,
                 is_system=True,
-                body="Vorgang angelegt",
+                body="Einsatz angelegt",
                 payload={"status": "neu"},
             )
         )

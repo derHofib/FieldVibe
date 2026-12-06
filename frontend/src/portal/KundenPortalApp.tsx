@@ -12,6 +12,7 @@ import { PortalLoginPage } from "../pages/portal/PortalLoginPage";
 import { PortalRechnungenPage } from "../pages/portal/PortalRechnungenPage";
 import { PortalRegistrierenPage } from "../pages/portal/PortalRegistrierenPage";
 import { PortalResetPasswordPage } from "../pages/portal/PortalResetPasswordPage";
+import { PortalAuftragDetailPage } from "../pages/portal/PortalAuftragDetailPage";
 import { PortalVorgangDetailPage } from "../pages/portal/PortalVorgangDetailPage";
 import { PortalUebersichtPage } from "../pages/portal/PortalUebersichtPage";
 import { PortalVorgaengePage } from "../pages/portal/PortalVorgaengePage";
@@ -45,7 +46,10 @@ function KundenPortalRoutes() {
       {isAuthenticated && (
         <Route element={<PortalLayout />}>
           <Route path="uebersicht" element={<PortalUebersichtPage />} />
-          <Route path="vorgaenge" element={<PortalVorgaengePage />} />
+          <Route path="auftraege" element={<PortalVorgaengePage />} />
+          <Route path="auftraege/:id" element={<PortalAuftragDetailPage />} />
+          {/* Altlinks (Mails, Lesezeichen): die Liste heißt jetzt auftraege, Vorgang-Details bleiben erreichbar. */}
+          <Route path="vorgaenge" element={<Navigate to="/portal/auftraege" replace />} />
           <Route path="vorgaenge/:id" element={<PortalVorgangDetailPage />} />
           <Route path="anfragen" element={<PortalAnfragenPage />} />
           <Route path="angebote" element={<PortalAngebotePage />} />
@@ -53,7 +57,7 @@ function KundenPortalRoutes() {
           <Route path="angebote/:id/widerruf" element={<PortalAngebotWiderrufPage />} />
           <Route path="rechnungen" element={<PortalRechnungenPage />} />
           <Route index element={<Navigate to="/portal/uebersicht" replace />} />
-          <Route path="*" element={<NichtGefunden startRoute="/portal/vorgaenge" alsH1 />} />
+          <Route path="*" element={<NichtGefunden startRoute="/portal/auftraege" alsH1 />} />
         </Route>
       )}
     </Routes>

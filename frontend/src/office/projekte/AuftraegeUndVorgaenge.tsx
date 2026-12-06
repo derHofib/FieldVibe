@@ -11,7 +11,7 @@ import { VorgangStatusPille } from "../../components/VorgangStatusPille";
 import { istUeberfaellig } from "../../config/vorgangDarstellung";
 import type { Auftrag, Projekt, Vorgang } from "../../types";
 import { ABSCHNITT_AKTION, Abschnitt } from "../../pages/feld/vorgang/Abschnitt";
-import { auftragLink, auftragStatusZuToken, gruppiereNachAuftrag, istVorgangOffen } from "../../utils/verknuepfung";
+import { auftragLink, auftragStatusZuToken, einsatzLink, gruppiereNachAuftrag, istVorgangOffen } from "../../utils/verknuepfung";
 import { AUFTRAG_STATUS_LABEL } from "../auftraege/AuftraegeTabelle";
 import { KennzahlKarte } from "../OfficeUi";
 
@@ -49,7 +49,7 @@ export function ProjektKennzahlen({
   return (
     <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
       <KennzahlKarte label="Aufträge" wert={String(projekt.anzahl_auftraege ?? auftraege?.length ?? 0)} />
-      <KennzahlKarte label="Vorgänge gesamt" wert={String(projekt.anzahl_vorgaenge ?? vorgaenge?.length ?? 0)} />
+      <KennzahlKarte label="Einsätze gesamt" wert={String(projekt.anzahl_vorgaenge ?? vorgaenge?.length ?? 0)} />
       <KennzahlKarte label="Offen" wert={String(projekt.anzahl_offen ?? offen ?? 0)} />
       <KennzahlKarte label="Überfällig" wert={String(ueberfaelligWert)} ton={ueberfaelligWert > 0 ? "warnung" : "neutral"} />
     </div>
@@ -77,7 +77,7 @@ function VorgangZeile({ vorgang, onOeffnen }: { vorgang: Vorgang; onOeffnen: () 
   );
 }
 
-/** Abschnitt "Aufträge und Vorgänge": je Auftrag eine aufklappbare Zeile (offene Aufträge standardmäßig auf,
+/** Abschnitt "Aufträge und Einsätze": je Auftrag eine aufklappbare Zeile (offene Aufträge standardmäßig auf,
  * abgeschlossene zu), darunter die Gruppe "Ohne Auftrag". */
 export function AuftraegeUndVorgaenge({
   projektId,
@@ -94,15 +94,15 @@ export function AuftraegeUndVorgaenge({
 }) {
   // Nur ausdrückliche Klicks merken, damit nachgeladene Aufträge ihren Standard (offen/zu) behalten.
   const [umgeschaltet, setUmgeschaltet] = useState<Record<string, boolean>>({});
-  const vorgangOeffnen = (id: string) => navigate(`/vorgaenge/${id}/vollbild`);
+  const vorgangOeffnen = (v: Vorgang) => navigate(v.auftrag_id ? einsatzLink(v.auftrag_id, v.id) : `/vorgaenge/${v.id}`);
   const { gruppen, ohneAuftrag } = gruppiereNachAuftrag(auftraege ?? [], vorgaenge ?? []);
   const ohneOffen = umgeschaltet["__ohne__"] ?? true;
 
   return (
     <Abschnitt
-      titel="Aufträge und Vorgänge"
+      titel="Aufträge und Einsätze"
       aktion={
-        <button type="button" onClick={() => navigate(`/auftraege?neu=1&projekt_id=${projektId}`)} className={ABSCHNITT_AKTION}>
+        <button type="button" onClick={() => navigate(`/neu?projekt_id=${projektId}`)} className={ABSCHNITT_AKTION}>
           + Auftrag
         </button>
       }
@@ -110,7 +110,7 @@ export function AuftraegeUndVorgaenge({
       {laedt ? (
         <SkeletonList count={3} />
       ) : gruppen.length === 0 && ohneAuftrag.length === 0 ? (
-        <EmptyState icon={ClipboardList} text="Noch kein Auftrag und kein Vorgang in diesem Projekt." />
+        <EmptyState icon={ClipboardList} text="Noch kein Auftrag und kein Einsatz in diesem Projekt." />
       ) : (
         <div className="divide-y-[0.5px] divide-sep">
           {gruppen.map(({ auftrag, vorgaenge: eigene, erledigt }) => {
@@ -150,11 +150,11 @@ export function AuftraegeUndVorgaenge({
                   <div className="pl-10">
                     <ul>
                       {eigene.map((v) => (
-                        <VorgangZeile key={v.id} vorgang={v} onOeffnen={() => vorgangOeffnen(v.id)} />
+                        <VorgangZeile key={v.id} vorgang={v} onOeffnen={() => vorgangOeffnen(v)} />
                       ))}
                     </ul>
                     <button type="button" onClick={() => navigate(`/neu?auftrag_id=${auftrag.id}`)} className={`${ABSCHNITT_AKTION} py-1`}>
-                      + Vorgang in diesem Auftrag
+                      + Einsatz in diesem Auftrag
                     </button>
                   </div>
                 )}
@@ -178,13 +178,13 @@ export function AuftraegeUndVorgaenge({
                 </span>
                 <span className="text-fliess text-label2">Ohne Auftrag</span>
                 <span className="ml-auto text-sekundaer text-label2">
-                  {ohneAuftrag.length} {ohneAuftrag.length === 1 ? "Vorgang" : "Vorgänge"}
+                  {ohneAuftrag.length} {ohneAuftrag.length === 1 ? "Einsatz" : "Einsätze"}
                 </span>
               </div>
               {ohneOffen && (
                 <ul className="pl-10">
                   {ohneAuftrag.map((v) => (
-                    <VorgangZeile key={v.id} vorgang={v} onOeffnen={() => vorgangOeffnen(v.id)} />
+                    <VorgangZeile key={v.id} vorgang={v} onOeffnen={() => vorgangOeffnen(v)} />
                   ))}
                 </ul>
               )}

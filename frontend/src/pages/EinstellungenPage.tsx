@@ -11,6 +11,7 @@ import { FehlerZustand } from "../components/FehlerZustand";
 import { useBestaetigung } from "../components/ConfirmDialog";
 import { NEU_BUTTON_KLASSE } from "../components/FormularFeld";
 import { DetailSkeleton } from "../components/Skeleton";
+import { DateispeicherKarte } from "./einstellungen/DateispeicherKarte";
 
 interface SmtpWerte {
   host: string;
@@ -263,6 +264,8 @@ export function EinstellungenPage() {
           </button>
         </div>
       </AnlegenPanel>
+
+      <DateispeicherKarte />
     </div>
   );
 }

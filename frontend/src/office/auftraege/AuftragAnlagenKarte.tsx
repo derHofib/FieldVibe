@@ -6,9 +6,10 @@ import { auftraegeApi } from "../../api/endpoints";
 import { VerknuepfungsLink } from "../../components/apple/VerknuepfungsLink";
 import { EmptyState } from "../../components/EmptyState";
 import { FehlerZustand } from "../../components/FehlerZustand";
+import { einsatzLink } from "../../utils/verknuepfung";
 import { Abschnitt } from "../../pages/feld/vorgang/Abschnitt";
 
-/** Schreibgeschützte Übersicht der Anlagen aller Vorgänge eines Auftrags; Anlegen passiert im Vorgang. */
+/** Schreibgeschützte Übersicht der Anlagen aller Einsätze eines Auftrags; Anlegen passiert im Einsatz. */
 export function AuftragAnlagenKarte({ auftragId }: { auftragId: string }) {
   const { data, error, refetch } = useQuery({
     queryKey: ["auftraege", auftragId, "anlagen"],
@@ -22,7 +23,7 @@ export function AuftragAnlagenKarte({ auftragId }: { auftragId: string }) {
       ) : !data ? (
         <p className="text-sekundaer text-label2">Lädt…</p>
       ) : data.length === 0 ? (
-        <EmptyState icon={Box} text="Noch keine Anlagen. Anlagen werden im Vorgang angelegt." />
+        <EmptyState icon={Box} text="Noch keine Anlagen. Anlagen werden im Einsatz angelegt." />
       ) : (
         <ul className="divide-y-[0.5px] divide-sep">
           {data.map((a) => (
@@ -40,9 +41,9 @@ export function AuftragAnlagenKarte({ auftragId }: { auftragId: string }) {
               </p>
               {a.vorgaenge.length > 0 && (
                 <p className="flex flex-wrap items-center gap-x-3 text-sekundaer text-label2">
-                  Vorgänge:
+                  Einsätze:
                   {a.vorgaenge.map((v) => (
-                    <VerknuepfungsLink key={v.id} to={`/vorgaenge/${v.id}/vollbild`} title={v.titel}>
+                    <VerknuepfungsLink key={v.id} to={einsatzLink(auftragId, v.id)} title={v.titel}>
                       {v.vorgangsnummer}
                     </VerknuepfungsLink>
                   ))}

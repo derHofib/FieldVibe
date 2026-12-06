@@ -43,7 +43,7 @@ export function AusgefuelltTabelle({
         <thead className="text-meta text-label2">
           <tr className="border-b border-sepstrong">
             {!ohneVorlage && kopf("vorlage", "Vorlage")}
-            {kopf("vorgang", "Vorgang")}
+            {kopf("vorgang", "Einsatz")}
             {kopf("kunde", "Kunde")}
             {kopf("status", "Status")}
             {kopf("techniker", "Ausgefüllt von")}

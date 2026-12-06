@@ -55,10 +55,14 @@ def _vorgang_label(o: dict[str, Any]) -> str:
     return f"{o.get('vorgangsnummer') or ''} {o.get('titel') or ''}".strip()
 
 
+def _auftrag_label(o: dict[str, Any]) -> str:
+    return f"{o.get('auftragsnummer') or ''} {o.get('titel') or ''}".strip()
+
+
 ARTEN: dict[str, Art] = {
     "vorgang": Art(
         "vorgang",
-        "Vorgang",
+        "Einsatz",
         "/api/vorgaenge",
         (
             "titel",
@@ -74,9 +78,13 @@ ARTEN: dict[str, Art] = {
             "status",
         ),
         ("kunde_id", "titel", "leistungstyp"),
-        ("kunde_id", "titel", "beschreibung", "leistungstyp", "abrechnungsart", "prioritaet", "anlage_id", "standort_id", "faelligkeit_am"),
+        (
+            "kunde_id", "titel", "beschreibung", "leistungstyp", "abrechnungsart", "prioritaet", "anlage_id", "standort_id",
+            "faelligkeit_am", "auftrag_id",
+        ),
         _vorgang_label,
-        extra_felder=("wiedervorlage_tage",),
+        # auftrag_id nur beim Anlegen: Umhaengen laeuft ueber verknuepfen (Journal, Rechte, Eigenstaendig-Regel).
+        extra_felder=("wiedervorlage_tage", "auftrag_id"),
         vorgabe={"abrechnungsart": "aufwand"},
     ),
     "auftrag": Art(
@@ -85,8 +93,9 @@ ARTEN: dict[str, Art] = {
         "/api/auftraege",
         ("titel", "beschreibung", "kunde_id", "projekt_id", "standort_id", "einheit", "kunden_referenz", "status"),
         ("titel",),
-        ("titel", "beschreibung", "kunde_id", "projekt_id", "standort_id", "einheit", "kunden_referenz"),
-        lambda o: o.get("titel") or "",
+        ("titel", "beschreibung", "kunde_id", "projekt_id", "standort_id", "einheit", "kunden_referenz", "erster_einsatz"),
+        _auftrag_label,
+        extra_felder=("erster_einsatz",),
     ),
     "projekt": Art(
         "projekt",
@@ -268,7 +277,27 @@ async def _anlegen(z: KiAccessToken, art: Art, *, tool: str, werte: dict[str, An
             pruefungen.append(
                 pruefung(pfad_pruef, feld, frisch.get(feld), label=label, feld_label="Zuletzt geändert", element=element)
             )
-        aktion.rueckweg_hinzu(operation("DELETE", f"{art.basis}/{id_}", None, pruefungen))
+        rueck_pfad = f"{art.basis}/{id_}"
+        einsaetze = erstellt.get("einsaetze") if art.typ == "auftrag" else None
+        if einsaetze:
+            # Auftrag mit erstem Einsatz ist eine Aktion: das Loeschen des Auftrags nimmt den Einsatz per Kaskade mit,
+            # solange keiner dazugekommen ist.
+            for einsatz in einsaetze:
+                aktion.neu_erzeugt("vorgang", einsatz["id"], _vorgang_label(einsatz))
+            pruefungen.append(
+                pruefung(pfad_pruef, "einsaetze_gesamt", len(einsaetze), label=label, feld_label="Einsätze im Auftrag")
+            )
+        elif art.typ == "vorgang" and "auftrag_id" not in werte and erstellt.get("auftrag_id"):
+            # Ohne auftrag_id legt der Server einen eigenen Auftrag an; der gehoert zum Einsatz und geht beim
+            # Rueckgaengig mit, solange er nur diesen einen Einsatz hat.
+            auftrag_pfad = f"/api/auftraege/{erstellt['auftrag_id']}"
+            auftrag_label = _auftrag_label({"auftragsnummer": erstellt.get("auftragsnummer"), "titel": erstellt.get("auftrag_titel")})
+            aktion.neu_erzeugt("auftrag", erstellt["auftrag_id"], auftrag_label)
+            pruefungen.append(
+                pruefung(auftrag_pfad, "einsaetze_gesamt", 1, label=auftrag_label, feld_label="Einsätze im Auftrag")
+            )
+            rueck_pfad = auftrag_pfad
+        aktion.rueckweg_hinzu(operation("DELETE", rueck_pfad, None, pruefungen))
         zusammenfassung = f"{art.bezeichnung} „{label}“ angelegt"
         link = app_link(art.typ, id_, frisch)
     extra = {"warnungen": warnungen} if warnungen else None

@@ -142,6 +142,15 @@ class Settings(BaseSettings):
         default="off", validation_alias="S3_RECHNUNGEN_RETENTION"
     )
 
+    # Externer Dateispeicher (Super-Admin-Karte "Dateispeicher"): die Einstellung liegt in der
+    # Datenbank. SPEICHER_NUR_ENV=1 ist der Notausgang -- DB-Einstellung wird ignoriert, es gilt
+    # der Speicher aus dieser .env (z. B. bei kaputten Zugangsdaten, wenn die App nicht mehr hinkommt).
+    speicher_nur_env: bool = Field(default=False, validation_alias="SPEICHER_NUR_ENV")
+    # Takt, in dem Backend und Worker die DB-Einstellung neu lesen; Umschalten wirkt spaetestens dann.
+    speicher_aktualisieren_sekunden: int = 30
+    # Wartezeit nach dem Setzen der Upload-Sperre, bis alle Prozesse sie gelesen haben.
+    speicher_sperr_wartezeit_sekunden: int | None = None
+
     # --- Dispo (Abschnitt 4.5): Fahrzeit-Heuristik per Luftlinie ---------
     # Kein Routendienst -- eine grobe Schaetzung (Haversine-Distanz durch
     # eine angenommene Durchschnittsgeschwindigkeit) reicht, um Techniker

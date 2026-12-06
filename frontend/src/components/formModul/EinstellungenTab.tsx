@@ -37,7 +37,7 @@ export function EinstellungenTab({
             <Cable size={16} strokeWidth={1.75} />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-karte font-medium text-label">Anlagen des Vorgangs anhängen</p>
+            <p className="text-karte font-medium text-label">Anlagen des Einsatzes anhängen</p>
             <p className="text-sekundaer text-label2">
               Tabelle aller zugeordneten Anlagen mit Stammdaten am Ende des Scheins und in der Zusammenfassung.
             </p>
@@ -45,7 +45,7 @@ export function EinstellungenTab({
           <Switch
             checked={anhaengen}
             onChange={(wert) => speichern.mutate({ anlagen_anhaengen: wert })}
-            ariaLabel="Anlagen des Vorgangs anhängen"
+            ariaLabel="Anlagen des Einsatzes anhängen"
             disabled={speichern.isPending}
           />
         </div>

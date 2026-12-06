@@ -1,12 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { CalendarDays, ClipboardCheck, Folder, MoreHorizontal, type LucideIcon } from "lucide-react";
+import { CalendarDays, Folder, Layers, MoreHorizontal, type LucideIcon } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 
 import { notificationsApi } from "../api/endpoints";
 import { vorgaengeLink } from "../config/vorgaengeFilter";
 import { useAuth } from "../context/AuthContext";
 import type { FilterBedingung } from "./filter/typen";
-import { bedingungenAusUrl } from "./filter/url";
 
 interface Tab {
   key: string;
@@ -24,22 +23,11 @@ const HEUTE_BEDINGUNG: FilterBedingung = { feld: "faellig", op: "relativ", wert:
 
 const TABS: Tab[] = [
   { key: "heute", label: "Heute", icon: CalendarDays, route: vorgaengeLink("/feed", [HEUTE_BEDINGUNG]) },
-  { key: "auftraege", label: "Vorgänge", icon: ClipboardCheck, route: "/feed" },
+  { key: "auftraege", label: "Aufträge", icon: Layers, route: "/auftraege" },
   { key: "projekte", label: "Projekte", icon: Folder, route: "/projekte" },
   { key: "mehr", label: "Mehr", icon: MoreHorizontal, route: "/mehr" },
 ];
 
-// "Heute" und "Vorgänge" fuehren beide auf /feed (nur mit unterschiedlichem
-// Filter in der Suche) -- React-Routers eingebauter NavLink-Abgleich
-// vergleicht nur den Pfad, nicht die Suche, deshalb hier von Hand ermittelt,
-// welcher der beiden gerade aktiv ist.
-function istHeuteFilter(search: string): boolean {
-  const bedingungen = bedingungenAusUrl(new URLSearchParams(search).get("f"));
-  return (
-    bedingungen.some((b) => b.feld === "faellig" && b.op === "relativ" && JSON.stringify(b.wert) === JSON.stringify(HEUTE_BEDINGUNG.wert)) &&
-    !bedingungen.some((b) => b.feld === "projekt")
-  );
-}
 
 export function BottomNav() {
   const location = useLocation();
@@ -59,15 +47,14 @@ export function BottomNav() {
   // "Mehr"-Tab, der mehrere Unterseiten buendelt).
   const unreadCount = unread?.length ?? 0;
   const aufFeed = location.pathname === "/feed";
-  const heuteAktiv = aufFeed && istHeuteFilter(location.search);
-  // Unterseiten ordnen sich dem Tab zu, unter dem man sie öffnet (Vorgang
-  // unter "Vorgänge", Kunden/Material/Arbeitszeit usw. unter "Mehr"); Seiten
+  // Unterseiten ordnen sich dem Tab zu, unter dem man sie öffnet (Einsatz
+  // unter "Aufträge", Kunden/Material/Arbeitszeit usw. unter "Mehr"); Seiten
   // ohne Zuordnung (z. B. /neu, /suche) lassen alle Tabs inaktiv.
   const pfad = location.pathname;
   const unter = (...praefixe: string[]) => praefixe.some((p) => pfad === p || pfad.startsWith(`${p}/`));
   const aktivByKey: Record<string, boolean> = {
-    heute: heuteAktiv,
-    auftraege: (aufFeed && !heuteAktiv) || unter("/vorgaenge"),
+    heute: aufFeed,
+    auftraege: unter("/auftraege", "/vorgaenge"),
     projekte: unter("/projekte"),
     mehr: unter(
       "/mehr", "/kunden", "/partner", "/material", "/pruefmittel", "/meine-aufgaben", "/statistik", "/postfach",

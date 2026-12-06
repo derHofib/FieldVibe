@@ -8,11 +8,11 @@ from app.db.base import Base, TimestampMixin
 
 # Analog zu app/models/integration.py (MandantIntegration), nur ohne
 # mandant_id -- gilt fuer die gesamte Plattform statt fuer einen einzelnen
-# Mandanten. Aktuell nur "smtp" (globaler Mailversand-Fallback, siehe
-# app/services/email_service.py); der Typ-Slot bleibt offen fuer
-# zukuenftige plattformweite Integrationen, gleiches Muster wie bei
-# MandantIntegration.
-PLATTFORM_INTEGRATION_TYPEN = ("smtp",)
+# Mandanten. "smtp" (globaler Mailversand-Fallback, siehe
+# app/services/email_service.py) und "objektspeicher" (externer
+# Dateispeicher, nur ueber app/api/routes/dateispeicher.py -- die generische
+# Route lehnt ihn ab).
+PLATTFORM_INTEGRATION_TYPEN = ("smtp", "objektspeicher")
 
 
 class PlattformIntegration(TimestampMixin, Base):

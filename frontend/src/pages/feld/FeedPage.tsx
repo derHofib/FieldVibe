@@ -32,6 +32,7 @@ import type { FilterBedingung } from "../../components/filter/typen";
 import type { FeedCard, StoryItem, VorgangStatus } from "../../types";
 import { FehlerZustand } from "../../components/FehlerZustand";
 import { HauptkontaktZeile } from "./vorOrt/HauptkontaktZeile";
+import { feedAuftragZeile, feedKartenMeta } from "./auftrag/einsatz";
 
 // Lazy statt statisch importiert: mapbox-gl allein ist ~1.8 MB und soll nur
 // geladen werden, wenn die Kartenansicht tatsaechlich geoeffnet wird (siehe
@@ -103,12 +104,13 @@ function tageUeberfaellig(iso: string): number {
 
 const OFFENE_STATUS: VorgangStatus[] = ["neu", "geplant"];
 
-type Schnellfilter = "heute" | "meine" | "ueberfaellig";
-const ALLE_SCHNELL: Schnellfilter[] = ["heute", "meine", "ueberfaellig"];
+type Schnellfilter = "heute" | "woche" | "meine" | "ueberfaellig";
+const ALLE_SCHNELL: Schnellfilter[] = ["heute", "woche", "meine", "ueberfaellig"];
+const FAELLIGKEITS_FILTER: Schnellfilter[] = ["heute", "woche", "ueberfaellig"];
 
 function schnellfilterBedingung(art: Schnellfilter): FilterBedingung {
   if (art === "meine") return { feld: "zugewiesen", op: "ist", wert: PERSON_ICH };
-  return { feld: "faellig", op: "relativ", wert: { relativ: art === "heute" ? "heute" : "ueberfaellig" } };
+  return { feld: "faellig", op: "relativ", wert: { relativ: art } };
 }
 
 // Erkennt die Chip-Bedingungen auch nach dem Rundlauf über die URL (dort kann
@@ -116,7 +118,7 @@ function schnellfilterBedingung(art: Schnellfilter): FilterBedingung {
 function istSchnellfilter(b: FilterBedingung, art: Schnellfilter): boolean {
   if (art === "meine") return b.feld === "zugewiesen" && JSON.stringify(b.wert).includes(PERSON_ICH);
   const relativ = (b.wert as { relativ?: string } | undefined)?.relativ;
-  return b.feld === "faellig" && b.op === "relativ" && relativ === (art === "heute" ? "heute" : "ueberfaellig");
+  return b.feld === "faellig" && b.op === "relativ" && relativ === art;
 }
 
 function tagesgruss(): string {
@@ -182,7 +184,7 @@ function FeedCardView({ card }: { card: FeedCard }) {
       >
         <div className="flex items-start justify-between gap-2">
           <span className="pt-0.5 text-sekundaer font-medium text-label3">
-            {card.vorgangsnummer} · {LEISTUNGSTYP_LABEL[card.leistungstyp] ?? card.leistungstyp}
+            {feedKartenMeta(card, LEISTUNGSTYP_LABEL[card.leistungstyp] ?? card.leistungstyp)}
           </span>
           <span className="flex flex-wrap items-center justify-end gap-1.5">
             {card.timer_laeuft && <LaeuftPille groesse="feld" />}
@@ -197,7 +199,7 @@ function FeedCardView({ card }: { card: FeedCard }) {
           </span>
         </div>
         <span className="mt-1.5 block text-zeile leading-[22px] font-[650] tracking-[-0.015em] text-label">{card.titel}</span>
-        <span className="block text-[14.5px] text-label2">{card.kunde_name}</span>
+        <span className="block text-[14.5px] text-label2">{feedAuftragZeile(card)}</span>
         {card.anlage_bezeichnung && <span className="block text-[14.5px] text-label2">{card.anlage_bezeichnung}</span>}
         {ort && (
           <span className="mt-1.5 flex items-start gap-1.5 text-[13.5px] text-label3">
@@ -336,10 +338,10 @@ export function FeedPage() {
 
 
   const schnellAktiv = (art: Schnellfilter) => zustand.bedingungen.some((b) => istSchnellfilter(b, art));
-  // "Heute" und "Überfällig" sind beides Fälligkeitsfilter und schließen sich aus; null = alle Chips aus.
+  // "Heute", "Diese Woche" und "Überfällig" sind alles Fälligkeitsfilter und schließen sich aus; null = alle Chips aus.
   const schnellFilter = (art: Schnellfilter | null) => {
     const war = art !== null && schnellAktiv(art);
-    const rest = zustand.bedingungen.filter((b) => !(art === null ? ALLE_SCHNELL : art === "meine" ? ["meine" as const] : (["heute", "ueberfaellig"] as const)).some((k) => istSchnellfilter(b, k)));
+    const rest = zustand.bedingungen.filter((b) => !(art === null ? ALLE_SCHNELL : art === "meine" ? ["meine" as const] : FAELLIGKEITS_FILTER).some((k) => istSchnellfilter(b, k)));
     zustand.setBedingungen(art !== null && !war ? [...rest, schnellfilterBedingung(art)] : rest);
   };
   const heuteAktiv = schnellAktiv("heute");
@@ -354,11 +356,11 @@ export function FeedPage() {
     <div className="space-y-4 px-1">
       <FeldSeitenkopf
         ueber={heuteAktiv ? datumHeute : undefined}
-        titel={heuteAktiv ? `${gruss}${vorname ? `, ${vorname}` : ""}` : "Vorgänge"}
+        titel={heuteAktiv ? `${gruss}${vorname ? `, ${vorname}` : ""}` : "Einsätze"}
         aktionen={
           <>
             <RundKnopf icon={Search} label="Suchen" to="/suche" />
-            {hatRecht("vorgaenge", "erstellen") && <RundKnopf icon={Plus} label="Neuer Vorgang" to="/neu" primaer />}
+            {hatRecht("vorgaenge", "erstellen") && <RundKnopf icon={Plus} label="Neuer Auftrag" to="/neu" primaer />}
           </>
         }
       />
@@ -374,9 +376,10 @@ export function FeedPage() {
 
       <div className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 py-1">
         <FilterChip groesse="feld" label="Heute" aktiv={schnellAktiv("heute")} onClick={() => schnellFilter("heute")} />
+        <FilterChip groesse="feld" label="Diese Woche" aktiv={schnellAktiv("woche")} onClick={() => schnellFilter("woche")} />
         <FilterChip groesse="feld" label="Meine" aktiv={schnellAktiv("meine")} onClick={() => schnellFilter("meine")} />
         <FilterChip groesse="feld" label="Überfällig" aktiv={schnellAktiv("ueberfaellig")} onClick={() => schnellFilter("ueberfaellig")} />
-        <FilterChip groesse="feld" label="Alle" aktiv={!ALLE_SCHNELL.some(schnellAktiv) && ansicht === "liste"} onClick={() => { schnellFilter(null); setAnsicht("liste"); }} />
+        <FilterChip groesse="feld" label="Alle Aufträge" aktiv={false} onClick={() => navigate("/auftraege")} />
         <FilterChip groesse="feld" label="Karte" aktiv={ansicht === "karte"} onClick={() => setAnsicht(ansicht === "karte" ? "liste" : "karte")} />
         {istModulAktiv(currentUser, "highlights") && (
           <button
@@ -407,7 +410,7 @@ export function FeedPage() {
       <FilterLeiste
         felder={felder}
         zustand={zustand}
-        suchPlatzhalter="Vorgang, Kunde, Anlage…"
+        suchPlatzhalter="Einsatz, Auftrag, Kunde, Anlage…"
         ansichten="vorgaenge"
         alteVorlageUmrechnen={alteVorlageUmrechnen}
         hinten={<VorgaengeSortierMenue wert={sortierung} onWechsel={setSortierung} />}
@@ -415,7 +418,7 @@ export function FeedPage() {
 
       {nurOffene && (
         <p className="text-sekundaer text-label2">
-          Nur offene Vorgänge ·{" "}
+          Nur offene Einsätze ·{" "}
           <button type="button" onClick={alleStatusZeigen} className="font-medium text-tint-text">
             Alle zeigen
           </button>
@@ -426,9 +429,9 @@ export function FeedPage() {
         isLoading ? (
           <div className="h-[65vh] w-full animate-pulse rounded-lg bg-fill" />
         ) : ladeFehler && !data ? (
-          <FehlerZustand fehler={ladeFehler} was="Die Vorgänge" onErneut={() => void neuLaden()} />
+          <FehlerZustand fehler={ladeFehler} was="Die Einsätze" onErneut={() => void neuLaden()} />
         ) : punkte.length === 0 ? (
-          <EmptyState icon={MapIcon} text="Keine Vorgänge mit Standort gefunden." />
+          <EmptyState icon={MapIcon} text="Keine Einsätze mit Standort gefunden." />
         ) : (
           <>
             <Suspense fallback={<div className="h-[65vh] w-full animate-pulse rounded-lg bg-fill" />}>
@@ -440,10 +443,10 @@ export function FeedPage() {
             </Suspense>
             {ohneKoordinatenAnzahl > 0 && (
               <p className="text-center text-sekundaer text-label2">
-                {ohneKoordinatenAnzahl} von {cards.length} Vorgängen ohne Standort nicht auf der Karte angezeigt.
+                {ohneKoordinatenAnzahl} von {cards.length} Einsätzen ohne Standort nicht auf der Karte angezeigt.
               </p>
             )}
-            {hasNextPage && <p className="text-center text-sekundaer text-label2">Lädt weitere Vorgänge…</p>}
+            {hasNextPage && <p className="text-center text-sekundaer text-label2">Lädt weitere Einsätze…</p>}
           </>
         )
       ) : (
@@ -451,11 +454,11 @@ export function FeedPage() {
           {isLoading ? (
             <SkeletonList count={4} />
           ) : ladeFehler && !data ? (
-            <FehlerZustand fehler={ladeFehler} was="Die Vorgänge" onErneut={() => void neuLaden()} />
+            <FehlerZustand fehler={ladeFehler} was="Die Einsätze" onErneut={() => void neuLaden()} />
           ) : cards.length === 0 && keinKundeZugewiesen ? (
             <EmptyState
               icon={Users}
-              text="Dir sind noch keine Kunden zugewiesen. Sobald das Büro dir Kunden zuweist, erscheinen hier deren Vorgänge."
+              text="Dir sind noch keine Kunden zugewiesen. Sobald das Büro dir Kunden zuweist, erscheinen hier deren Einsätze."
             />
           ) : cards.length === 0 ? (
             <EmptyState
@@ -466,8 +469,8 @@ export function FeedPage() {
                   : zustand.aktiveAnzahl > 0
                     ? "Keine Treffer für diese Filter"
                     : nurOffene
-                      ? "Keine offenen Vorgänge. Erledigte und stornierte sind ausgeblendet."
-                      : "Noch keine Vorgänge angelegt."
+                      ? "Keine offenen Einsätze. Erledigte und stornierte sind ausgeblendet."
+                      : "Noch keine Einsätze angelegt."
               }
               action={
                 suchtext || zustand.aktiveAnzahl > 0 ? (
@@ -489,7 +492,7 @@ export function FeedPage() {
                 <div key={gruppe}>
                   <FeldAbschnitt
                     titel={GRUPPEN_LABEL[gruppe]}
-                    rechts={`${gruppenCards.length} ${gruppenCards.length === 1 ? "Vorgang" : "Vorgänge"}`}
+                    rechts={`${gruppenCards.length} ${gruppenCards.length === 1 ? "Einsatz" : "Einsätze"}`}
                   />
                   <div className="space-y-2.5">
                     {gruppenCards.map((card) => (

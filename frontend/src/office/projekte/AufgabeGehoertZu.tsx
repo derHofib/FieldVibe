@@ -38,7 +38,7 @@ export function gehoertZuKette(opts: {
       vorgang: aufgabe.vorgang_id
         ? {
             id: aufgabe.vorgang_id,
-            nummer: aufgabe.vorgang_vorgangsnummer ?? "Vorgang",
+            nummer: aufgabe.vorgang_vorgangsnummer ?? "Einsatz",
             titel: aufgabe.vorgang_titel ?? null,
             status: aufgabe.vorgang_status ?? null,
           }
@@ -56,7 +56,7 @@ export function gehoertZuKette(opts: {
     return {
       projekt: kanban?.name ? kanban : eigenesProjekt,
       auftrag: v?.auftrag_titel ? { id: v.auftrag_id, titel: v.auftrag_titel, status: null } : null,
-      vorgang: { id: vorgangId, nummer: v?.vorgangsnummer ?? "Vorgang", titel: v?.titel ?? null, status: v?.status ?? null },
+      vorgang: { id: vorgangId, nummer: v?.vorgangsnummer ?? "Einsatz", titel: v?.titel ?? null, status: v?.status ?? null },
       abweichung: kanban?.name && eigenesProjekt && eigenesProjekt.id !== kanban.id ? eigenesProjekt.name : null,
     };
   }
@@ -155,7 +155,7 @@ export function AufgabeGehoertZu({
   const leer = !kette.projekt && !kette.auftrag && !kette.vorgang;
 
   const optionen = [
-    ...(vorgaenge ?? []).map((v) => ({ value: `${WAHL_VORGANG}${v.id}`, label: `${v.vorgangsnummer} · ${v.titel}`, sublabel: "Vorgang" })),
+    ...(vorgaenge ?? []).map((v) => ({ value: `${WAHL_VORGANG}${v.id}`, label: `${v.vorgangsnummer} · ${v.titel}`, sublabel: "Einsatz" })),
     ...(auftraege ?? []).map((a) => ({ value: `${WAHL_AUFTRAG}${a.id}`, label: a.titel, sublabel: "Auftrag" })),
   ];
   function gewaehlt(wert: string) {
@@ -224,7 +224,7 @@ export function AufgabeGehoertZu({
               stufe={naechste()}
               icon={Rss}
               farbe="blue"
-              art="Vorgang"
+              art="Einsatz"
               titel={[kette.vorgang.nummer, kette.vorgang.titel].filter(Boolean).join(" · ")}
               pille={kette.vorgang.status && <VorgangStatusPille status={kette.vorgang.status} />}
               ziel={`/vorgaenge/${kette.vorgang.id}`}
@@ -235,7 +235,7 @@ export function AufgabeGehoertZu({
       )}
 
       {kette.abweichung && (
-        <p className="mt-1.5 text-sekundaer text-label2">Vorgang gehört zu Projekt {kette.abweichung}.</p>
+        <p className="mt-1.5 text-sekundaer text-label2">Einsatz gehört zu Projekt {kette.abweichung}.</p>
       )}
 
       {(leer || aendern) && (
@@ -243,7 +243,7 @@ export function AufgabeGehoertZu({
           <SearchableSelect
             value=""
             onChange={gewaehlt}
-            placeholder="Vorgang oder Auftrag suchen…"
+            placeholder="Einsatz oder Auftrag suchen…"
             options={optionen}
             // Neuer Aufruf des Feldes: ohne Key bliebe der alte Suchtext stehen.
             key={aendern ? "aendern" : "leer"}

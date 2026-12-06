@@ -31,6 +31,7 @@ ALLE_SCHREIB_TOOLS = {
     "kommentar_anlegen",
     "mangel_erfassen",
     "telefonat_erfassen",
+    "einsatz_speichern",
     "vorgang_speichern",
     "auftrag_speichern",
     "projekt_speichern",
@@ -253,7 +254,7 @@ async def test_vorgang_anlegen_status_neu_ohne_zuweisung_und_kennzeichnung(make_
         {"kunde_id": str(kunde.id), "titel": "Therme macht Geräusche", "beschreibung": "Seit gestern", "leistungstyp": "stoerung"},
     )
     assert r["fehler"] is False, r
-    [erzeugt] = r["daten"]["erzeugt"]
+    erzeugt, _auto_auftrag = r["daten"]["erzeugt"]
     async with system_session(grund="test") as session:
         v = await session.get(Vorgang, uuid.UUID(erzeugt["id"]))
     assert v.abrechnungsart == "aufwand" and v.erstellt_via == "ki"

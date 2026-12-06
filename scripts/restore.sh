@@ -145,6 +145,10 @@ if [[ -n "$VON" ]]; then
     fehler "Der Satz $STAMP enthaelt keine intakte $ART-Datei (Pruefsumme/Manifest) -- Abbruch, es wurde nichts veraendert. Enthaelt der Satz ein Secrets-Buendel? Das gibt es nur bei gesetztem BACKUP_GPG_RECIPIENT."
     exit 1
   }
+  if [[ "$ART" == "minio" && -f "$SATZDIR/$(satz_extern_markierung "$STAMP")" ]]; then
+    fehler "Der Satz $STAMP enthaelt kein MinIO-Archiv: die Dateien lagen damals beim externen S3-Anbieter und sind dort zu holen (docs/DEPLOYMENT.md, Abschnitt \"Dateien bei externem S3-Anbieter\")."
+    exit 1
+  fi
   NAME="$(satz_dateiname "$SATZDIR" "$STAMP" "$ART")" || { fehler "Der Satz $STAMP enthaelt keine $ART-Datei."; exit 1; }
   QUELLE="$SATZDIR/$NAME"
 else

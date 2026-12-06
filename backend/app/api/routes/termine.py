@@ -15,11 +15,12 @@ from app.api.deps import (
     require_roles,
 )
 from app.core.rollen import ist_mitarbeiter_account
+from app.models.auftrag import Auftrag
 from app.models.termin import Termin
 from app.models.user import User
 from app.models.vorgang import Vorgang
 from app.schemas.termin import TerminCreate, TerminCreateResult, TerminRead, TerminUpdate
-from app.services import papierkorb_service
+from app.services import papierkorb_service, vorgang_verknuepfung_service
 from app.services.dispo_service import compute_warnungen
 from app.services.event_bus import event_bus
 from app.services.rechte_service import ist_auf_zugewiesene_kunden_beschraenkt
@@ -74,6 +75,25 @@ async def _load_vorgang_and_techniker(
     return vorgang
 
 
+async def _mit_auftragsbezug(session: AsyncSession, auth: AuthContext, termine: list[Termin]) -> list[TerminRead]:
+    if not termine:
+        return []
+    zeilen = await session.execute(
+        select(Vorgang.id, Vorgang.auftrag_id, Auftrag.auftragsnummer, Vorgang.verknuepfung_eigenstaendig)
+        .join(Auftrag, Auftrag.id == Vorgang.auftrag_id)
+        .where(Vorgang.id.in_({t.vorgang_id for t in termine}))
+    )
+    darf = await vorgang_verknuepfung_service.hat_eigenstaendig_recht(session, auth)
+    bezug = {vid: (aid, nummer) for vid, aid, nummer, eigenstaendig in zeilen if darf or not eigenstaendig}
+    ergebnis = []
+    for t in termine:
+        read = TerminRead.model_validate(t)
+        if t.vorgang_id in bezug:
+            read.auftrag_id, read.auftragsnummer = bezug[t.vorgang_id]
+        ergebnis.append(read)
+    return ergebnis
+
+
 @router.get("", response_model=list[TerminRead])
 async def list_termine(
     techniker_id: UUID | None = Query(default=None),
@@ -83,7 +103,7 @@ async def list_termine(
     bis: datetime | None = Query(default=None),
     auth: AuthContext = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
-) -> list[Termin]:
+) -> list[TerminRead]:
     stmt = select(Termin).where(Termin.geloescht_am.is_(None)).order_by(Termin.start_at.asc())
     erlaubt = await erlaubte_user_ids(session, auth, "dispo")
     if erlaubt is not None:
@@ -102,7 +122,7 @@ async def list_termine(
     if bis:
         stmt = stmt.where(Termin.start_at <= bis)
     result = await session.execute(stmt)
-    return list(result.scalars().all())
+    return await _mit_auftragsbezug(session, auth, list(result.scalars().all()))
 
 
 @router.get("/{termin_id}", response_model=TerminRead)
@@ -110,12 +130,12 @@ async def get_termin(
     termin_id: UUID,
     auth: AuthContext = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
-) -> Termin:
+) -> TerminRead:
     termin = await session.get(Termin, termin_id)
     if termin is None or termin.geloescht_am is not None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Termin nicht gefunden")
     await require_user_scope(session, auth, "dispo", "sehen", termin.techniker_id, "Termin nicht gefunden")
-    return termin
+    return (await _mit_auftragsbezug(session, auth, [termin]))[0]
 
 
 @router.post(
@@ -164,7 +184,7 @@ async def create_termin(
         "termin_update",
         {"termin_id": str(termin.id), "techniker_id": str(termin.techniker_id), "reason": "erstellt"},
     )
-    return TerminCreateResult(termin=TerminRead.model_validate(termin), warnungen=warnungen)
+    return TerminCreateResult(termin=(await _mit_auftragsbezug(session, auth, [termin]))[0], warnungen=warnungen)
 
 
 @router.patch(
@@ -231,7 +251,7 @@ async def update_termin(
         "termin_update",
         {"termin_id": str(termin.id), "techniker_id": str(termin.techniker_id), "reason": "geaendert"},
     )
-    return TerminCreateResult(termin=TerminRead.model_validate(termin), warnungen=warnungen)
+    return TerminCreateResult(termin=(await _mit_auftragsbezug(session, auth, [termin]))[0], warnungen=warnungen)
 
 
 @router.delete(

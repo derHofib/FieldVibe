@@ -83,15 +83,15 @@ export function TelefonatDetail({
             </dd>
           </div>
           <div className="flex gap-3">
-            <dt className="w-24 shrink-0 text-label2">Vorgang</dt>
+            <dt className="w-24 shrink-0 text-label2">Einsatz</dt>
             <dd className="min-w-0 text-label">
               {t.vorgang_id ? (
                 <VerknuepfungsLink to={`/vorgaenge/${t.vorgang_id}`} title={t.vorgang_titel ?? undefined}>
-                  {t.vorgang_nummer ?? "Vorgang"}
+                  {t.vorgang_nummer ?? "Einsatz"}
                   {t.vorgang_titel ? ` · ${t.vorgang_titel}` : ""}
                 </VerknuepfungsLink>
               ) : (
-                <span className="text-label2">ohne Vorgang</span>
+                <span className="text-label2">ohne Einsatz</span>
               )}
             </dd>
           </div>

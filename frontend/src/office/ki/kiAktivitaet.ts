@@ -41,7 +41,7 @@ export function objektLink(ref: KiObjektRef): string | null {
     case "standort":
       return `/standorte/${id}`;
     case "auftrag":
-      return `/auftraege?auftrag=${id}`;
+      return `/auftraege/${id}`;
     case "projekt":
       return `/projekte?projekt=${id}`;
     case "aufgabe":

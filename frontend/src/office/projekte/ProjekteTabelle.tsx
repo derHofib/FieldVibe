@@ -31,7 +31,7 @@ const SPALTEN = spalten.columns([
     cell: (info) => {
       const p = info.row.original;
       if (p.anzahl_auftraege === undefined || p.anzahl_vorgaenge === undefined) return <span className="text-label2">—</span>;
-      return `${p.anzahl_auftraege} ${p.anzahl_auftraege === 1 ? "Auftrag" : "Aufträge"} · ${p.anzahl_vorgaenge} ${p.anzahl_vorgaenge === 1 ? "Vorgang" : "Vorgänge"}`;
+      return `${p.anzahl_auftraege} ${p.anzahl_auftraege === 1 ? "Auftrag" : "Aufträge"} · ${p.anzahl_vorgaenge} ${p.anzahl_vorgaenge === 1 ? "Einsatz" : "Einsätze"}`;
     },
   }),
   spalten.accessor((p) => p.anzahl_offen ?? -1, {
@@ -57,7 +57,7 @@ const SPALTEN = spalten.columns([
  * in OfficeProjektePage.tsx (siehe dort): zeigt alle Projekte statt nur
  * das eine per Dropdown ausgewaehlte, Zeilenklick oeffnet das rechte
  * Detail-Panel (ProjektDetailPanel.tsx). Gleiches Muster wie
- * VorgaengeTabelle.tsx/AuftraegeTabelle.tsx. */
+ * AuftraegeTabelle.tsx. */
 export function ProjekteTabelle({
   projekte,
   onZeileKlick,

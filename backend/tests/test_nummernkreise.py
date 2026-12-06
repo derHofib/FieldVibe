@@ -251,6 +251,8 @@ async def test_migration_initialisiert_zaehler_auf_max_plus_eins(make_mandant, m
         (str(mandant_a.id), "angebot"): 6,
         (str(mandant_a.id), "bestellung"): 3,
         (str(mandant_a.id), "rechnung"): 42,
+        # Nicht von 0103 initialisiert: der Auftrags-Trigger legt zum Vorgang einen Auftrag an und zaehlt selbst.
+        (str(mandant_a.id), "auftrag"): 2,
     }
 
     async with tenant_session(mandant_id=mandant_a.id) as session:

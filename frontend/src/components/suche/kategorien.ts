@@ -20,7 +20,6 @@ import { RECHNUNG_STATUS_LABEL } from "../../utils/buchhaltung";
 import { ANGEBOT_STATUS_LABEL } from "../rechnung/rechnungenFilter";
 import type { KachelFarbe } from "../apple/SymbolKachel";
 import { type StatusKey, VORGANG_STATUS_LABEL, vorgangStatusZuToken } from "../apple/status";
-import { bedingungenZuJson } from "../filter/url";
 import type { ZuletztEintrag } from "./zuletztGeoeffnet";
 
 export type SucheOberflaeche = "office" | "feld";
@@ -48,7 +47,7 @@ interface KategorieInfo {
 }
 
 export const KATEGORIE_INFO: Record<EintragKategorie, KategorieInfo> = {
-  vorgang: { plural: "Vorgänge", singular: "Vorgang", icon: Rss, farbe: "blue" },
+  vorgang: { plural: "Einsätze", singular: "Einsatz", icon: Rss, farbe: "blue" },
   kunde: { plural: "Kunden", singular: "Kunde", icon: Users, farbe: "indigo" },
   anlage: { plural: "Anlagen", singular: "Anlage", icon: Wrench, farbe: "orange" },
   rechnung: { plural: "Rechnungen", singular: "Rechnung", icon: Receipt, farbe: "green" },
@@ -61,9 +60,9 @@ export const KATEGORIE_INFO: Record<EintragKategorie, KategorieInfo> = {
   seite: { plural: "Seiten", singular: "Seite", icon: ArrowRight, farbe: "gray" },
 };
 
-// Die Feld-App hat für Aufträge, Projekte (nur Kanban am Desktop) und Telefonate
-// keine Detailroute -- dort würden Treffer ins Leere führen.
-const NUR_OFFICE: SearchKategorie[] = ["auftrag", "projekt", "telefonat"];
+// Die Feld-App hat für Projekte (nur Kanban am Desktop) und Telefonate keine Detailroute
+// -- dort würden Treffer ins Leere führen. Aufträge haben seit "Auftrag zentral" eine (/auftraege/:id).
+const NUR_OFFICE: SearchKategorie[] = ["projekt", "telefonat"];
 
 export function kategorieErreichbar(kategorie: SearchKategorie, oberflaeche: SucheOberflaeche): boolean {
   return oberflaeche === "office" || !NUR_OFFICE.includes(kategorie);
@@ -90,7 +89,7 @@ export function zielPfad(
     case "angebot":
       return `/angebote/${id}`;
     case "auftrag":
-      return `/auftraege?auftrag=${encodeURIComponent(id)}`;
+      return `/auftraege/${encodeURIComponent(id)}`;
     case "projekt":
       return `/projekte?projekt=${encodeURIComponent(id)}`;
     // Die Telefonate-Liste kennt keinen Öffnen-Parameter, nur die Suche über `q`.
@@ -105,7 +104,7 @@ export function zielPfad(
 }
 
 const LISTEN_PFAD: Partial<Record<SearchKategorie, string>> = {
-  vorgang: "/vorgaenge",
+  vorgang: "/auftraege",
   kunde: "/kunden",
   rechnung: "/rechnungen",
   angebot: "/angebote",
@@ -114,17 +113,12 @@ const LISTEN_PFAD: Partial<Record<SearchKategorie, string>> = {
   telefonat: "/telefonate",
 };
 
-// Nur die Vorgangsliste hat ein Status-Feld mit "ist nicht" (useVorgaengeFilter).
-const ERLEDIGT_VORGANG = ["abgeschlossen", "abgerechnet", "storniert"];
-
 /** Liste für „Alle N in …" (Office). `null`, wo es keine eigene Liste gibt (Anlagen, Tags). */
-export function listenPfad(kategorie: SearchKategorie, begriff: string, nurOffen: boolean): string | null {
+// Einsätze führen auf die Auftragsliste, deren Standardansicht schon "nur offene" zeigt -- der Parameter bleibt für die Signatur.
+export function listenPfad(kategorie: SearchKategorie, begriff: string, _nurOffen: boolean): string | null {
   const basis = LISTEN_PFAD[kategorie];
   if (!basis) return null;
   const params = new URLSearchParams({ q: begriff });
-  if (nurOffen && kategorie === "vorgang") {
-    params.set("f", bedingungenZuJson([{ feld: "status", op: "ist_nicht", wert: ERLEDIGT_VORGANG }]));
-  }
   return `${basis}?${params.toString()}`;
 }
 

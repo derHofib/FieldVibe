@@ -11,7 +11,7 @@ from tests.conftest import auth_headers, login
 from app.services.organigramm_sync_service import besetzung_pflegen
 
 
-async def _make_custom_mit_projekte_recht(mandant, *, aktionen: set[str]) -> AccountTyp:
+async def _make_custom_mit_vorgaenge_recht(mandant, *, aktionen: set[str]) -> AccountTyp:
     async with system_session(grund="test") as session:
         account_typ = AccountTyp(mandant_id=mandant.id, name=f"Auftrag-Rolle-{uuid.uuid4().hex[:6]}")
         session.add(account_typ)
@@ -19,7 +19,7 @@ async def _make_custom_mit_projekte_recht(mandant, *, aktionen: set[str]) -> Acc
         for aktion in aktionen:
             session.add(
                 AccountTypRecht(
-                    account_typ_id=account_typ.id, bereich="projekte", aktion=aktion, erlaubt=True
+                    account_typ_id=account_typ.id, bereich="vorgaenge", aktion=aktion, erlaubt=True
                 )
             )
         await session.flush()
@@ -178,10 +178,18 @@ async def test_auftrag_status_patch(client, make_mandant, make_user):
     ).json()
 
     resp = await client.patch(
-        f"/api/auftraege/{auftrag['id']}", headers=auth_headers(token), json={"status": "abgeschlossen"}
+        f"/api/auftraege/{auftrag['id']}", headers=auth_headers(token), json={"status": "angebot"}
     )
     assert resp.status_code == 200
-    assert resp.json()["status"] == "abgeschlossen"
+    assert resp.json()["status"] == "angebot"
+
+    # in_arbeit/abgeschlossen/abgerechnet leitet der Server aus den Einsaetzen ab, nicht per PATCH setzbar.
+    for abgeleitet in ("in_arbeit", "abgeschlossen", "abgerechnet"):
+        assert (
+            await client.patch(
+                f"/api/auftraege/{auftrag['id']}", headers=auth_headers(token), json={"status": abgeleitet}
+            )
+        ).status_code == 422
 
     invalid = await client.patch(
         f"/api/auftraege/{auftrag['id']}", headers=auth_headers(token), json={"status": "erfunden"}
@@ -190,7 +198,7 @@ async def test_auftrag_status_patch(client, make_mandant, make_user):
 
 
 @pytest.mark.asyncio
-async def test_auftrag_loeschen_laesst_vorgang_unangetastet(
+async def test_auftrag_loeschen_kaskadiert_auf_einsaetze_und_restore_holt_auftrag_zurueck(
     client, make_mandant, make_user, make_kunde, make_vorgang
 ):
     mandant = await make_mandant()
@@ -209,16 +217,22 @@ async def test_auftrag_loeschen_laesst_vorgang_unangetastet(
         await client.get(f"/api/auftraege/{auftrag['id']}", headers=auth_headers(token))
     ).status_code == 404
 
-    # Referenziell -- der Vorgang selbst bleibt aktiv, nur die Referenz
-    # zeigt jetzt auf einen geloeschten Auftrag (gleiches Prinzip wie bei
-    # geloeschtem Projekt, siehe test_projekte.py).
+    # Seit 0131 ist jeder Einsatz an seinen Auftrag gebunden: er wandert mit in den Papierkorb.
     async with system_session(grund="test") as session:
         db_auftrag = await session.get(Auftrag, uuid.UUID(auftrag["id"]))
         assert db_auftrag.geloescht_am is not None
+    assert (await client.get(f"/api/vorgaenge/{vorgang.id}", headers=auth_headers(token))).status_code == 404
 
-    vorgang_resp = await client.get(f"/api/vorgaenge/{vorgang.id}", headers=auth_headers(token))
-    assert vorgang_resp.status_code == 200
-    assert vorgang_resp.json()["auftrag_id"] == auftrag["id"]
+    # Den Einsatz allein wiederherzustellen holt seinen Auftrag mit zurueck.
+    loescher = await make_user(mandant=mandant, role="loesch_operativ", password="pw-123456")
+    loescher_token = await login(client, loescher.email, "pw-123456")
+    restore = await client.post(
+        f"/api/papierkorb/vorgang/{vorgang.id}/wiederherstellen", headers=auth_headers(loescher_token)
+    )
+    assert restore.status_code == 204
+    assert (
+        await client.get(f"/api/auftraege/{auftrag['id']}", headers=auth_headers(token))
+    ).status_code == 200
 
 
 @pytest.mark.asyncio
@@ -262,7 +276,7 @@ async def test_mandant_isolation_fuer_auftraege(client, make_mandant, make_user)
 @pytest.mark.asyncio
 async def test_custom_ohne_recht_bekommt_403(client, make_mandant):
     mandant = await make_mandant()
-    account_typ = await _make_custom_mit_projekte_recht(mandant, aktionen=set())
+    account_typ = await _make_custom_mit_vorgaenge_recht(mandant, aktionen=set())
     user = await _make_custom_user(mandant, account_typ)
     token = await login(client, user.email, "hunter2!!")
 
@@ -273,7 +287,7 @@ async def test_custom_ohne_recht_bekommt_403(client, make_mandant):
 @pytest.mark.asyncio
 async def test_custom_mit_sehen_recht_darf_listen_aber_nicht_anlegen(client, make_mandant):
     mandant = await make_mandant()
-    account_typ = await _make_custom_mit_projekte_recht(mandant, aktionen={"sehen"})
+    account_typ = await _make_custom_mit_vorgaenge_recht(mandant, aktionen={"sehen"})
     user = await _make_custom_user(mandant, account_typ)
     token = await login(client, user.email, "hunter2!!")
 

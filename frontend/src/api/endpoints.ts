@@ -114,6 +114,9 @@ import type {
   FormSubmission,
   SubmissionAnlagen,
   AuftragAnlage,
+  AuftragDetail,
+  AuftragDokument,
+  AuftragVerlaufEintrag,
   FormSubmissionUebersicht,
   FormSubmissionUebersichtParams,
   FormView,
@@ -175,6 +178,8 @@ import type {
   PartnerNachweisTyp,
   PlanSymbol,
   PlattformIntegration,
+  DateispeicherStatus,
+  DateispeicherKonfigSpeichern,
   Projekt,
   ProjektAufgabe,
   ProjektSpalte,
@@ -215,6 +220,7 @@ import type {
   PortalAnlage,
   PortalRechnung,
   PortalStandort,
+  PortalAuftrag,
   PortalVorgang,
   PortalVorgangAnfrage,
   PortalVorgangEvent,
@@ -1625,7 +1631,13 @@ export const angeboteApi = {
     return apiFetch<Angebot[]>(`/api/angebote${qs ? `?${qs}` : ""}`);
   },
   get: (id: string) => apiFetch<Angebot>(`/api/angebote/${id}`),
-  create: (body: { kunde_id: string; vorgang_id?: string | null; gueltig_bis?: string; mwst_satz?: AngebotMwstSatz }) =>
+  create: (body: {
+    kunde_id: string;
+    vorgang_id?: string | null;
+    auftrag_id?: string | null;
+    gueltig_bis?: string;
+    mwst_satz?: AngebotMwstSatz;
+  }) =>
     apiFetch<Angebot>("/api/angebote", { method: "POST", body: JSON.stringify(body) }),
   createFromMaengel: (mangelIds: string[], gueltigBis?: string) =>
     apiFetch<Angebot>("/api/angebote/from-maengel", {
@@ -1715,6 +1727,7 @@ export const rechnungenApi = {
   create: (body: {
     kunde_id: string;
     vorgang_id?: string | null;
+    auftrag_id?: string | null;
     betrag_netto?: string;
     faellig_am?: string;
     leistungsdatum?: string;
@@ -2361,17 +2374,49 @@ export const partnerPortalApi = {
     }),
 };
 
+export interface AuftraegeFilter {
+  projekt_id?: string;
+  kunde_id?: string;
+  status?: string;
+  nur_offen?: boolean;
+  q?: string;
+  mir_zugewiesen?: boolean;
+  ueberfaellig?: boolean;
+  limit?: number;
+  offset?: number;
+}
+
 export const auftraegeApi = {
-  list: (filter?: { projekt_id?: string; kunde_id?: string; status?: string }) => {
+  list: (filter?: AuftraegeFilter) => {
     const params = new URLSearchParams();
-    if (filter?.projekt_id) params.set("projekt_id", filter.projekt_id);
-    if (filter?.kunde_id) params.set("kunde_id", filter.kunde_id);
-    if (filter?.status) params.set("status", filter.status);
+    for (const [k, v] of Object.entries(filter ?? {})) {
+      if (v !== undefined && v !== null && v !== "" && v !== false) params.set(k, String(v));
+    }
     const qs = params.toString();
     return apiFetch<Auftrag[]>(`/api/auftraege${qs ? `?${qs}` : ""}`);
   },
-  get: (id: string) => apiFetch<Auftrag>(`/api/auftraege/${id}`),
+  get: (id: string) => apiFetch<AuftragDetail>(`/api/auftraege/${id}`),
   anlagen: (id: string) => apiFetch<AuftragAnlage[]>(`/api/auftraege/${id}/anlagen`),
+  dokumente: (id: string, filter?: { art?: string; vorgang_id?: string }) => {
+    const params = new URLSearchParams();
+    if (filter?.art) params.set("art", filter.art);
+    if (filter?.vorgang_id) params.set("vorgang_id", filter.vorgang_id);
+    const qs = params.toString();
+    return apiFetch<AuftragDokument[]>(`/api/auftraege/${id}/dokumente${qs ? `?${qs}` : ""}`);
+  },
+  verlauf: (id: string, filter?: { vorgang_id?: string; typ?: string; limit?: number; vor_id?: number }) => {
+    const params = new URLSearchParams();
+    for (const [k, v] of Object.entries(filter ?? {})) if (v !== undefined && v !== null && v !== "") params.set(k, String(v));
+    const qs = params.toString();
+    return apiFetch<AuftragVerlaufEintrag[]>(`/api/auftraege/${id}/verlauf${qs ? `?${qs}` : ""}`);
+  },
+  kommentar: (id: string, body: { body: string; kundensichtbar?: boolean }) =>
+    apiFetch<AuftragVerlaufEintrag>(`/api/auftraege/${id}/kommentare`, { method: "POST", body: JSON.stringify(body) }),
+  reihenfolge: (id: string, vorgangIds: string[]) =>
+    apiFetch<AuftragDetail>(`/api/auftraege/${id}/einsaetze/reihenfolge`, {
+      method: "PUT",
+      body: JSON.stringify({ vorgang_ids: vorgangIds }),
+    }),
   create: (body: {
     titel: string;
     beschreibung?: string;
@@ -2382,8 +2427,9 @@ export const auftraegeApi = {
     ansprechpartner_id?: string | null;
     kunden_referenz?: string | null;
     rechnung_an_kunde_id?: string | null;
+    erster_einsatz?: Record<string, unknown>;
   }) =>
-    apiFetch<Auftrag>("/api/auftraege", { method: "POST", body: JSON.stringify(body) }),
+    apiFetch<AuftragDetail>("/api/auftraege", { method: "POST", body: JSON.stringify(body) }),
   update: (
     id: string,
     body: {
@@ -2501,6 +2547,29 @@ export const plattformIntegrationenApi = {
   delete: (id: string) => apiFetch<void>(`/api/plattform/integrationen/${id}`, { method: "DELETE" }),
 };
 
+export const dateispeicherApi = {
+  status: () => apiFetch<DateispeicherStatus>("/api/plattform/dateispeicher"),
+  konfigSpeichern: (body: DateispeicherKonfigSpeichern) =>
+    apiFetch<DateispeicherStatus>("/api/plattform/dateispeicher/konfig", {
+      method: "PUT",
+      body: JSON.stringify(body),
+    }),
+  pruefen: () => apiFetch<DateispeicherStatus>("/api/plattform/dateispeicher/pruefen", { method: "POST" }),
+  umzugStarten: (richtung: "nach_extern" | "nach_lokal") =>
+    apiFetch<DateispeicherStatus>("/api/plattform/dateispeicher/umzug", {
+      method: "POST",
+      body: JSON.stringify({ richtung }),
+    }),
+  umzugAbbrechen: () =>
+    apiFetch<DateispeicherStatus>("/api/plattform/dateispeicher/umzug/abbrechen", { method: "POST" }),
+  umschalten: () => apiFetch<DateispeicherStatus>("/api/plattform/dateispeicher/umschalten", { method: "POST" }),
+  lokalLoeschen: () =>
+    apiFetch<DateispeicherStatus>("/api/plattform/dateispeicher/lokal-loeschen", {
+      method: "POST",
+      body: JSON.stringify({ bestaetigung: "LÖSCHEN" }),
+    }),
+};
+
 export const mailApi = {
   testVerbindung: (body: MailAccountVerbindungTest) =>
     apiFetch<void>("/api/mail-accounts/test-verbindung", {
@@ -2547,6 +2616,8 @@ export const mailApi = {
 };
 
 export const kundenportalApi = {
+  auftraege: () => kundenApiFetch<PortalAuftrag[]>("/api/kundenportal/auftraege"),
+  auftrag: (id: string) => kundenApiFetch<PortalAuftrag>(`/api/kundenportal/auftraege/${id}`),
   vorgaenge: () => kundenApiFetch<PortalVorgang[]>("/api/kundenportal/vorgaenge"),
   vorgang: (id: string) => kundenApiFetch<PortalVorgang>(`/api/kundenportal/vorgaenge/${id}`),
   vorgangEvents: (id: string) => kundenApiFetch<PortalVorgangEvent[]>(`/api/kundenportal/vorgaenge/${id}/events`),

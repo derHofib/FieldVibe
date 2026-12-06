@@ -14,6 +14,7 @@ from app.db.session import engine
 # duerfen, nur jeweils sich selbst gegen doppelte Worker-Container schuetzen.
 _WORKER_LOCK_KEY = 9_182_736_451
 _MAIL_SYNC_LOCK_KEY = 9_182_736_452
+_SPEICHER_UMZUG_LOCK_KEY = 9_182_736_453
 
 
 @asynccontextmanager
@@ -44,3 +45,7 @@ async def worker_lock(key: int = _WORKER_LOCK_KEY) -> AsyncIterator[bool]:
 
 def mail_sync_lock() -> AsyncIterator[bool]:
     return worker_lock(_MAIL_SYNC_LOCK_KEY)
+
+
+def speicher_umzug_lock() -> AsyncIterator[bool]:
+    return worker_lock(_SPEICHER_UMZUG_LOCK_KEY)

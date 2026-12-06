@@ -977,7 +977,7 @@ export function AngebotDetailPage({ id: idProp }: { id?: string } = {}) {
             </>
           ) : (
             <p className="text-st-erledigt ">
-              Angebot angenommen – ein Reparatur-Vorgang wurde automatisch angelegt (siehe verknüpfte Mängel).
+              Angebot angenommen – ein Reparatur-Auftrag wurde automatisch angelegt (siehe verknüpfte Mängel).
             </p>
           )}
         </div>

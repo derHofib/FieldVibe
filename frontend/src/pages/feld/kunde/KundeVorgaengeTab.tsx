@@ -34,7 +34,7 @@ export function KundeVorgaengeTab({
 
     <div>
       <div className="mb-2 flex items-center justify-between">
-        <h2 className="text-fliess font-semibold text-label2">Vorgänge</h2>
+        <h2 className="text-fliess font-semibold text-label2">Einsätze</h2>
         {profil.anlagen.length > 0 && (
           <Select
             className="w-auto"
@@ -52,7 +52,7 @@ export function KundeVorgaengeTab({
         )}
       </div>
       {sichtbareVorgaenge.length === 0 ? (
-        <EmptyState icon={Inbox} text="Keine Vorgänge." className="py-4" />
+        <EmptyState icon={Inbox} text="Keine Einsätze." className="py-4" />
       ) : (
         <div className="space-y-2">
           {sichtbareVorgaenge.map((v) => (

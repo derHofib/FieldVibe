@@ -35,6 +35,13 @@ class FeedCard(BaseModel):
     # vorgaenge.eigenstaendig_setzen (siehe vorgang_verknuepfung_service).
     projekt_name: str | None = None
     auftrag_titel: str | None = None
+    auftrag_id: UUID | None = None
+    auftragsnummer: str | None = None
+    einsatz_position: int = 0
+    auftrag_einsaetze_gesamt: int = 0
+    # Naechster nicht abgesagter Termin des Einsatzes, der heute oder spaeter endet (Feld "Heute": 07:30-15:00).
+    termin_start: datetime | None = None
+    termin_ende: datetime | None = None
 
 
 class FeedResponse(BaseModel):

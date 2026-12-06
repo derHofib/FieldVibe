@@ -18,10 +18,10 @@ const ZEIT = { timeZone: "Europe/Berlin", day: "2-digit", month: "2-digit", year
 
 function VorgangChip({ id, nummer }: { id: string | null; nummer: string | null }) {
   const klasse = "inline-flex items-center rounded-[var(--radius-ap-pill)] bg-fill px-2 py-0.5 text-meta font-semibold";
-  if (!id) return <span className={`${klasse} text-label2`}>ohne Vorgang</span>;
+  if (!id) return <span className={`${klasse} text-label2`}>ohne Einsatz</span>;
   return (
     <Link to={`/vorgaenge/${id}`} onClick={(e) => e.stopPropagation()} className={`${klasse} text-tint-text hover:underline`}>
-      {nummer ?? "Vorgang"}
+      {nummer ?? "Einsatz"}
     </Link>
   );
 }
