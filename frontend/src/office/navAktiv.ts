@@ -10,12 +10,11 @@ export function fuerOffice(seiten: NavSeite[]): NavSeite[] {
 }
 
 // Unterseiten, die zu einem Eintrag gehören, aber nicht unter dessen Route
-// liegen (Angebote hängen an "Rechnungen", Neuanlage an "Aufträge" usw.).
+// liegen (Neuanlage an "Aufträge", Bestellungen an "Material" usw.).
 const ROUTEN_ZUORDNUNG: [route: string, key: string][] = [
   ["/neu", "auftraege"],
   ["/form-submissions", "auftraege"],
   ["/dauerauftraege", "auftraege"],
-  ["/angebote", "rechnungen"],
   ["/bestellungen", "material"],
   ["/standorte", "kunden"],
   ["/anlagen", "kunden"],

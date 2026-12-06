@@ -175,7 +175,7 @@ function Abrechenbar({ rechnung }: { rechnung: Rechnung }) {
   );
 }
 
-const ZAHLUNGSARTEN: { value: RechnungZahlungsart; label: string }[] = [
+export const ZAHLUNGSARTEN: { value: RechnungZahlungsart; label: string }[] = [
   { value: "ueberweisung", label: "Überweisung" },
   { value: "bar", label: "Bar" },
   { value: "karte", label: "Karte" },

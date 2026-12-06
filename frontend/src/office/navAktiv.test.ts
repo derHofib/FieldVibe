@@ -15,7 +15,7 @@ describe("aktiverNavKey", () => {
 
   it("markiert Unterseiten unter dem Eintrag, zu dem sie gehören", () => {
     expect(aktiverNavKey("/rechnungen/1", seiten)).toBe("rechnungen");
-    expect(aktiverNavKey("/angebote/1", seiten)).toBe("rechnungen");
+    expect(aktiverNavKey("/angebote/1", seiten)).toBe("angebote");
     expect(aktiverNavKey("/kunden/abc", seiten)).toBe("kunden");
     expect(aktiverNavKey("/standorte/1", seiten)).toBe("kunden");
     expect(aktiverNavKey("/bestellungen/1", seiten)).toBe("material");
@@ -42,6 +42,12 @@ describe("workspaceFuerRoute", () => {
   it("wählt den Workspace der Seite, auch wenn ein anderer gemerkt ist", () => {
     expect(workspaceFuerRoute(seite("rechnungen"), WORKSPACES, "operativ")?.key).toBe("finanzen");
     expect(workspaceFuerRoute(seite("kunden"), WORKSPACES, null)?.key).toBe("sales");
+  });
+
+  it("Angebote liegen in Finanzen und Sales", () => {
+    expect(workspaceFuerRoute(seite("angebote"), WORKSPACES, "finanzen")?.key).toBe("finanzen");
+    expect(workspaceFuerRoute(seite("angebote"), WORKSPACES, "sales")?.key).toBe("sales");
+    expect(workspaceFuerRoute(seite("angebote"), WORKSPACES, "operativ")?.key).not.toBe("operativ");
   });
 
   it("behält den gemerkten Workspace bei Seiten, die in mehreren liegen", () => {

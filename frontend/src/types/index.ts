@@ -1551,6 +1551,8 @@ export interface Rechnung {
   kunde_id: string;
   vorgang_id: string | null;
   auftrag_id?: string | null;
+  // Nur in der Liste gesetzt (Spalte Auftrag).
+  auftragsnummer?: string | null;
   rechnungsnummer: string;
   betrag_netto: string;
   mwst_satz: string;
@@ -1634,6 +1636,7 @@ export interface RechnungenFilter {
   nur_offen?: boolean;
   nur_ueberfaellig?: boolean;
   rechnungsart?: Rechnungsart;
+  bezahlt_von?: string;
   sort?: string;
   limit?: number;
   offset?: number;

@@ -73,7 +73,7 @@ const SONDERREGELN: RoutenRegel[] = [
   {
     muster: "/angebote",
     mitUnterpfaden: true,
-    pruefe: (ctx) => nutzeNavRegel("rechnungen", ctx),
+    pruefe: (ctx) => nutzeNavRegel("angebote", ctx),
   },
   {
     muster: "/bestellungen",

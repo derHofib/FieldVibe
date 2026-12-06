@@ -59,6 +59,7 @@ import { OfficeProjektePage } from "./projekte/OfficeProjektePage";
 import { ProjektAktePage } from "./projekte/akte/ProjektAktePage";
 import { OfficeProjektVorlagenPage } from "./projekte/OfficeProjektVorlagenPage";
 import { OfficeRechnungenPage } from "./rechnungen/OfficeRechnungenPage";
+import { OfficeAngebotePage } from "./angebote/OfficeAngebotePage";
 import { OfficeAnfragenPage } from "./anfragen/OfficeAnfragenPage";
 import { OfficeRechnungseingangPage } from "./rechnungseingang/OfficeRechnungseingangPage";
 import { OfficeTelefonatePage } from "./telefonate/OfficeTelefonatePage";
@@ -107,7 +108,7 @@ export function OfficeApp() {
           <Route path="/meine-aufgaben/:id" element={<MeineAufgabeSeite />} />
           <Route path="/dispo" element={<OfficeDispoPage />} />
           <Route path="/rechnungen" element={<OfficeRechnungenPage />} />
-          <Route path="/angebote" element={<OfficeRechnungenPage />} />
+          <Route path="/angebote" element={<OfficeAngebotePage />} />
           <Route path="/auswertung" element={<OfficeBuchhaltungPage />} />
           <Route path="/postfach" element={<OfficePostfachPage />} />
           <Route path="/postfach/einstellungen" element={<PostfachEinstellungenPage />} />
