@@ -24,7 +24,7 @@ export function FortschrittBalken({ projekt }: { projekt: Projekt }) {
   if (!f) return STRICH;
   return (
     <span className="inline-flex items-center gap-2.5 whitespace-nowrap">
-      <span aria-hidden="true" className="h-[5px] w-[68px] overflow-hidden rounded-[9px] bg-fill2">
+      <span aria-hidden="true" className="h-[5px] w-[56px] overflow-hidden rounded-[9px] bg-fill2">
         <span className={`block h-full rounded-[9px] ${f.prozent === 100 ? "bg-st-erledigt-dot" : "bg-tint-solid"}`} style={{ width: `${f.prozent}%` }} />
       </span>
       <span className="w-10 text-right tabular-nums text-label2" title={`${f.erledigt} von ${f.gesamt} Einsätzen erledigt`}>
@@ -45,7 +45,7 @@ export function ZeitraumBalken({ projekt, achse, breit = false }: { projekt: Pro
   const fertig = projekt.phase === "abgeschlossen";
   const text = projekt.start_am || projekt.ende_am ? `${datumKurz(projekt.start_am)} bis ${datumKurz(projekt.ende_am)}` : "kein Zeitraum";
   return (
-    <span role="img" aria-label={`Zeitraum ${text}`} title={text} className={`relative block h-3 ${breit ? "w-full" : "w-[150px]"}`}>
+    <span role="img" aria-label={`Zeitraum ${text}`} title={text} className={`relative block h-3 ${breit ? "w-full" : "w-[110px]"}`}>
       <span aria-hidden="true" className="absolute top-1/2 h-px w-full -translate-y-1/2 bg-sep" />
       {links != null && rechts != null && (
         <>
@@ -68,7 +68,7 @@ function KostenZelle({ k }: { k: ProjektListenKennzahlen | undefined }) {
   const plan = Number(k.budget.kosten_plan);
   const anteil = plan > 0 ? Math.min(100, (ist / plan) * 100) : 0;
   return (
-    <span className="block min-w-[200px]">
+    <span className="block min-w-[170px]">
       <span className="whitespace-nowrap tabular-nums text-label">
         {geldKurz(ist)} / {plan > 0 ? `${geldKurz(plan)} €` : "kein Plan"}
         {k.budget.ueber_plan && <span className="font-medium text-st-fehlt"> · über Plan</span>}
@@ -128,10 +128,10 @@ export function ProjekteTabelle({
           cell: (info) => {
             const p = info.row.original;
             return (
-              <span className="flex min-w-[220px] max-w-[320px] items-center gap-3">
+              <span className="flex w-[230px] items-center gap-3">
                 {p.projektleiter_name ? <Monogramm name={p.projektleiter_name} groesse={30} /> : <span className="w-[30px] shrink-0" />}
                 <span className="min-w-0">
-                  <span className="block truncate font-semibold text-label">{p.name}</span>
+                  <span className="block truncate font-semibold text-label" title={p.name}>{p.name}</span>
                   <span className="block truncate text-sekundaer text-label2">
                     {[p.projektnummer, p.kunde_name].filter(Boolean).join(" · ")}
                   </span>
@@ -176,8 +176,8 @@ export function ProjekteTabelle({
             const m = kz.get(info.row.original.id)?.naechster_meilenstein;
             if (!m) return STRICH;
             return (
-              <span className="block max-w-[200px]">
-                <span className="block truncate text-label">{m.titel}</span>
+              <span className="block max-w-[150px]">
+                <span className="block truncate text-label" title={m.titel}>{m.titel}</span>
                 <span className={`block text-sekundaer ${m.ueberfaellig ? "font-medium text-st-fehlt" : "text-label2"}`}>
                   {m.ueberfaellig ? "überfällig" : datumKurz(m.datum)}
                 </span>
@@ -214,7 +214,7 @@ export function ProjekteTabelle({
                   <th
                     key={header.id}
                     onClick={header.column.getToggleSortingHandler()}
-                    className={`cursor-pointer px-3 py-2 text-left text-meta font-medium whitespace-nowrap select-none hover:text-label ${
+                    className={`cursor-pointer px-2.5 py-2 text-left text-meta font-medium whitespace-nowrap select-none hover:text-label ${
                       hervorgehoben?.includes(header.column.id) ? "text-tint-text" : "text-label2"
                     }`}
                   >
@@ -246,7 +246,7 @@ export function ProjekteTabelle({
                 className={`cursor-pointer border-b border-sep last:border-b-0 ${gewaehlt ? "bg-acc-soft" : "hover:bg-fill"}`}
               >
                 {row.getAllCells().map((cell) => (
-                  <td key={cell.id} className="px-3 py-2.5 align-middle text-label">
+                  <td key={cell.id} className="px-2.5 py-2.5 align-middle text-label">
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </td>
                 ))}

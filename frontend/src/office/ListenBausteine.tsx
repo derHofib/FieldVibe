@@ -202,7 +202,9 @@ export function FilterKachel({
         {label}
       </span>
       <span className="mt-1 block truncate text-[24px] leading-8 font-semibold tracking-[-0.02em] tabular-nums text-label">{wert}</span>
-      <span className="block truncate text-sekundaer text-label2">{text}</span>
+      <span className="block truncate text-sekundaer text-label2" title={text}>
+        {text}
+      </span>
     </>
   );
   if (!onClick) return <div className="card-ap min-w-0 px-[18px] py-3.5">{inhalt}</div>;

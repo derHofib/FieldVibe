@@ -78,7 +78,7 @@ describe("OfficeProjektePage", () => {
     const laufend = screen.getByRole("button", { name: /Laufende Projekte/ });
     expect(laufend).toHaveTextContent("2");
     expect(laufend).toHaveTextContent("1 in Planung · 0 in Abnahme");
-    expect(await screen.findByRole("button", { name: /Braucht dich/ })).toHaveTextContent("3 Behinderungen · 0 Meilensteine überfällig");
+    expect(await screen.findByRole("button", { name: /Braucht dich/ })).toHaveTextContent("3 Behinderungen");
     expect(screen.queryByText("Auftragswert laufend")).toBeNull();
     expect(screen.queryByText("Kosten / Plan")).toBeNull();
   });

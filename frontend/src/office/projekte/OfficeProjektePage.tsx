@@ -264,7 +264,14 @@ export function OfficeProjektePage() {
             label="Braucht dich"
             punkt={werte.brauchtDich > 0 ? "bg-st-fehlt-dot" : undefined}
             wert={kennzahlenListe ? String(werte.brauchtDich) : "–"}
-            text={`${kachelText(werte.behinderungen, "Behinderung", "Behinderungen")} · ${kachelText(werte.meilensteine, "Meilenstein", "Meilensteine")} überfällig`}
+            text={
+              [
+                werte.behinderungen > 0 && kachelText(werte.behinderungen, "Behinderung", "Behinderungen"),
+                werte.meilensteine > 0 && `${kachelText(werte.meilensteine, "Meilenstein", "Meilensteine")} überfällig`,
+              ]
+                .filter(Boolean)
+                .join(" · ") || "keine Behinderungen, nichts überfällig"
+            }
             aktiv={kachel === "braucht_dich"}
             onClick={() => setzeKachel("braucht_dich")}
           />
