@@ -91,7 +91,7 @@ export function OfficeTelefonatePage() {
       { key: "erfasser", label: "Erfasst von", typ: "person", icon: User, wert: (t) => t.erfasst_von, optionen: erfasser },
       { key: "partner", label: "Gesprächspartner", typ: "text", icon: Phone, wert: (t) => t.partner_name },
       { key: "kunde", label: "Kunde", typ: "text", icon: User, wert: (t) => t.kunde_name },
-      { key: "vorgang", label: "Vorgang", typ: "text", icon: Phone, wert: (t) => t.vorgang_nummer },
+      { key: "vorgang", label: "Einsatz", typ: "text", icon: Phone, wert: (t) => t.vorgang_nummer },
       { key: "datum", label: "Datum", typ: "datum", icon: Phone, wert: (t) => t.beginn.slice(0, 10) },
     ],
     [erfasser, meineId],
@@ -144,14 +144,14 @@ export function OfficeTelefonatePage() {
     },
     {
       key: "vorgang",
-      label: "Vorgang",
+      label: "Einsatz",
       render: (t) =>
         t.vorgang_id ? (
           <VerknuepfungsLink to={`/vorgaenge/${t.vorgang_id}`} onClick={(e) => e.stopPropagation()} title={t.vorgang_titel ?? undefined}>
-            {t.vorgang_nummer ?? "Vorgang"}
+            {t.vorgang_nummer ?? "Einsatz"}
           </VerknuepfungsLink>
         ) : (
-          <span className="text-label2">ohne Vorgang</span>
+          <span className="text-label2">ohne Einsatz</span>
         ),
       sortWert: (t) => t.vorgang_nummer ?? "",
     },

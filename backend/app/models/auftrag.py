@@ -1,13 +1,13 @@
 import uuid
 
-from sqlalchemy import CheckConstraint, ForeignKey, Text
+from sqlalchemy import CheckConstraint, FetchedValue, ForeignKey, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.erstellt_via import erstellt_via_check, erstellt_via_spalte
 from app.db.base import Base, SoftDeleteMixin, TimestampMixin
 
-AUFTRAG_STATUS = ("offen", "in_arbeit", "abgeschlossen", "storniert")
+AUFTRAG_STATUS = ("angebot", "offen", "in_arbeit", "abgeschlossen", "abgerechnet", "storniert")
 
 
 class Auftrag(SoftDeleteMixin, TimestampMixin, Base):
@@ -18,20 +18,22 @@ class Auftrag(SoftDeleteMixin, TimestampMixin, Base):
     app/models/vorgang.py). projekt_id und kunde_id sind beide optional --
     ein Auftrag muss keinem Projekt zugeordnet sein.
 
-    Rein referenziell wie Projekt.vertrag_id/Vorgang.projekt_id: kein
-    Status-Sync mit den zugehoerigen Vorgaengen. Nutzt bewusst den
-    bestehenden Rechte-Bereich "projekte" (app/models/account_typ.py) statt
-    eines eigenen -- Auftrag ist organisatorisch eng an Projekt angelehnt,
-    ein eigener Bereich haette nur die Rechte-Matrix aufgeblaeht."""
+    Seit 0131 ist der Auftrag die zentrale Akte: jeder Vorgang (Einsatz) gehoert
+    zu genau einem Auftrag, die Nummer und der Status (aus den Einsaetzen
+    abgeleitet) kommen aus DB-Triggern. Rechte-Bereich ist "vorgaenge"."""
 
     __tablename__ = "auftraege"
     __table_args__ = (
         CheckConstraint(f"status IN {AUFTRAG_STATUS}", name="ck_auftraege_status_valid"),
+        UniqueConstraint("mandant_id", "auftragsnummer", name="uq_auftraege_mandant_auftragsnummer"),
         erstellt_via_check(),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     mandant_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("mandanten.id"), nullable=False)
+    # Vom Trigger auftraege_nummer_vergeben gesetzt; FetchedValue, damit SQLAlchemy sie weder sendet noch
+    # nach dem INSERT unbekannt laesst.
+    auftragsnummer: Mapped[str] = mapped_column(Text, nullable=False, server_default=FetchedValue())
     projekt_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("projekte.id"), nullable=True
     )
@@ -57,4 +59,5 @@ class Auftrag(SoftDeleteMixin, TimestampMixin, Base):
     beschreibung: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(Text, nullable=False, default="offen")
     erstellt_via: Mapped[str] = erstellt_via_spalte()
-    erstellt_von: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
+    # NULL bei Anlage ueber Portal/System (Vorgang ohne Mitarbeiter als Ersteller).
+    erstellt_von: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)

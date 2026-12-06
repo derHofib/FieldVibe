@@ -17,7 +17,7 @@ const VOLL = {
 
 describe("AufgabePfad", () => {
   it("zeigt Projekt, Auftrag und Vorgang als Kette", () => {
-    expect(pfadGlieder(VOLL, true).map((g) => g.ziel)).toEqual(["/projekte?projekt=p1", "/auftraege?auftrag=au1", "/vorgaenge/v1"]);
+    expect(pfadGlieder(VOLL, true).map((g) => g.ziel)).toEqual(["/projekte?projekt=p1", "/auftraege/au1", "/vorgaenge/v1"]);
   });
   it("macht ohne Recht nur den Vorgang zum Link", () => {
     expect(pfadGlieder(VOLL, false).map((g) => g.ziel)).toEqual([null, null, "/vorgaenge/v1"]);

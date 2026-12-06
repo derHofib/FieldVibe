@@ -71,6 +71,9 @@ async def test_verknuepfen_zwei_vorgaenge_mit_auftrag_journal_und_rueckgaengig(
     neu = await _auftrag(mandant, admin, kunde, "Sanierung Lindenstraße")
     v1 = await make_vorgang(mandant=mandant, kunde=kunde)
     v2 = await make_vorgang(mandant=mandant, kunde=kunde, auftrag_id=alt)
+    # Jeder Vorgang hat einen Auftrag: v1 startet im automatisch angelegten Auftrag.
+    v1_auftrag = (await _vorgang_holen(v1.id)).auftrag_id
+    assert v1_auftrag is not None
 
     r = await tool_aufrufen(
         mcp_client, token, "verknuepfen",
@@ -78,7 +81,7 @@ async def test_verknuepfen_zwei_vorgaenge_mit_auftrag_journal_und_rueckgaengig(
     )
     assert r["fehler"] is False, r["text"]
     d = r["daten"]
-    assert d["zusammenfassung"] == "2 Vorgänge mit Auftrag Sanierung Lindenstraße verknüpft"
+    assert d["zusammenfassung"] == "2 Vorgänge mit Auftrag A-00002 Sanierung Lindenstraße verknüpft"
     assert d["stufe"] == 2 and d["rueckgaengig_bis"] and "rueckgaengig" in d["hinweis"]
     assert (await _vorgang_holen(v1.id)).auftrag_id == neu and (await _vorgang_holen(v2.id)).auftrag_id == neu
 
@@ -88,7 +91,7 @@ async def test_verknuepfen_zwei_vorgaenge_mit_auftrag_journal_und_rueckgaengig(
     felder = {(a["id"], a["feld"]): a for a in eintrag.aenderungen}
     assert felder[(str(v2.id), "auftrag_id")]["vorher"]["anzeige"] == "Wartung 2026"
     assert felder[(str(v2.id), "auftrag_id")]["nachher"]["anzeige"] == "Sanierung Lindenstraße"
-    assert felder[(str(v1.id), "auftrag_id")]["vorher"]["anzeige"] is None
+    assert felder[(str(v1.id), "auftrag_id")]["vorher"]["anzeige"] is not None
     assert len(await _journal_alle(mandant.id)) == 1
 
     # Erneutes Verknuepfen ohne Wirkung: kein neuer Journal-Eintrag
@@ -101,7 +104,7 @@ async def test_verknuepfen_zwei_vorgaenge_mit_auftrag_journal_und_rueckgaengig(
 
     z = await tool_aufrufen(mcp_client, token, "rueckgaengig", {"aktion_id": d["aktion_id"]})
     assert z["fehler"] is False, z["text"]
-    assert (await _vorgang_holen(v1.id)).auftrag_id is None
+    assert (await _vorgang_holen(v1.id)).auftrag_id == v1_auftrag
     assert (await _vorgang_holen(v2.id)).auftrag_id == alt
     assert (await _journal(d["aktion_id"])).status == "rueckgaengig"
     nochmal_z = await tool_aufrufen(mcp_client, token, "rueckgaengig", {"aktion_id": d["aktion_id"]})
@@ -147,13 +150,16 @@ async def test_verknuepfen_techniker_mit_scope_eigene_nicht_an_fremdem_vorgang(
     kollege = await custom_nutzer(mandant, "Kollege", {"vorgaenge": ("sehen",)})
     fremder = await make_vorgang(mandant=mandant, kunde=kunde, zugewiesener_user_id=kollege.id)
     eigener = await make_vorgang(mandant=mandant, kunde=kunde, zugewiesener_user_id=tech.id)
+    fremder_auftrag = (await _vorgang_holen(fremder.id)).auftrag_id
+    # Ein Techniker mit Scope "eigene" sieht einen Auftrag nur über einen eigenen Einsatz darin.
+    await make_vorgang(mandant=mandant, kunde=kunde, zugewiesener_user_id=tech.id, auftrag_id=auftrag)
     t = await verbinden(mcp_client, tech, [LESEN, SCHREIBEN])
     nein = await tool_aufrufen(
         mcp_client, t["access_token"], "verknuepfen",
         {"objekt_typ": "vorgang", "objekt_ids": [str(fremder.id)], "mit_typ": "auftrag", "mit_id": str(auftrag)},
     )
     assert nein["fehler"] is True
-    assert (await _vorgang_holen(fremder.id)).auftrag_id is None
+    assert (await _vorgang_holen(fremder.id)).auftrag_id == fremder_auftrag
     assert await _journal_alle(mandant.id) == []
     # Teilerfolg: eigener Vorgang geht, der fremde stoppt; Erledigtes steht im Journal und die Antwort nennt den Fehler
     teil = await tool_aufrufen(
@@ -223,7 +229,9 @@ async def test_vorgang_speichern_anlegen_aendern_leeren_und_status_sperre(make_m
         {"kunde_id": str(kunde.id), "titel": "Pumpe tauschen", "leistungstyp": "wartung", "zugewiesener_user_id": str(admin.id)},
     )
     assert r["fehler"] is False, r["text"]
-    [erzeugt] = r["daten"]["erzeugt"]
+    # Ohne auftrag_id legt der Server den Auftrag mit an; er steht als zweites Ergebnis im Journal.
+    erzeugt, auto_auftrag = r["daten"]["erzeugt"]
+    assert auto_auftrag["typ"] == "auftrag"
     v = await _vorgang_holen(uuid.UUID(erzeugt["id"]))
     assert v.erstellt_via == "ki" and v.status == "neu" and v.zugewiesener_user_id == admin.id
     assert r["daten"]["link"].endswith(f"/vorgaenge/{v.id}")

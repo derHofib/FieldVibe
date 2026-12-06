@@ -23,7 +23,7 @@ function rendern() {
 }
 
 describe("AuftragAnlagenKarte", () => {
-  it("listet Anlagen mit Link und Vorgangs-Verknüpfungen", async () => {
+  it("listet Anlagen mit Link und Einsatz-Verknüpfungen", async () => {
     anlagen.mockResolvedValue([
       {
         id: "a1", bezeichnung: "Wallbox 1", anlagentyp: "Ladestation", hersteller: "ABL", modell: "eMH1", seriennummer: "SN1",
@@ -32,13 +32,13 @@ describe("AuftragAnlagenKarte", () => {
     ]);
     rendern();
     expect(await screen.findByRole("link", { name: "Wallbox 1" })).toHaveAttribute("href", "/anlagen/a1");
-    expect(screen.getByRole("link", { name: /V-1011/ })).toHaveAttribute("href", "/vorgaenge/v1/vollbild");
+    expect(screen.getByRole("link", { name: /V-1011/ })).toHaveAttribute("href", "/auftraege/au1/einsaetze/v1");
     expect(screen.getByText(/ABL · eMH1/)).toBeInTheDocument();
   });
 
   it("zeigt den Leerzustand", async () => {
     anlagen.mockResolvedValue([]);
     rendern();
-    expect(await screen.findByText("Noch keine Anlagen. Anlagen werden im Vorgang angelegt.")).toBeInTheDocument();
+    expect(await screen.findByText("Noch keine Anlagen. Anlagen werden im Einsatz angelegt.")).toBeInTheDocument();
   });
 });

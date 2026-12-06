@@ -28,7 +28,7 @@ describe("EinstellungenTab", () => {
   it("deaktiviert den Unterschalter, solange Anlagen nicht angehängt werden", () => {
     rendern({ anlagen_anhaengen: false });
     expect(screen.getByRole("switch", { name: "Typ-Felder mit ausgeben" })).toBeDisabled();
-    expect(screen.getByRole("switch", { name: "Anlagen des Vorgangs anhängen" })).toHaveAttribute("aria-checked", "false");
+    expect(screen.getByRole("switch", { name: "Anlagen des Einsatzes anhängen" })).toHaveAttribute("aria-checked", "false");
   });
 
   it("aktiviert den Unterschalter bei angeschaltetem Hauptschalter und speichert", async () => {
@@ -41,7 +41,7 @@ describe("EinstellungenTab", () => {
 
   it("schaltet den Hauptschalter per PATCH an", async () => {
     rendern({ anlagen_anhaengen: false });
-    fireEvent.click(screen.getByRole("switch", { name: "Anlagen des Vorgangs anhängen" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Anlagen des Einsatzes anhängen" }));
     await waitFor(() => expect(updateSchema).toHaveBeenCalledWith("s1", { anlagen_anhaengen: true }));
   });
 });

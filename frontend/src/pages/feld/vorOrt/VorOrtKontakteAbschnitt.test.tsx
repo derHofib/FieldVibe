@@ -189,9 +189,9 @@ describe("VorOrtKontakteAbschnitt", () => {
     expect(screen.getByRole("menuitem", { name: /Als Hauptkontakt setzen/ })).toBeInTheDocument();
   });
 
-  it("Auftrag: Hinweis nennt die Zahl der Vorgänge, nur mit Kontakt", () => {
+  it("Auftrag: Hinweis nennt die Zahl der Einsätze, nur mit Kontakt", () => {
     const { unmount } = rendern({ ziel: "auftrag", zielId: "a1", vorgangAnzahl: 3, kontakte: [zugeordnet("z1", kontakt("c1"), { herkunft: "auftrag" })] });
-    expect(screen.getByText("Die Kontakte gelten für alle 3 Vorgänge dieses Auftrags und erscheinen dort in der Feld-App.")).toBeInTheDocument();
+    expect(screen.getByText("Die Kontakte gelten für alle 3 Einsätze dieses Auftrags und erscheinen dort in der Feld-App.")).toBeInTheDocument();
     unmount();
     rendern({ ziel: "auftrag", zielId: "a1", vorgangAnzahl: 3, kontakte: [] });
     expect(screen.queryByText(/Die Kontakte gelten für/)).not.toBeInTheDocument();

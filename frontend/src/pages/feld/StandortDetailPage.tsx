@@ -365,14 +365,14 @@ export function StandortDetailPage() {
         />
 
         <div className="grid grid-cols-2 gap-2.5">
-          <EckdatenKachel icon={Inbox} label="Vorgänge" wert={String(Object.values(profil.vorgaenge_nach_status).reduce((a, b) => a + b, 0))} zweiteZeile="an diesem Standort" />
+          <EckdatenKachel icon={Inbox} label="Einsätze" wert={String(Object.values(profil.vorgaenge_nach_status).reduce((a, b) => a + b, 0))} zweiteZeile="an diesem Standort" />
           <EckdatenKachel icon={Boxes} label="Anlagen" wert={String(profil.anlagen.length)} zweiteZeile="Betriebsmittel am Standort" />
-          <EckdatenKachel icon={Repeat} label="Status" wert={profil.aktiv ? "Aktiv" : "Inaktiv"} zweiteZeile={profil.aktiv ? "wird bedient" : "keine neuen Vorgänge"} />
+          <EckdatenKachel icon={Repeat} label="Status" wert={profil.aktiv ? "Aktiv" : "Inaktiv"} zweiteZeile={profil.aktiv ? "wird bedient" : "keine neuen Einsätze"} />
         </div>
 
         <Karte titel="Auswertung">
           {Object.keys(profil.vorgaenge_nach_status).length === 0 ? (
-            <p className="text-sekundaer text-label3">Noch keine Vorgänge an diesem Standort.</p>
+            <p className="text-sekundaer text-label3">Noch keine Einsätze an diesem Standort.</p>
           ) : (
             <div className="flex flex-wrap gap-2">
               {Object.entries(profil.vorgaenge_nach_status).map(([status, anzahl]) => (
@@ -414,9 +414,9 @@ export function StandortDetailPage() {
         </div>
 
         <div>
-          <FeldAbschnitt titel="Vorgänge am Standort" rechts={profil.vorgaenge.length} />
+          <FeldAbschnitt titel="Einsätze am Standort" rechts={profil.vorgaenge.length} />
           {profil.vorgaenge.length === 0 ? (
-            <EmptyState icon={Inbox} text="Keine Vorgänge." className="py-4" />
+            <EmptyState icon={Inbox} text="Keine Einsätze." className="py-4" />
           ) : (
             <FeldKartenListe>
               {profil.vorgaenge.map((v, i) => (
@@ -477,9 +477,9 @@ export function StandortDetailPage() {
   );
   const eckdaten = (
       <div className="grid grid-cols-2 gap-2.5 @2xl:grid-cols-3">
-        <EckdatenKachel icon={Inbox} label="Vorgänge" wert={String(Object.values(profil.vorgaenge_nach_status).reduce((a, b) => a + b, 0))} zweiteZeile="an diesem Standort" />
+        <EckdatenKachel icon={Inbox} label="Einsätze" wert={String(Object.values(profil.vorgaenge_nach_status).reduce((a, b) => a + b, 0))} zweiteZeile="an diesem Standort" />
         <EckdatenKachel icon={Boxes} label="Anlagen" wert={String(profil.anlagen.length)} zweiteZeile="Betriebsmittel am Standort" />
-        <EckdatenKachel icon={Repeat} label="Status" wert={profil.aktiv ? "Aktiv" : "Inaktiv"} zweiteZeile={profil.aktiv ? "wird bedient" : "keine neuen Vorgänge"} />
+        <EckdatenKachel icon={Repeat} label="Status" wert={profil.aktiv ? "Aktiv" : "Inaktiv"} zweiteZeile={profil.aktiv ? "wird bedient" : "keine neuen Einsätze"} />
       </div>
   );
 
@@ -551,7 +551,7 @@ export function StandortDetailPage() {
             <div className="space-y-4">
       <Karte titel="Auswertung">
         {Object.keys(profil.vorgaenge_nach_status).length === 0 ? (
-          <p className="text-sekundaer text-label2">Noch keine Vorgänge an diesem Standort.</p>
+          <p className="text-sekundaer text-label2">Noch keine Einsätze an diesem Standort.</p>
         ) : (
           <div className="flex flex-wrap gap-2">
             {Object.entries(profil.vorgaenge_nach_status).map(([status, anzahl]) => (
@@ -561,9 +561,9 @@ export function StandortDetailPage() {
         )}
       </Karte>
 
-      <Karte titel="Vorgänge an diesem Standort">
+      <Karte titel="Einsätze an diesem Standort">
         {profil.vorgaenge.length === 0 ? (
-          <EmptyState icon={Inbox} text="Keine Vorgänge." className="py-4" />
+          <EmptyState icon={Inbox} text="Keine Einsätze." className="py-4" />
         ) : (
           <div className="divide-y-[0.5px] divide-sep">
             {profil.vorgaenge.map((v) => (
@@ -632,7 +632,7 @@ export function StandortDetailPage() {
 
       <Karte titel="Auswertung">
         {Object.keys(profil.vorgaenge_nach_status).length === 0 ? (
-          <p className="text-sekundaer text-label2">Noch keine Vorgänge an diesem Standort.</p>
+          <p className="text-sekundaer text-label2">Noch keine Einsätze an diesem Standort.</p>
         ) : (
           <div className="flex flex-wrap gap-2">
             {Object.entries(profil.vorgaenge_nach_status).map(([status, anzahl]) => (
@@ -676,9 +676,9 @@ export function StandortDetailPage() {
         />
       </Karte>
 
-      <Karte titel="Vorgänge an diesem Standort">
+      <Karte titel="Einsätze an diesem Standort">
         {profil.vorgaenge.length === 0 ? (
-          <EmptyState icon={Inbox} text="Keine Vorgänge." className="py-4" />
+          <EmptyState icon={Inbox} text="Keine Einsätze." className="py-4" />
         ) : (
           <div className="divide-y-[0.5px] divide-sep">
             {profil.vorgaenge.map((v) => (

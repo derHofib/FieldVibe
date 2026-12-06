@@ -299,7 +299,7 @@ export function DispoBoardPage() {
               });
             }}
           >
-            <Feld label="Vorgang" pflicht fehler={formVersucht && !form.vorgangId ? "Bitte einen Vorgang wählen" : null}>
+            <Feld label="Einsatz" pflicht fehler={formVersucht && !form.vorgangId ? "Bitte einen Einsatz wählen" : null}>
               {(p) => (
                 <Select {...p} value={form.vorgangId} onChange={(e) => setForm({ ...form, vorgangId: e.target.value })}>
                   <option value="">Bitte wählen…</option>

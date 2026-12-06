@@ -77,7 +77,7 @@ export function TeamKennzahlen() {
           <div className="grid grid-cols-3 gap-2">
             <div className="rounded-[var(--radius-ap-card)] bg-fill p-3 text-center">
               <div className="text-titel-mobil font-bold text-label">{kennzahlen.offene_vorgaenge_gesamt}</div>
-              <div className="text-sekundaer text-label2">Offene Vorgänge</div>
+              <div className="text-sekundaer text-label2">Offene Einsätze</div>
             </div>
             <div className="rounded-[var(--radius-ap-card)] bg-fill p-3 text-center">
               <div className="text-titel-mobil font-bold text-label">{kennzahlen.abgeschlossene_vorgaenge_zeitraum}</div>

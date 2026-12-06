@@ -41,6 +41,7 @@ import {
   addTage,
   datumKey,
   monatsBeginn,
+  terminBeschriftung,
   wochenBeginn,
   wochenSoll,
   zeitraumLabel,
@@ -396,7 +397,7 @@ export function OfficeDispoPage() {
         <button
           onClick={() => setPlanenOffen(true)}
           disabled={backlog.length === 0 || technikers.length === 0}
-          title={backlog.length === 0 ? "Keine ungeplanten Vorgänge" : undefined}
+          title={backlog.length === 0 ? "Keine ungeplanten Einsätze" : undefined}
           className="btn-ap-primary disabled:opacity-50"
         >
           <CalendarPlus size={14} strokeWidth={2} aria-hidden="true" />
@@ -441,7 +442,7 @@ export function OfficeDispoPage() {
           {backlogLaedt ? (
             <SkeletonList count={4} />
           ) : backlogFehler && !backlogData ? (
-            <FehlerZustand fehler={backlogFehler} was="Die offenen Vorgänge" onErneut={() => void backlogNeuLaden()} />
+            <FehlerZustand fehler={backlogFehler} was="Die offenen Einsätze" onErneut={() => void backlogNeuLaden()} />
           ) : backlog.length === 0 ? (
             <EmptyState icon={Inbox} text="Alles disponiert." />
           ) : (
@@ -500,7 +501,7 @@ export function OfficeDispoPage() {
             </div>
           )}
           {backlog.length > 0 && (
-            <p className="pt-1 text-center text-meta text-label3">Vorgang in den Plan ziehen</p>
+            <p className="pt-1 text-center text-meta text-label3">Einsatz in den Plan ziehen</p>
           )}
         </div>
 
@@ -650,7 +651,7 @@ export function OfficeDispoPage() {
                           >
                             <button
                               onClick={() => setBearbeitenId(termin.id)}
-                              title={termin.titel}
+                              title={terminBeschriftung(termin)}
                               className={`btn-touch relative flex h-full w-full flex-col justify-center overflow-hidden rounded-[var(--radius-ap-md)] py-0 pr-2 pl-3.5 text-left text-sekundaer ${
                                 STATUS_PILLE_KLASSE[TERMIN_STATUS_TOKEN[termin.status]]
                               } ${abgesagt ? "line-through opacity-70" : ""}`}
@@ -659,7 +660,7 @@ export function OfficeDispoPage() {
                                 aria-hidden="true"
                                 className={`absolute inset-y-1.5 left-1.5 w-[3px] rounded-full ${TERMIN_KANTE[TERMIN_STATUS_TOKEN[termin.status]]}`}
                               />
-                              <span className="truncate font-semibold">{termin.titel}</span>
+                              <span className="truncate font-semibold">{terminBeschriftung(termin)}</span>
                               <span className="truncate text-meta tabular-nums opacity-80">
                                 {formatUhrzeit(termin.start_at)}–{formatUhrzeit(termin.ende_at)}
                               </span>
@@ -961,7 +962,7 @@ function BacklogPlanenPanel({
           </p>
         ) : (
           <div>
-            <label htmlFor={`${uid}-v`} className="mb-1 block text-sekundaer font-medium text-label2">Vorgang</label>
+            <label htmlFor={`${uid}-v`} className="mb-1 block text-sekundaer font-medium text-label2">Einsatz</label>
             <Select id={`${uid}-v`} value={gewaehlteId} onChange={(e) => setGewaehlteId(e.target.value)}>
               {backlog.map((v) => (
                 <option key={v.id} value={v.id}>

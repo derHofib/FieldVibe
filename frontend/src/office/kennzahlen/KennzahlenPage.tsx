@@ -67,7 +67,7 @@ const WORKSPACE_START: Record<WorkspaceKey, VorlagenSchluessel> = {
 };
 
 const EXPORTE = [
-  { label: "Vorgänge (CSV)", datei: "Vorgaenge.csv", abruf: exportApi.vorgaengeCsv },
+  { label: "Einsätze (CSV)", datei: "Vorgaenge.csv", abruf: exportApi.vorgaengeCsv },
   { label: "Arbeitszeit (CSV)", datei: "Zeiterfassung.csv", abruf: exportApi.zeiterfassungCsv },
   { label: "Material-Bestand (CSV)", datei: "Material-Bestand.csv", abruf: exportApi.materialCsv },
   { label: "Eingangsrechnungen (CSV)", datei: "Eingangsrechnungen.csv", abruf: exportApi.eingangsrechnungenCsv },

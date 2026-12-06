@@ -273,7 +273,7 @@ export function OfficeFormularePage() {
         felder={felder}
         zustand={zustand}
         variante="office"
-        suchPlatzhalter={ansicht === "vorlagen" ? "Vorlage suchen…" : "Vorgang, Kunde oder Vorlage"}
+        suchPlatzhalter={ansicht === "vorlagen" ? "Vorlage suchen…" : "Einsatz, Kunde oder Vorlage"}
         className="mb-4"
         vorne={
           <SegmentedControl<Ansicht>
@@ -352,7 +352,7 @@ export function OfficeFormularePage() {
           text={
             ausgefuelltZustand.bedingungen.length > 0 || ausgefuelltZustand.sucheVerzoegert
               ? "Keine Protokolle für diese Filter"
-              : "Noch kein Protokoll ausgefüllt. Sie entstehen, sobald eine Vorlage an einem Vorgang genutzt wird."
+              : "Noch kein Protokoll ausgefüllt. Sie entstehen, sobald eine Vorlage an einem Einsatz genutzt wird."
           }
           action={
             ausgefuelltZustand.bedingungen.length > 0 || ausgefuelltZustand.sucheVerzoegert ? (
@@ -454,7 +454,7 @@ function VorlagenTabelle({
                         to={`/form-schemas/${s.id}?tab=einstellungen`}
                         onClick={(ev) => ev.stopPropagation()}
                         onDoubleClick={(ev) => ev.stopPropagation()}
-                        title="Anlagen des Vorgangs werden nicht an den Schein angehängt. In den Einstellungen einschalten."
+                        title="Anlagen des Einsatzes werden nicht an den Schein angehängt. In den Einstellungen einschalten."
                         className="link-fein text-meta text-label2"
                       >
                         Anlagen nicht angehängt

@@ -16,7 +16,7 @@ describe("VerknuepfungPfad", () => {
     fireEvent.click(screen.getByRole("button", { name: "Heizungstausch" }));
     fireEvent.click(screen.getByRole("button", { name: "Wärmepumpe" }));
     expect(navigate).toHaveBeenNthCalledWith(1, "/projekte?projekt=p1");
-    expect(navigate).toHaveBeenNthCalledWith(2, "/auftraege?auftrag=a1");
+    expect(navigate).toHaveBeenNthCalledWith(2, "/auftraege/a1");
   });
 
   it("zeigt nur das Projekt, wenn es keinen Auftrag gibt", () => {

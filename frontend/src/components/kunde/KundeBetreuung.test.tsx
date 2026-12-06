@@ -65,7 +65,7 @@ describe("KundeBetreuung", () => {
     expect(screen.getByText("Hauptbetreuer")).toBeInTheDocument();
     expect(screen.getByText("Vertretung")).toBeInTheDocument();
     expect(screen.getByText(/sieht alle Kunden · deaktiviert/)).toBeInTheDocument();
-    expect(screen.getByText("Neue Vorgänge für diesen Kunden werden automatisch Jonas Weber zugewiesen.")).toBeInTheDocument();
+    expect(screen.getByText("Neue Einsätze für diesen Kunden werden automatisch Jonas Weber zugewiesen.")).toBeInTheDocument();
   });
 
   it("Sheet: Stern setzen, Warnung bei Abwahl, Speichern sendet user_ids und hauptbetreuer_id", async () => {
@@ -84,7 +84,7 @@ describe("KundeBetreuung", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("checkbox", { name: /Jonas Weber/ }));
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "Jonas Weber sieht nur betreute Kunden und sieht diesen Kunden und seine Vorgänge danach nicht mehr.",
+      "Jonas Weber sieht nur betreute Kunden und sieht diesen Kunden und seine Einsätze danach nicht mehr.",
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Fertig" }));

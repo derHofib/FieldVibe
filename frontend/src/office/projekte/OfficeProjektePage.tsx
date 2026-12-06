@@ -185,7 +185,7 @@ export function OfficeProjektePage() {
   const leerProjekte = (
     <EmptyState
       icon={KanbanSquare}
-      text="Noch kein Projekt angelegt. Projekte gliedern Aufgaben und Vorgänge eines Vorhabens."
+      text="Noch kein Projekt angelegt. Projekte gliedern Aufgaben und Aufträge eines Vorhabens."
       action={
         darfAnlegen ? (
           <button type="button" onClick={() => setZeigeNeuesProjekt(true)} className="btn-ap px-4 py-2 text-sekundaer">

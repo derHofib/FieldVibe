@@ -240,7 +240,7 @@ function NeuerVorgangMiniform({
           disabled={!kundeId || erstellen.isPending}
           className="btn-ap-primary flex items-center gap-1 px-3 py-1.5 text-sekundaer"
         >
-          <Link2 size={11} strokeWidth={2.5} /> Vorgang anlegen
+          <Link2 size={11} strokeWidth={2.5} /> Auftrag anlegen
         </button>
         <button onClick={onAbbrechen} className="text-sekundaer font-medium text-label2">
           Abbrechen
@@ -277,7 +277,7 @@ function MangelMeldenMiniform({
       <SearchableSelect
         value={vorgangId}
         onChange={setVorgangId}
-        placeholder="Vorgang wählen…"
+        placeholder="Einsatz wählen…"
         options={(vorgaenge ?? []).map((v) => ({ value: v.id, label: `${v.vorgangsnummer} · ${v.titel}` }))}
       />
       <textarea

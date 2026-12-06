@@ -70,6 +70,10 @@ class Rechnung(SoftDeleteMixin, TimestampMixin, Base):
     vorgang_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("vorgaenge.id"), nullable=True
     )
+    # Aus dem Vorgang abgeleitet (Trigger beleg_auftrag_fuellen), kann aber auch direkt gesetzt werden.
+    auftrag_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("auftraege.id"), nullable=True, index=True
+    )
     rechnungsnummer: Mapped[str] = mapped_column(Text, nullable=False)
     # Zeitpunkt der Leistung/Lieferung (§14 Abs. 4 Nr. 6 UStG) -- kann vom
     # Rechnungsdatum abweichen (z.B. Rechnung erst Tage nach Auftragsende).

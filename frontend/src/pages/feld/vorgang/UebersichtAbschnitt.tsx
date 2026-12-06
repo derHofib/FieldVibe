@@ -255,7 +255,7 @@ export function UebersichtAbschnitt({
       titel="Verknüpft"
       aktion={
         <button onClick={onFolgeVorgang} className={ABSCHNITT_AKTION}>
-          + Folge-Vorgang
+          + Weiterer Einsatz
         </button>
       }
     >
@@ -280,7 +280,7 @@ export function UebersichtAbschnitt({
             <span className={ZEILE_ICON}>
               <GitBranch size={15} strokeWidth={1.5} aria-hidden="true" />
             </span>
-            <span className="text-label2">Folge-Vorgang</span>
+            <span className="text-label2">Weiterer Einsatz</span>
             <span className="min-w-0 flex-1 truncate text-tint-text">
               {fa.vorgangsnummer} · {fa.titel}
             </span>
@@ -288,7 +288,7 @@ export function UebersichtAbschnitt({
           </button>
         ))}
         {/* Rein anzeigend: Bearbeitung nur ueber das Projekte-Kanban in der
-            Office-Oberflaeche, kein Statusabgleich zurueck zum Vorgang. */}
+            Office-Oberflaeche, kein Statusabgleich zurueck zum Einsatz. */}
         {(verknuepfteAufgaben ?? []).map((a) => (
           <div key={a.id} className="rounded-[var(--radius-ap-md)] bg-fill p-2 text-fliess">
             <div className="flex items-start justify-between gap-2">

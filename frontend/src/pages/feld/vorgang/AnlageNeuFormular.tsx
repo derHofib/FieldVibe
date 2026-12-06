@@ -16,7 +16,7 @@ function GesperrtesFeld({ label, wert, icon: Icon }: { label: string; wert: stri
       <span className="mb-1 block text-fliess font-medium text-label">{label}</span>
       <div
         role="group"
-        aria-label={`${label}: ${wert}, aus dem Vorgang übernommen`}
+        aria-label={`${label}: ${wert}, aus dem Einsatz übernommen`}
         className="flex min-h-11 items-center gap-2 rounded-[var(--radius-ap-input)] bg-fill px-3 py-2 text-label"
       >
         <Icon size={16} strokeWidth={1.75} className="shrink-0 text-label2" aria-hidden="true" />
@@ -123,11 +123,11 @@ export function AnlageNeuFormular({
             onChange={(e) => setAmVorgangSetzen(e.target.checked)}
             className="h-5 w-5 shrink-0 accent-[var(--tint-solid)]"
           />
-          Auch am Vorgang setzen
+          Auch am Einsatz setzen
         </label>
       )}
       {standortOhneWahl && !standortWahl && !fehler.standort && (
-        <p className="text-meta text-label2">Der Vorgang hat keinen Standort. Bitte hier einen wählen.</p>
+        <p className="text-meta text-label2">Der Einsatz hat keinen Standort. Bitte hier einen wählen.</p>
       )}
 
       <Feld label="Bezeichnung" pflicht fehler={fehler.bezeichnung}>

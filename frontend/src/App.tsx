@@ -23,6 +23,8 @@ import { ResetPasswordPage } from "./pages/ResetPasswordPage";
 import { UebersichtPage } from "./pages/UebersichtPage";
 import { UsersPage } from "./pages/UsersPage";
 import { AnfragenPage } from "./pages/feld/AnfragenPage";
+import { AuftraegeListePage } from "./pages/feld/auftrag/AuftraegeListePage";
+import { AuftragDetailPage } from "./pages/feld/auftrag/AuftragDetailPage";
 import { AngebotDetailPage } from "./pages/feld/AngebotDetailPage";
 import { AnlagenFelderPage } from "./pages/feld/AnlagenFelderPage";
 import { AnlageProfilePage } from "./pages/feld/AnlageProfilePage";
@@ -198,6 +200,10 @@ export function App({ istOffice = false }: { istOffice?: boolean }) {
             <Route path="/benachrichtigungen" element={<NotificationsPage />} />
             <Route path="/profil" element={<ProfilePage />} />
             <Route path="/ki-verbinden" element={<KiVerbindenPage />} />
+            <Route path="/auftraege" element={<AuftraegeListePage />} />
+            <Route path="/auftraege/:id" element={<AuftragDetailPage />} />
+            {/* Einsatz-Detail (Deep-Links aus Push/Mail bleiben auf /vorgaenge/:id); die Liste heißt jetzt Aufträge. */}
+            <Route path="/vorgaenge" element={<Navigate to="/auftraege" replace />} />
             <Route path="/vorgaenge/:id" element={<VorgangDetailPage />} />
             <Route path="/vorgaenge/:id/zeit" element={<VorgangDetailPage ansicht="zeit" />} />
             <Route path="/vorgaenge/:id/verlauf" element={<VorgangDetailPage ansicht="verlauf" />} />

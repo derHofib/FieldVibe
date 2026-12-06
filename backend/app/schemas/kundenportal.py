@@ -1,9 +1,11 @@
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
+from app.schemas.auftrag import AuftragStatus
 from app.schemas.vor_ort_kontakt import VorOrtRolle
 from app.schemas.vorgang import Leistungstyp, VorgangStatus
 from app.schemas.vorgang_anfrage import VorgangAnfrageKontakt, VorgangAnfrageStatus
@@ -338,3 +340,45 @@ class VorgangAnfragePortalRead(BaseModel):
     ablehnungsgrund: str | None
     created_at: datetime
     updated_at: datetime
+
+
+class AuftragPortalTermin(BaseModel):
+    start_at: datetime
+    einsatz_titel: str
+
+
+class AuftragPortalEinsatz(BaseModel):
+    """Der Kunde sieht Einsaetze nur als Termine (Titel, Status, Termin), nie als interne Arbeitsschritte mit
+    Zustaendigen, Zeiten oder Beschreibung."""
+
+    id: UUID
+    titel: str
+    status: VorgangStatus
+    termin_start: datetime | None = None
+
+
+class AuftragPortalDokument(BaseModel):
+    art: Literal["angebot", "rechnung", "abschlag", "formular"]
+    id: str
+    titel: str
+    untertitel: str | None = None
+    datum: datetime
+    status: str | None = None
+    betrag_netto: str | None = None
+    # Portal-Frontendpfad bzw. Portal-API-Pfad; null, wo es im Portal keine Route gibt (z. B. Formulare).
+    link: str | None = None
+    download_url: str | None = None
+    vorschau_url: str | None = None
+    # Vertragsform von AuftragDokument (Office/Feld), im Portal immer null.
+    vorgang_id: UUID | None = None
+    vorgangsnummer: str | None = None
+
+
+class AuftragPortalRead(BaseModel):
+    id: UUID
+    auftragsnummer: str
+    titel: str
+    status: AuftragStatus
+    naechster_termin: AuftragPortalTermin | None = None
+    einsaetze: list[AuftragPortalEinsatz] = Field(default_factory=list)
+    dokumente: list[AuftragPortalDokument] = Field(default_factory=list)

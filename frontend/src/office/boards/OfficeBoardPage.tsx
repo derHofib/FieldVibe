@@ -111,7 +111,7 @@ const HINZUFUEGEN_WERKZEUGE: { typ: BoardNodeTyp; label: string; icon: typeof Mo
   { typ: "text", label: "Text", icon: TypeIcon },
   { typ: "rahmen", label: "Rahmen", icon: Frame },
   { typ: "bild", label: "Bild", icon: ImageIcon },
-  { typ: "vorgang_karte", label: "Vorgang verknüpfen", icon: Link2 },
+  { typ: "vorgang_karte", label: "Einsatz verknüpfen", icon: Link2 },
   { typ: "checkliste", label: "Checkliste", icon: ListChecks },
   { typ: "datei_anhang", label: "Datei anhängen", icon: Paperclip },
   { typ: "sticker", label: "Sticker", icon: Smile },

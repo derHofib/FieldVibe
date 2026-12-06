@@ -46,7 +46,7 @@ const standortAnlage = (a: VorgangAnfrage) => `${a.standort_bezeichnung ?? ""} $
 const SCHRITTE: { icon: typeof Inbox; tone: IconTone; titel: string; text: string }[] = [
   { icon: UserPlus, tone: "sky", titel: "Zugang anlegen", text: "Beim Kunden unter Kommunikation › Kundenportal einen Zugang einrichten." },
   { icon: MessageSquarePlus, tone: "amber", titel: "Kunde fragt an", text: "Der Kunde wählt Standort, Anlage und Art und beschreibt sein Anliegen." },
-  { icon: ClipboardList, tone: "emerald", titel: "Annehmen", text: "Hier mit Abrechnungsart und Priorität annehmen, daraus wird ein Vorgang." },
+  { icon: ClipboardList, tone: "emerald", titel: "Annehmen", text: "Hier mit Abrechnungsart und Priorität annehmen, daraus wird ein Auftrag." },
 ];
 
 function LeerFlaeche({ kundenLink }: { kundenLink: boolean }) {
@@ -267,7 +267,7 @@ export function OfficeAnfragenPage() {
 
   return (
     <div>
-      <SeitenKopf titel="Vorgangsanfragen" anzahl={isLoading || (ladeFehler && !anfragen) ? undefined : sichtbar.length}>
+      <SeitenKopf titel="Auftragsanfragen" anzahl={isLoading || (ladeFehler && !anfragen) ? undefined : sichtbar.length}>
         {!gesamtLeer && <AnsichtUmschalter wert={ansicht} optionen={UMSCHALTER} onWechsel={setAnsicht} />}
       </SeitenKopf>
 

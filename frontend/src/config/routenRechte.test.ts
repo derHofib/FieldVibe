@@ -118,6 +118,13 @@ describe("routeErlaubt", () => {
     expect(office.map((s) => s.key)).toContain("telefonate");
   });
 
+  it("/auftraege braucht vorgaenge.sehen (nicht mehr projekte)", () => {
+    expect(routeErlaubt("/auftraege", kontext("custom", { projekte: ["sehen"] }))).toBe(false);
+    expect(routeErlaubt("/auftraege", kontext("custom", { vorgaenge: ["sehen"] }))).toBe(true);
+    expect(routeErlaubt("/auftraege/a1/einsaetze/v1", kontext("custom", { vorgaenge: ["sehen"] }))).toBe(true);
+    expect(routeErlaubt("/auftraege/a1", kontext("custom", {}))).toBe(false);
+  });
+
   it("/standorte/:id braucht kunden.sehen", () => {
     expect(routeErlaubt("/standorte/1", kontext("custom", {}))).toBe(false);
     expect(routeErlaubt("/standorte/1", kontext("custom", { kunden: ["sehen"] }))).toBe(true);

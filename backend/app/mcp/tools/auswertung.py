@@ -17,12 +17,12 @@ from app.mcp.tools.lesen import NUR_LESEN
 def registrieren(mcp: MCPServer) -> None:
     @mcp.tool(
         name="kennzahlen_vorgaenge",
-        title="Kennzahlen zu Vorgängen",
+        title="Kennzahlen zu Einsätzen und Aufträgen",
         description=(
-            "Kennzahlen über Vorgänge: offene Vorgänge gesamt und je Techniker "
-            "(Momentaufnahme), durchschnittliche Durchlaufzeit in Tagen und Anzahl der im "
-            "Zeitraum abgeschlossenen Vorgänge. Der Zeitraum betrifft nur die abgeschlossenen "
-            "Vorgänge. Braucht das Recht Statistik."
+            "Kennzahlen über Einsätze (Vorgänge): offene Einsätze gesamt und je Techniker, dazu die Zahl "
+            "offener Aufträge (Angebot, Offen, In Arbeit; Momentaufnahme), durchschnittliche Durchlaufzeit in Tagen und Anzahl der im "
+            "Zeitraum abgeschlossenen Einsätze. Der Zeitraum betrifft nur die abgeschlossenen "
+            "Einsätze. Braucht das Recht Statistik."
         ),
         annotations=NUR_LESEN,
     )

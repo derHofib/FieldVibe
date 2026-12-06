@@ -186,7 +186,7 @@ export function VorgangEckdaten({
         icon={User}
         label="Zugewiesen an"
         wert={zugewiesenWert}
-        zweiteZeile={vorgang.zugewiesener_user_id ? (istMir ? "Das bist du" : "Zuständig für diesen Vorgang") : "Noch niemand zuständig"}
+        zweiteZeile={vorgang.zugewiesener_user_id ? (istMir ? "Das bist du" : "Zuständig für diesen Einsatz") : "Noch niemand zuständig"}
       />
       <EckdatenKachel
         icon={CalendarClock}
@@ -207,7 +207,7 @@ export function VorgangEckdaten({
         iconKlasse={prioritaetIconKlasse(vorgang.prioritaet)}
         label="Priorität"
         wert={prioWert}
-        zweiteZeile={vorgang.dauerauftrag_id ? "Aus der Fälligkeit berechnet" : geschlossen ? "Vorgang ist abgeschlossen" : "Zum Ändern auswählen"}
+        zweiteZeile={vorgang.dauerauftrag_id ? "Aus der Fälligkeit berechnet" : geschlossen ? "Einsatz ist abgeschlossen" : "Zum Ändern auswählen"}
       />
       <EckdatenKachel
         icon={Timer}

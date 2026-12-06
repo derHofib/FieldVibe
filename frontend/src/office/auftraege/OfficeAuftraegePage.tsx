@@ -1,108 +1,85 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarDays, CircleDot, FolderKanban, Hash, Layers, Plus, Search, Users } from "lucide-react";
-import { useEffect, useId, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { CalendarClock, CircleDot, Columns3, FolderKanban, Inbox, LayoutGrid, List, Plus, Rss, UserRound, Users, CalendarX } from "lucide-react";
+import { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 import { auftraegeApi, kundenApi, projekteApi } from "../../api/endpoints";
-import { SearchableSelect } from "../../components/SearchableSelect";
-import { AnlegenPanel } from "../../components/AnlegenPanel";
 import { EmptyState } from "../../components/EmptyState";
-import { filterAnwenden, sucheAnwenden } from "../../components/filter/auswerten";
-import { FilterLeiste } from "../../components/filter/FilterLeiste";
-import type { FilterFeld } from "../../components/filter/typen";
-import { useFilterZustand } from "../../components/filter/useFilterZustand";
-import { NEU_BUTTON_KLASSE } from "../../components/FormularFeld";
-import { useAuth } from "../../context/AuthContext";
-import type { Auftrag } from "../../types";
-import { SeitenKopf } from "../OfficeUi";
-import { AUFTRAG_STATUS_LABEL, AuftraegeTabelle } from "./AuftraegeTabelle";
-import { AuftragDetailPanel } from "./AuftragDetailPanel";
 import { FehlerZustand } from "../../components/FehlerZustand";
+import { filterAnwenden } from "../../components/filter/auswerten";
+import { FilterLeiste } from "../../components/filter/FilterLeiste";
+import { GruppierenMenue } from "../../components/filter/GruppierenMenue";
+import type { FilterBedingung, FilterFeld } from "../../components/filter/typen";
+import { useFilterZustand } from "../../components/filter/useFilterZustand";
 import { SkeletonList } from "../../components/Skeleton";
+import { PERSON_ICH } from "../../config/vorgaengeFilter";
+import { useAuth } from "../../context/AuthContext";
+import { useAlleSeitenLaden } from "../../hooks/useVorgangsListe";
+import type { Auftrag } from "../../types";
+import { AUFTRAG_STATUS_LABEL, auftragLink } from "../../utils/verknuepfung";
+import { AnsichtUmschalter, SeitenKopf } from "../OfficeUi";
+import { AuftraegeFeed } from "./AuftraegeFeed";
+import { AuftraegeKanban } from "./AuftraegeKanban";
+import { AuftraegeRaster } from "./AuftraegeRaster";
+import { AuftraegeTabelle } from "./AuftraegeTabelle";
+import {
+  AUFTRAG_GRUPPIERUNGEN,
+  type AuftragGruppierung,
+  gruppiereAuftraege,
+  istAuftragOffen,
+} from "./auftragDarstellung";
 
-/** Tabellen-Ansicht aller Auftraege (Projekt->Auftrag->Vorgang, siehe
- * app/models/auftrag.py) -- analog zu OfficeVorgaengePage.tsx, aber ohne
- * die dortigen Ansichts-Umschalter (Liste/Kanban/Raster): bei der
- * erwarteten Auftrags-Anzahl reicht eine einzelne Tabelle. */
+type Ansicht = "liste" | "kanban" | "raster" | "tabelle";
+
+const ANSICHT_KEY = "fieldvibe-office-auftraege-ansicht";
+const SEITENGROESSE = 100;
+
+const UMSCHALTER = [
+  { wert: "liste" as const, label: "Feed", icon: Rss },
+  { wert: "kanban" as const, label: "Kanban", icon: Columns3 },
+  { wert: "raster" as const, label: "Raster", icon: LayoutGrid },
+  { wert: "tabelle" as const, label: "Liste", icon: List },
+];
+
+function gespeicherteAnsicht(): Ansicht {
+  try {
+    const wert = localStorage.getItem(ANSICHT_KEY);
+    if (wert === "liste" || wert === "kanban" || wert === "raster" || wert === "tabelle") return wert;
+  } catch {
+    // privater Modus -- dann eben jedes Mal die Standardansicht
+  }
+  return "liste";
+}
+
+const wertListe = (b: FilterBedingung | undefined): string[] =>
+  Array.isArray(b?.wert) ? b.wert : typeof b?.wert === "string" ? [b.wert] : [];
+
+/** Hauptseite des Office: alle Aufträge als Feed, Kanban, Raster oder Liste mit Schnellfiltern, Suche und Gruppierung.
+ * Filter wirken auf die geladene Liste; den Status und die Suche bekommt zusätzlich der Server mit, damit große
+ * Bestände nicht komplett geladen werden müssen. */
 export function OfficeAuftraegePage() {
-  const uid = useId();
-  const queryClient = useQueryClient();
-  const { hatRecht } = useAuth();
-  const darfAnlegen = hatRecht("projekte", "erstellen");
-  const [zeigeNeuerAuftrag, setZeigeNeuerAuftrag] = useState(false);
-  const [neuerTitel, setNeuerTitel] = useState("");
-  const [neuerProjektId, setNeuerProjektId] = useState("");
-  const [neuerKundeId, setNeuerKundeId] = useState("");
-  const [ausgewaehlterAuftrag, setAusgewaehlterAuftrag] = useState<Auftrag | null>(null);
+  const navigate = useNavigate();
+  const { currentUser, hatRecht } = useAuth();
+  const darfAnlegen = hatRecht("vorgaenge", "erstellen");
+  const [ansicht, setAnsicht] = useState<Ansicht>(gespeicherteAnsicht);
+  const [gruppierung, setGruppierung] = useState<AuftragGruppierung>("faelligkeit");
 
-  const { data: auftraege, isLoading, error: ladeFehler, refetch: neuLaden } = useQuery({
-    queryKey: ["auftraege"],
-    queryFn: () => auftraegeApi.list(),
-  });
-
-  // Deep-Links: ?auftrag=<id> oeffnet das Panel (Links aus Pfad/Herkunft/Projekt-Ansicht),
-  // ?neu=1&projekt_id=<id> das Anlegen mit vorbelegtem Projekt. Einmal verbrauchen, damit Schliessen
-  // wirkt; Filter (`f`/`q`) stehen in derselben URL und bleiben.
-  const [suchParams, setSuchParams] = useSearchParams();
-  useEffect(() => {
-    const auftragId = suchParams.get("auftrag");
-    const neu = suchParams.get("neu") === "1";
-    if (!auftragId && !neu) return;
-    if (auftragId) {
-      if (!auftraege) return;
-      const treffer = auftraege.find((a) => a.id === auftragId);
-      if (treffer) setAusgewaehlterAuftrag(treffer);
+  const wechsleAnsicht = (neu: Ansicht) => {
+    setAnsicht(neu);
+    try {
+      localStorage.setItem(ANSICHT_KEY, neu);
+    } catch {
+      // privater Modus -- die Auswahl gilt dann nur für diese Sitzung
     }
-    if (neu) {
-      setNeuerProjektId(suchParams.get("projekt_id") ?? "");
-      setZeigeNeuerAuftrag(true);
-    }
-    setSuchParams(
-      (prev) => {
-        const n = new URLSearchParams(prev);
-        n.delete("auftrag");
-        n.delete("neu");
-        n.delete("projekt_id");
-        return n;
-      },
-      { replace: true },
-    );
-  }, [suchParams, auftraege, setSuchParams]);
+  };
 
-  const { data: projekte } = useQuery({
-    queryKey: ["projekte"],
-    queryFn: () => projekteApi.list(),
-  });
+  const darfProjekte = hatRecht("projekte", "sehen");
+  const { data: projekte } = useQuery({ queryKey: ["projekte"], queryFn: () => projekteApi.list(), enabled: darfProjekte });
 
-  const { data: kunden } = useQuery({
-    queryKey: ["kunden"],
-    queryFn: () => kundenApi.list(),
-    enabled: zeigeNeuerAuftrag,
-  });
-
-  // Schlüssel = Spalten-Id der Tabelle (Kopf-Hervorhebung).
-  const felder = useMemo<FilterFeld<Auftrag>[]>(() => {
-    // Kunden aus den Aufträgen selbst: braucht kein Recht auf die Kundenliste und listet nur relevante Kunden.
-    const kundenOptionen = new Map<string, string>();
-    for (const a of auftraege ?? []) if (a.kunde_id && a.kunde_name) kundenOptionen.set(a.kunde_id, a.kunde_name);
-    return [
-      { key: "titel", label: "Titel", typ: "text", icon: Layers, wert: (a) => a.titel },
-      {
-        key: "kunde",
-        label: "Kunde",
-        typ: "verknuepfung",
-        icon: Users,
-        wert: (a) => a.kunde_id,
-        optionen: [...kundenOptionen].map(([wert, label]) => ({ wert, label })),
-      },
-      {
-        key: "projekt",
-        label: "Projekt",
-        typ: "verknuepfung",
-        icon: FolderKanban,
-        wert: (a) => a.projekt_id,
-        optionen: (projekte ?? []).map((p) => ({ wert: p.id, label: p.name })),
-      },
+  const darfKunden = hatRecht("kunden", "sehen");
+  const { data: kunden } = useQuery({ queryKey: ["kunden"], queryFn: () => kundenApi.list(), enabled: darfKunden });
+  const felder = useMemo<FilterFeld<Auftrag>[]>(
+    () => [
       {
         key: "status",
         label: "Status",
@@ -110,150 +87,203 @@ export function OfficeAuftraegePage() {
         icon: CircleDot,
         wert: (a) => a.status,
         optionen: Object.entries(AUFTRAG_STATUS_LABEL).map(([wert, label]) => ({ wert, label })),
+        operatoren: ["ist", "ist_nicht"],
       },
-      { key: "vorgaenge_gesamt", label: "Vorgänge", typ: "zahl", icon: Hash, wert: (a) => a.vorgaenge_gesamt },
-      { key: "created_at", label: "Erstellt am", typ: "datum", icon: CalendarDays, wert: (a) => a.created_at },
-    ];
-  }, [auftraege, projekte]);
-  const zustand = useFilterZustand({ felder });
-  const projektNamen = useMemo(() => new Map((projekte ?? []).map((p) => [p.id, p.name])), [projekte]);
-
-  // Die Liste wird vollständig geladen, daher genügt ein Client-Filter.
-  const gefiltert = useMemo(
-    () =>
-      sucheAnwenden(
-        filterAnwenden(auftraege ?? [], zustand.bedingungen, felder),
-        zustand.sucheVerzoegert,
-        (a) => [a.titel, a.kunde_name, a.projekt_name, AUFTRAG_STATUS_LABEL[a.status]].join(" "),
-      ),
-    [auftraege, zustand.bedingungen, zustand.sucheVerzoegert, felder],
+      {
+        key: "kunde",
+        label: "Kunde",
+        typ: "verknuepfung",
+        icon: Users,
+        wert: (a) => a.kunde_id,
+        optionen: (kunden ?? []).map((k) => ({ wert: k.id, label: k.name })),
+        operatoren: ["ist"],
+        einzelwert: true,
+      },
+      ...(darfProjekte
+        ? [
+            {
+              key: "projekt",
+              label: "Projekt",
+              typ: "verknuepfung" as const,
+              icon: FolderKanban,
+              wert: (a: Auftrag) => a.projekt_id,
+              optionen: (projekte ?? []).map((p) => ({ wert: p.id, label: p.name })),
+              operatoren: ["ist" as const],
+              einzelwert: true,
+            },
+          ]
+        : []),
+      {
+        key: "faellig",
+        label: "Fällig",
+        typ: "datum",
+        icon: CalendarClock,
+        wert: (a) => a.faelligkeit_am,
+        operatoren: ["vor", "nach", "am", "zwischen", "relativ"],
+      },
+      {
+        key: "zugewiesen",
+        label: "Zuständig",
+        typ: "person",
+        icon: UserRound,
+        wert: (a) => (a.zustaendige ?? []).map((z) => z.user_id),
+        optionen: [{ wert: PERSON_ICH, label: "Ich" }],
+        operatoren: ["ist"],
+        einzelwert: true,
+      },
+      {
+        key: "planung",
+        label: "Einsatzplanung",
+        typ: "auswahl",
+        icon: CalendarX,
+        // Ohne Planung = offener Auftrag ohne kommenden Termin.
+        wert: (a) => (istAuftragOffen(a.status) && !a.naechster_termin ? "ohne" : "geplant"),
+        optionen: [{ wert: "ohne", label: "Ohne Einsatzplanung" }],
+        operatoren: ["ist"],
+        einzelwert: true,
+      },
+    ],
+    [darfProjekte, projekte, kunden],
   );
+  const zustand = useFilterZustand({ felder });
+  const suchtext = zustand.sucheVerzoegert.trim();
 
-  const auftragErstellen = useMutation({
-    mutationFn: () =>
-      auftraegeApi.create({
-        titel: neuerTitel.trim(),
-        projekt_id: neuerProjektId || undefined,
-        kunde_id: neuerKundeId || undefined,
-      }),
-    onSuccess: () => {
-      setZeigeNeuerAuftrag(false);
-      setNeuerTitel("");
-      setNeuerProjektId("");
-      setNeuerKundeId("");
-      queryClient.invalidateQueries({ queryKey: ["auftraege"] });
-    },
+  const hat = (feld: string) => zustand.bedingungen.some((b) => b.feld === feld);
+  const hatWert = (feld: string, wert: string) => wertListe(zustand.bedingungen.find((b) => b.feld === feld)).includes(wert);
+  // Schnellfilter setzen genau eine Bedingung und ersetzen gleichartige, nicht die übrigen Filter der Zeile.
+  const umschalten = (b: FilterBedingung, aktiv: boolean) => {
+    const rest = zustand.bedingungen.filter((x) => x.feld !== b.feld);
+    zustand.setBedingungen(aktiv ? rest : [...rest, b]);
+  };
+
+  const statusBedingung = zustand.bedingungen.find((b) => b.feld === "status" && b.op === "ist");
+  const statusServer = wertListe(statusBedingung);
+  const nurOffen = !hat("status");
+  const kundeId = wertListe(zustand.bedingungen.find((b) => b.feld === "kunde"))[0];
+  const projektId = wertListe(zustand.bedingungen.find((b) => b.feld === "projekt"))[0];
+  const serverParameter = {
+    ...(nurOffen ? { nur_offen: true } : {}),
+    ...(statusServer.length === 1 ? { status: statusServer[0] } : {}),
+    ...(hatWert("zugewiesen", PERSON_ICH) ? { mir_zugewiesen: true } : {}),
+    ...(kundeId ? { kunde_id: kundeId } : {}),
+    ...(projektId ? { projekt_id: projektId } : {}),
+    ...(suchtext ? { q: suchtext } : {}),
+  };
+
+  const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, error: ladeFehler, refetch: neuLaden } = useInfiniteQuery({
+    queryKey: ["auftraege", "liste", serverParameter],
+    queryFn: ({ pageParam }: { pageParam: number }) => auftraegeApi.list({ ...serverParameter, limit: SEITENGROESSE, offset: pageParam }),
+    initialPageParam: 0,
+    getNextPageParam: (letzte, alle) => (letzte.length >= SEITENGROESSE ? alle.length * SEITENGROESSE : undefined),
   });
+  // Kanban, Raster und Liste zeigen alle Treffer nebeneinander; der Feed lädt seitenweise nach.
+  useAlleSeitenLaden(ansicht !== "liste", hasNextPage, fetchNextPage);
+
+  const projektNamen = useMemo(() => new Map((projekte ?? []).map((p) => [p.id, p.name])), [projekte]);
+  const geladen = useMemo(() => data?.pages.flat() ?? [], [data]);
+
+  const auftraege = useMemo(() => {
+    const ich = currentUser?.id;
+    const bedingungen = zustand.bedingungen.map((b) =>
+      b.feld === "zugewiesen" && ich ? { ...b, wert: wertListe(b).map((w) => (w === PERSON_ICH ? ich : w)) } : b,
+    );
+    return filterAnwenden(geladen, bedingungen, felder);
+  }, [geladen, zustand.bedingungen, felder, currentUser?.id]);
+
+  const gruppen = useMemo(() => gruppiereAuftraege(auftraege, gruppierung), [auftraege, gruppierung]);
+  const ueberfaelligAnzahl = !hasNextPage
+    ? geladen.filter((a) => istAuftragOffen(a.status) && a.faelligkeit_am && a.faelligkeit_am.slice(0, 10) < new Date().toLocaleDateString("sv-SE")).length
+    : undefined;
+
+  const schnellfilter = [
+    { key: "alle", label: "Alle offenen", aktiv: zustand.bedingungen.length === 0, onClick: () => zustand.setBedingungen([]) },
+    {
+      key: "meine",
+      label: "Meine",
+      aktiv: hatWert("zugewiesen", PERSON_ICH),
+      onClick: () => umschalten({ feld: "zugewiesen", op: "ist", wert: [PERSON_ICH] }, hatWert("zugewiesen", PERSON_ICH)),
+    },
+    {
+      key: "ueberfaellig",
+      label: "Überfällig",
+      anzahl: ueberfaelligAnzahl,
+      aktiv: hat("faellig"),
+      onClick: () => umschalten({ feld: "faellig", op: "relativ", wert: { relativ: "ueberfaellig" } }, hat("faellig")),
+    },
+    {
+      key: "ohne_planung",
+      label: "Ohne Einsatzplanung",
+      aktiv: hat("planung"),
+      onClick: () => umschalten({ feld: "planung", op: "ist", wert: ["ohne"] }, hat("planung")),
+    },
+    {
+      key: "abrechenbar",
+      label: "Abrechenbar",
+      aktiv: hatWert("status", "abgeschlossen"),
+      onClick: () => umschalten({ feld: "status", op: "ist", wert: ["abgeschlossen"] }, hatWert("status", "abgeschlossen")),
+    },
+  ];
+
+  const neuerAuftrag = () => navigate("/neu");
 
   return (
     <div>
-      <SeitenKopf titel="Aufträge" anzahl={isLoading || !auftraege ? undefined : gefiltert.length}>
+      <SeitenKopf titel="Aufträge" zusatz={`${auftraege.length} ${zustand.bedingungen.length === 0 && !suchtext ? "offen" : "Treffer"}`}>
+        <AnsichtUmschalter wert={ansicht} optionen={UMSCHALTER} onWechsel={wechsleAnsicht} />
         {darfAnlegen && (
-          <button onClick={() => setZeigeNeuerAuftrag(true)} className={NEU_BUTTON_KLASSE}>
+          <button onClick={neuerAuftrag} className="btn-ap-primary">
             <Plus size={14} strokeWidth={2.5} aria-hidden="true" />
             Neuer Auftrag
           </button>
         )}
       </SeitenKopf>
 
-      <FilterLeiste felder={felder} zustand={zustand} variante="office" suchPlatzhalter="Aufträge suchen…" className="mb-4" />
-
-      <AnlegenPanel offen={zeigeNeuerAuftrag} titel="Neuer Auftrag" onClose={() => setZeigeNeuerAuftrag(false)}>
-        <form
-          className="flex flex-col gap-3 p-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (neuerTitel.trim() && !auftragErstellen.isPending) auftragErstellen.mutate();
-          }}
-        >
-          <div>
-            <label htmlFor={`${uid}-0`} className="mb-1 block text-fliess font-medium text-label">
-              Titel<span aria-hidden="true" className="text-st-fehlt"> *</span>
-            </label>
-            <input
-              id={`${uid}-0`}
-              autoFocus
-              value={neuerTitel}
-              onChange={(e) => setNeuerTitel(e.target.value)}
-              placeholder="z. B. Elektro-Gewerk Sanierung Musterstraße"
-              className="field-ap"
-            />
-          </div>
-          <div>
-            <label htmlFor={`${uid}-1`} className="mb-1 block text-fliess font-medium text-label">Projekt (optional)</label>
-            <SearchableSelect
-              id={`${uid}-1`}
-              value={neuerProjektId}
-              onChange={setNeuerProjektId}
-              placeholder="Kein Projekt"
-              options={(projekte ?? []).map((p) => ({ value: p.id, label: p.name }))}
-            />
-          </div>
-          <div>
-            <label htmlFor={`${uid}-2`} className="mb-1 block text-fliess font-medium text-label">Kunde (optional)</label>
-            <SearchableSelect
-              id={`${uid}-2`}
-              value={neuerKundeId}
-              onChange={setNeuerKundeId}
-              placeholder="Kein Kunde"
-              options={(kunden ?? []).map((k) => ({ value: k.id, label: k.name }))}
-            />
-          </div>
-          {auftragErstellen.isError && (
-            <p role="alert" className="text-sekundaer text-st-fehlt">Der Auftrag konnte nicht angelegt werden.</p>
-          )}
-          <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setZeigeNeuerAuftrag(false)} className="btn-touch btn-ap px-4">
-              Abbrechen
-            </button>
-            <button
-              type="submit"
-              disabled={!neuerTitel.trim() || auftragErstellen.isPending}
-              className={NEU_BUTTON_KLASSE}
-            >
-              Anlegen
-            </button>
-          </div>
-        </form>
-      </AnlegenPanel>
+      <FilterLeiste
+        felder={felder}
+        zustand={zustand}
+        suchPlatzhalter="Auftrag, Kunde, Einsatz…"
+        variante="office"
+        schnellfilter={schnellfilter}
+        className="mb-3"
+        hinten={
+          <GruppierenMenue
+            wert={gruppierung}
+            optionen={AUFTRAG_GRUPPIERUNGEN}
+            keinWert="keine"
+            onWechsel={setGruppierung}
+          />
+        }
+      />
 
       {isLoading ? (
         <SkeletonList count={4} />
-      ) : ladeFehler && !auftraege ? (
+      ) : ladeFehler && !data ? (
         <FehlerZustand fehler={ladeFehler} was="Die Aufträge" onErneut={() => void neuLaden()} />
-      ) : !auftraege || auftraege.length === 0 ? (
+      ) : auftraege.length === 0 ? (
         <EmptyState
-          icon={Layers}
-          text="Noch kein Auftrag angelegt. Aufträge bündeln Vorgänge eines Gewerks oder Projekts."
+          icon={Inbox}
+          text={suchtext ? `Nichts gefunden für ‚${suchtext}‘` : zustand.aktiveAnzahl > 0 ? "Keine Treffer für diese Filter" : "Keine Aufträge gefunden."}
           action={
-            darfAnlegen ? (
-              <button type="button" onClick={() => setZeigeNeuerAuftrag(true)} className="btn-ap px-4 py-2 text-sekundaer">
-                Neuer Auftrag
+            (suchtext || zustand.aktiveAnzahl > 0) && (
+              <button onClick={zustand.zuruecksetzen} className="btn-ap mt-1 text-sekundaer">
+                Filter zurücksetzen
               </button>
-            ) : undefined
+            )
           }
         />
-      ) : gefiltert.length === 0 ? (
-        <EmptyState
-          icon={Search}
-          text={zustand.sucheVerzoegert && zustand.bedingungen.length === 0 ? `Nichts gefunden für „${zustand.sucheVerzoegert}“` : "Keine Treffer für diese Filter"}
-          action={
-            <button type="button" onClick={zustand.zuruecksetzen} className="btn-ap px-4 py-2 text-sekundaer">
-              Filter zurücksetzen
-            </button>
-          }
-        />
-      ) : (
+      ) : ansicht === "liste" ? (
+        <AuftraegeFeed gruppen={gruppen} hasNextPage={!!hasNextPage} isFetchingNextPage={isFetchingNextPage} onMehr={() => void fetchNextPage()} />
+      ) : ansicht === "kanban" ? (
+        <AuftraegeKanban auftraege={auftraege} />
+      ) : ansicht === "tabelle" ? (
         <AuftraegeTabelle
-          auftraege={gefiltert}
-          onZeileKlick={setAusgewaehlterAuftrag}
+          auftraege={auftraege}
+          onZeileKlick={(a) => navigate(auftragLink(a.id))}
           hervorgehoben={zustand.bedingungen.map((b) => b.feld)}
           projektNamen={projektNamen}
         />
-      )}
-
-      {ausgewaehlterAuftrag && (
-        <AuftragDetailPanel auftrag={ausgewaehlterAuftrag} onClose={() => setAusgewaehlterAuftrag(null)} />
+      ) : (
+        <AuftraegeRaster auftraege={auftraege} />
       )}
     </div>
   );

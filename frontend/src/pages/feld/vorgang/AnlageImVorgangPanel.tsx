@@ -276,7 +276,7 @@ function PanelInhalt({
   const inhalt = (
     <div className="space-y-4 p-4 md:p-0 md:py-1">
       {office && !bearbeiten && (
-        <p className="text-sekundaer text-label2">Wird automatisch dem Vorgang {vorgang.vorgangsnummer} zugeordnet.</p>
+        <p className="text-sekundaer text-label2">Wird automatisch dem Einsatz {vorgang.vorgangsnummer} zugeordnet.</p>
       )}
       {!bearbeiten && (
         <SegmentedControl<AnlageModus>

@@ -233,7 +233,7 @@ export function KundenSammelleiste({
             )}
             {modus === "entfernen" && aktiv?.nurBetreuteKunden && (
               <p role="alert" className="mx-1 mt-1 rounded-[6px] bg-st-arbeit-bg px-2 py-1.5 text-sekundaer text-st-arbeit">
-                {aktiv.name} sieht nur betreute Kunden und sieht diese Kunden und ihre Vorgänge danach nicht mehr.
+                {aktiv.name} sieht nur betreute Kunden und sieht diese Kunden und ihre Aufträge danach nicht mehr.
               </p>
             )}
             <p className="border-t border-sep px-2 py-2 text-sekundaer text-label2">

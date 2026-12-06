@@ -35,7 +35,7 @@ export function HighlightsPage() {
         <SeitenKopf
           titel="Highlights"
           anzahl={isLoading || ladeFehler ? undefined : (highlights ?? []).length}
-          untertitel="Markierte Fotos aus abgeschlossenen und laufenden Vorgängen – eine kleine Werkschau."
+          untertitel="Markierte Fotos aus abgeschlossenen und laufenden Einsätzen – eine kleine Werkschau."
         />
       ) : (
         <>
@@ -44,7 +44,7 @@ export function HighlightsPage() {
           </button>
           <FeldSeitenkopf titel="Highlights" />
           <p className="text-sekundaer text-label2">
-            Markierte Fotos aus abgeschlossenen und laufenden Vorgängen – eine kleine Werkschau.
+            Markierte Fotos aus abgeschlossenen und laufenden Einsätzen – eine kleine Werkschau.
           </p>
         </>
       )}
@@ -62,7 +62,7 @@ export function HighlightsPage() {
           icon={Star}
           text={
             <>
-              Noch keine Highlights. Im Vorgangs-Chat lässt sich jedes Foto mit{" "}
+              Noch keine Highlights. Im Einsatz-Chat lässt sich jedes Foto mit{" "}
               <Star size={12} strokeWidth={2} className={`inline ${office ? "text-st-arbeit" : "text-label2"}`} /> markieren.
             </>
           }

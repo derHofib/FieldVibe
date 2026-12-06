@@ -56,7 +56,7 @@ export function VorgangStatusKarte({
           <VorgangStatusPille status={status} />
           {laeuft && <LaeuftPille label="Läuft" />}
           <span className="text-sekundaer text-label2">
-            {storniert ? "Vorgang abgebrochen" : `Schritt ${index + 1} von ${SCHRITTE.length}`}
+            {storniert ? "Einsatz abgebrochen" : `Schritt ${index + 1} von ${SCHRITTE.length}`}
             {!storniert && gestartetAm && ` · ${gestartetText(gestartetAm)}`}
           </span>
         </div>

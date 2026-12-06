@@ -6,9 +6,9 @@ Fehlermeldungen. Bezeichner im Code und URLs bleiben unverändert
 
 | Begriff in der UI | Bedeutung | Nicht verwenden / Hinweis |
 |---|---|---|
-| Vorgang / Vorgänge | Das Ticket/der Einsatz (Titel, Status, Chat, Zeit). Tab "Vorgänge", Buttons "Neuer Vorgang", "Vorgang übernehmen", "Folge-Vorgang" | "Ticket", "Feed" als Tab-Name, "Aufträge" für Vorgänge |
-| Auftrag / Aufträge | Nur die separate Entität Auftrag (Office `/auftraege`) | nicht für Vorgänge |
-| Dauerauftrag / Dauer-Aufträge | Wiederkehrender Auftrag, der Vorgänge erzeugt | bleibt, ist ein eigener Begriff |
+| Einsatz / Einsätze | Ein Arbeitsschritt im Auftrag (technisch Vorgang, Nummer V-…; Titel, Status, Chat, Zeit). Jeder Einsatz gehört zu genau einem Auftrag | "Vorgang", "Ticket", "Feed" als Tab-Name |
+| Auftrag / Aufträge | Die zentrale Akte mit Nummer A-…, die alle Einsätze, Dokumente und den Verlauf bündelt (Office `/auftraege`) | "Vorgang" |
+| Dauerauftrag / Dauer-Aufträge | Wiederkehrender Auftrag, der je Fälligkeit einen Auftrag mit Einsatz erzeugt | bleibt, ist ein eigener Begriff |
 | Arbeitszeit | Erfasste Zeiten (Seite `/statistik`, Menüpunkt, CSV-Export) | "Zeiterfassung" in sichtbaren Texten |
 | Kunden, Material, Rechnungen | Eigene Seiten (`GeschaeftPage` entfällt, BACKLOG 7 damit erledigt) | "Geschäft" |
 | Anlage | Betriebsmittel beim Kunden | |
@@ -16,7 +16,7 @@ Fehlermeldungen. Bezeichner im Code und URLs bleiben unverändert
 | Kontakt vor Ort | Person beim Kunden des Kunden (Mieter, Eigentümer, Bauherr, Hausmeister) an Projekt, Auftrag oder Vorgang; kein eigener Kunde, keine Rechnung, kein Portalzugang | "Endkunde" (meint im Kundenportal unseren Kunden) |
 | Mandant | Tenant (Betrieb, der FieldVibe nutzt) | |
 | Mangel | Defekt, der zu Angebot und Rechnung führt | |
-| Telefonat | Erfasstes Gespräch (Richtung, Partner, Dauer, Ergebnis, Notiz) am Vorgang oder Kunden, optional mit Rückruf | "Anruf", "Telefonnotiz" |
+| Telefonat | Erfasstes Gespräch (Richtung, Partner, Dauer, Ergebnis, Notiz) am Einsatz oder Kunden, optional mit Rückruf | "Anruf", "Telefonnotiz" |
 
-Das Kundenportal spricht Endkunden an und nennt Vorgänge weiterhin
-"Aufträge" (Kundensicht) -- bewusst nicht vereinheitlicht.
+Das Kundenportal spricht Endkunden an und zeigt "Ihre Aufträge"; Einsätze
+erscheinen dort nur als Termine, nicht als interne Arbeitsschritte.

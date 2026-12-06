@@ -119,8 +119,8 @@ export function VorOrtKontakteAbschnitt({
           <Hinweiskasten ton="info">
             <p>
               {vorgangAnzahl === 1
-                ? "Die Kontakte gelten für den Vorgang dieses Auftrags und erscheinen dort in der Feld-App."
-                : `Die Kontakte gelten für alle ${vorgangAnzahl} Vorgänge dieses Auftrags und erscheinen dort in der Feld-App.`}
+                ? "Die Kontakte gelten für den Einsatz dieses Auftrags und erscheinen dort in der Feld-App."
+                : `Die Kontakte gelten für alle ${vorgangAnzahl} Einsätze dieses Auftrags und erscheinen dort in der Feld-App.`}
             </p>
           </Hinweiskasten>
         </div>
@@ -166,7 +166,7 @@ export function VorOrtKontakteAbschnitt({
               fehler={aendern.error}
               submitLabel="Speichern"
               onSubmit={(w) => aendern.mutate({ id: bearbeiten.id, body: kontaktFormZuBody(w) }, { onSuccess: () => setBearbeiten(null) })}
-              fussnote="Änderungen gelten für alle Aufträge und Vorgänge, denen dieser Kontakt zugeordnet ist."
+              fussnote="Änderungen gelten für alle Aufträge und Einsätze, denen dieser Kontakt zugeordnet ist."
             />
           </div>
         </Sheet>

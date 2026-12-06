@@ -46,6 +46,13 @@ from app.schemas.vorgang_abhaengigkeit import (
     VorgangAbhaengigkeitenListe,
     VorgangAbhaengigkeitRead,
 )
+from app.services.vorgang_anlage_service import (
+    eigenen_auftrag_anlegen,
+    einsatz_umgehaengt,
+    naechste_einsatz_position,
+    validate_anlage_fuer_kunde,
+    vorgang_anlegen,
+)
 from app.services import berechtigung_service, papierkorb_service, vor_ort_kontakt_service, vorgang_anlagen_service
 from app.services.audit_service import ki_schreibzugriff_protokollieren, log_action
 from app.services.audit_service import export_protokollieren
@@ -54,7 +61,6 @@ from app.services.email_service import send_email_and_log
 from app.services.event_bus import event_bus
 from app.services.geocoding_service import geocode_falls_modul_aktiv
 from app.services.form_modul_service import offene_pflichtschemas
-from app.services.numbering_service import next_vorgangsnummer
 from app.services.partner_service import partner_hat_gueltige_freistellungsbescheinigung
 from app.services.rechte_service import darf_vorgang_selbst_uebernehmen
 from app.services.vorgang_event_service import mit_ki_kennzeichnung
@@ -66,7 +72,6 @@ from app.services.vorgang_completion_service import (
 from app.services import vorgang_verknuepfung_service as verknuepfung
 from app.services.zuweisung_service import (
     erlaubte_kunde_ids,
-    hauptbetreuer_uebernehmen,
     require_kunde_zugewiesen,
     require_vorgang_zugriff,
     vorgang_scope_filter,
@@ -153,106 +158,6 @@ async def list_vorgaenge(
     return await verknuepfung.als_read(session, auth, list(result.scalars().all()))
 
 
-async def _validate_anlage_fuer_kunde(
-    session: AsyncSession, anlage_id: UUID, kunde_id: UUID
-) -> None:
-    anlage = await session.get(Anlage, anlage_id)
-    if anlage is None:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Anlage nicht gefunden oder gehört nicht zum eigenen Mandanten",
-        )
-    if anlage.kunde_id != kunde_id:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Anlage gehört nicht zum angegebenen Kunden",
-        )
-    if not anlage.aktiv:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Anlage ist inaktiv und steht für neue Vorgänge nicht zur Auswahl",
-        )
-
-
-async def _validate_references(
-    session: AsyncSession, auth: AuthContext, body: VorgangCreate
-) -> None:
-    kunde = await session.get(Kunde, body.kunde_id)
-    if kunde is None:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Kunde nicht gefunden oder gehört nicht zum eigenen Mandanten",
-        )
-    await require_kunde_zugewiesen(session, auth, body.kunde_id)
-    if body.anlage_id is not None:
-        await _validate_anlage_fuer_kunde(session, body.anlage_id, body.kunde_id)
-    for weitere_id in body.weitere_anlage_ids:
-        await _validate_anlage_fuer_kunde(session, weitere_id, body.kunde_id)
-    if body.standort_id is not None:
-        standort = await session.get(Standort, body.standort_id)
-        if standort is None:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Standort nicht gefunden oder gehört nicht zum eigenen Mandanten",
-            )
-        if standort.kunde_id != body.kunde_id:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Standort gehört nicht zum angegebenen Kunden",
-            )
-        if not standort.aktiv:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Standort ist inaktiv und steht für neue Vorgänge nicht zur Auswahl",
-            )
-    if body.vertrag_id is not None:
-        vertrag = await session.get(Vertrag, body.vertrag_id)
-        if vertrag is None:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Vertrag nicht gefunden oder gehört nicht zum eigenen Mandanten",
-            )
-        if vertrag.kunde_id != body.kunde_id:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Vertrag gehört nicht zum angegebenen Kunden",
-            )
-    if body.parent_vorgang_id is not None and await session.get(Vorgang, body.parent_vorgang_id) is None:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Übergeordneter Vorgang nicht gefunden oder gehört nicht zum eigenen Mandanten",
-        )
-    if body.projekt_id is not None and await session.get(Projekt, body.projekt_id) is None:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Projekt nicht gefunden oder gehört nicht zum eigenen Mandanten",
-        )
-    if body.auftrag_id is not None and await session.get(Auftrag, body.auftrag_id) is None:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Auftrag nicht gefunden oder gehört nicht zum eigenen Mandanten",
-        )
-
-
-async def _aus_auftrag_vorbelegen(
-    session: AsyncSession, body: VorgangCreate, auftrag_id: UUID | None
-) -> tuple[UUID | None, str | None]:
-    """Standort und Einheit kommen aus dem Auftrag, wenn der Request sie nicht setzt (aenderbar, keine Live-
-    Vererbung). Die Adresse bleibt unangetastet. Ein Standort wird nur uebernommen, wenn er zum Kunden des
-    Vorgangs gehoert und noch aktiv ist."""
-    standort_id, einheit = body.standort_id, body.einheit
-    auftrag = await session.get(Auftrag, auftrag_id) if auftrag_id is not None else None
-    if auftrag is None:
-        return standort_id, einheit
-    if standort_id is None and auftrag.standort_id is not None and auftrag.kunde_id == body.kunde_id:
-        standort = await session.get(Standort, auftrag.standort_id)
-        if standort is not None and standort.geloescht_am is None and standort.aktiv:
-            standort_id = standort.id
-    if einheit is None:
-        einheit = auftrag.einheit
-    return standort_id, einheit
-
-
 @router.post(
     "",
     response_model=VorgangRead,
@@ -283,77 +188,7 @@ async def create_vorgang(
             response.status_code = status.HTTP_200_OK
             return await verknuepfung.als_read_einzeln(session, auth, existing_vorgang)
 
-    await _validate_references(session, auth, body)
-    projekt_id, auftrag_id = await verknuepfung.kette_aufloesen(
-        session,
-        aktuell_projekt_id=None,
-        aktuell_auftrag_id=None,
-        aendert_auftrag=True,
-        neu_auftrag_id=body.auftrag_id,
-        aendert_projekt=body.projekt_id is not None,
-        neu_projekt_id=body.projekt_id,
-    )
-
-    standort_id, einheit = await _aus_auftrag_vorbelegen(session, body, auftrag_id)
-
-    vorgangsnummer = body.vorgangsnummer or await next_vorgangsnummer(session, auth.mandant_id)
-    vorgang = Vorgang(
-        mandant_id=auth.mandant_id,
-        vorgangsnummer=vorgangsnummer,
-        kunde_id=body.kunde_id,
-        anlage_id=body.anlage_id,
-        standort_id=standort_id,
-        einheit=einheit,
-        vertrag_id=body.vertrag_id,
-        parent_vorgang_id=body.parent_vorgang_id,
-        projekt_id=projekt_id,
-        auftrag_id=auftrag_id,
-        titel=body.titel,
-        beschreibung=body.beschreibung,
-        abrechnungsart=body.abrechnungsart,
-        leistungstyp=body.leistungstyp,
-        prioritaet=body.prioritaet,
-        faelligkeit_am=body.faelligkeit_am,
-        adresse=body.adresse,
-        client_uuid=body.client_uuid,
-        erstellt_von=auth.user_id,
-        erstellt_via=erstellt_via_aus(auth),
-    )
-    session.add(vorgang)
-    try:
-        await session.flush()
-    except IntegrityError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT, detail="Vorgangsnummer bereits vergeben"
-        ) from exc
-
-    # Dubletten zur Haupt-Anlage vermeiden (z.B. wenn dieselbe Anlage sowohl
-    # als anlage_id als auch in der Standort-Checkliste ausgewaehlt wurde).
-    for weitere_id in set(body.weitere_anlage_ids) - {body.anlage_id}:
-        session.add(VorgangAnlage(mandant_id=auth.mandant_id, vorgang_id=vorgang.id, anlage_id=weitere_id))
-
-    session.add(
-        VorgangEvent(
-            mandant_id=auth.mandant_id,
-            vorgang_id=vorgang.id,
-            event_type="system",
-            author_user_id=auth.user_id,
-            is_system=True,
-            body="Vorgang angelegt",
-            payload=mit_ki_kennzeichnung(auth, {"status": vorgang.status}),
-        )
-    )
-    await hauptbetreuer_uebernehmen(session, vorgang, auth.user_id)
-    await session.flush()
-    await session.refresh(vorgang)
-    await ki_schreibzugriff_protokollieren(
-        session, auth, aktion="ki_vorgang_angelegt", entity_type="vorgang", entity_id=vorgang.id,
-        payload={"vorgangsnummer": vorgang.vorgangsnummer},
-    )
-
-    await event_bus.publish(
-        auth.mandant_id, "feed_update", {"vorgang_id": str(vorgang.id), "reason": "erstellt"}
-    )
+    vorgang = await vorgang_anlegen(session, auth, body)
     return await verknuepfung.als_read_einzeln(session, auth, vorgang)
 
 
@@ -563,7 +398,7 @@ async def add_vorgang_anlagen(
     for anlage_id in dict.fromkeys(body.anlage_ids):
         if anlage_id in bereits_zugeordnet:
             continue
-        await _validate_anlage_fuer_kunde(session, anlage_id, vorgang.kunde_id)
+        await validate_anlage_fuer_kunde(session, anlage_id, vorgang.kunde_id)
         bereits_zugeordnet.add(anlage_id)
         if vorgang.anlage_id is None:
             vorgang.anlage_id = anlage_id
@@ -897,6 +732,16 @@ async def update_vorgang(
     alter_kunde_id = vorgang.kunde_id
     alte_zuordnung = (vorgang.projekt_id, vorgang.auftrag_id)
 
+    if "auftrag_id" in changes and changes["auftrag_id"] is None:
+        # Jeder Einsatz braucht einen Auftrag: auftrag_id=null loest ihn in einen neuen, eigenen Auftrag heraus
+        # (Daten vom Vorgang). Das Projekt bleibt, es sei denn, dasselbe PATCH setzt ein anderes.
+        if vorgang.verknuepfung_eigenstaendig:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Vorgang wird eigenständig geführt")
+        eigener = await eigenen_auftrag_anlegen(
+            session, auth, vorgang, projekt_id=changes.get("projekt_id", vorgang.projekt_id)
+        )
+        changes["auftrag_id"] = eigener.id
+
     if "projekt_id" in changes or "auftrag_id" in changes:
         # Regel "eine Kette": der Auftrag bestimmt das Projekt. Unveraenderte
         # Werte (PATCH mit vollem Formular) sind kein Zuordnungswechsel.
@@ -917,6 +762,7 @@ async def update_vorgang(
                     status_code=status.HTTP_409_CONFLICT, detail="Vorgang wird eigenständig geführt"
                 )
             changes["projekt_id"], changes["auftrag_id"] = neue_zuordnung
+            changes["einsatz_position"] = await naechste_einsatz_position(session, neue_zuordnung[1])
 
     if "kunde_id" in changes:
         neuer_kunde_id = changes["kunde_id"]
@@ -995,11 +841,17 @@ async def update_vorgang(
             detail="Projekt nicht gefunden oder gehört nicht zum eigenen Mandanten",
         )
 
-    if changes.get("auftrag_id") is not None and await session.get(Auftrag, changes["auftrag_id"]) is None:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Auftrag nicht gefunden oder gehört nicht zum eigenen Mandanten",
-        )
+    if changes.get("auftrag_id") is not None:
+        ziel = await session.get(Auftrag, changes["auftrag_id"])
+        if ziel is None:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Auftrag nicht gefunden oder gehört nicht zum eigenen Mandanten",
+            )
+        if ziel.geloescht_am is not None:
+            # Wie beim Wiederherstellen eines Einsatzes: der Auftrag kommt aus dem Papierkorb zurueck. Das macht
+            # das Zurueckhaengen (Rueckgaengig) eines Einsatzes moeglich, dessen leerer Auto-Auftrag aufgeraeumt wurde.
+            await papierkorb_service.restore(session, entity_typ="auftrag", entity_id=ziel.id, actor_user_id=auth.user_id)
 
     if changes.get("zugewiesener_user_id") is not None:
         if await session.get(User, changes["zugewiesener_user_id"]) is None:
@@ -1028,6 +880,8 @@ async def update_vorgang(
         neu=(vorgang.projekt_id, vorgang.auftrag_id),
         author_user_id=auth.user_id,
     )
+    if alte_zuordnung[1] is not None and vorgang.auftrag_id != alte_zuordnung[1]:
+        await einsatz_umgehaengt(session, auth, vorgang, alte_zuordnung[1])
 
     if (
         "zugewiesener_user_id" in changes

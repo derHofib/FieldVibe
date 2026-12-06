@@ -561,7 +561,7 @@ function InspectorGruppe({
           <div className="min-w-0">
             <p className="text-sekundaer font-medium text-label">Eine Zeile je Anlage</p>
             <p className="text-meta text-label2">
-              Jede Anlage des Vorgangs bekommt eine Zeile. Felder mit Datenquelle anlage.* werden je Zeile aus der Anlage vorbelegt.
+              Jede Anlage des Einsatzes bekommt eine Zeile. Felder mit Datenquelle anlage.* werden je Zeile aus der Anlage vorbelegt.
             </p>
           </div>
           <Switch checked={gruppe.je_anlage ?? false} onChange={onJeAnlageSpeichern} ariaLabel="Eine Zeile je Anlage" />

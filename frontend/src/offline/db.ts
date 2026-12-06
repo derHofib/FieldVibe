@@ -35,6 +35,7 @@ export interface OutboxItem {
   vorgangBeschreibung?: string;
   vorgangAbrechnungsart?: string;
   vorgangLeistungstyp?: string;
+  vorgangAuftragId?: string | null;
   // "status": neuer Status fuer einen bestehenden Vorgang
   statusValue?: string;
   // "telefonat": kompletter POST-Body (client_uuid steckt darin und im Eintrag)

@@ -421,11 +421,17 @@ async def test_auftraege(client, szenario):
         ids[name] = resp.json()["id"]
 
     # Auftraege ohne Kunde bleiben sichtbar (kein Kundenbezug)
-    assert {a["id"] for a in (await client.get("/api/auftraege", headers=s["user"])).json()} == {
+    # (Das Szenario legt Vorgaenge an, deren automatische Auftraege hier nicht interessieren.)
+    eigene_ids = set(ids.values())
+    assert {a["id"] for a in (await client.get("/api/auftraege", headers=s["user"])).json()} & eigene_ids == {
         ids["eigen"],
         ids["ohne"],
     }
-    assert len((await client.get("/api/auftraege", headers=s["admin"])).json()) == 3
+    assert {a["kunde_id"] for a in (await client.get("/api/auftraege", headers=s["user"])).json()} <= {
+        None,
+        str(s["eigener"].id),
+    }
+    assert {a["id"] for a in (await client.get("/api/auftraege", headers=s["admin"])).json()} >= eigene_ids
     assert (await client.get(f"/api/auftraege/{ids['ohne']}", headers=s["user"])).status_code == 200
     assert (await client.get(f"/api/auftraege/{ids['fremd']}", headers=s["user"])).status_code == 404
     assert (await client.get(f"/api/auftraege/{ids['fremd']}", headers=s["admin"])).status_code == 200

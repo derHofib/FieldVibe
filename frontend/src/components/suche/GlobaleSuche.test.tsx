@@ -99,7 +99,7 @@ describe("GlobaleSuche", () => {
     fireEvent.change(eingabe, { target: { value: "müller" } });
     await screen.findAllByRole("option");
     fireEvent.keyDown(eingabe, { key: "Tab" });
-    // Pillen nach Trefferzahl: Alle, Kunden (2), Vorgänge (1)
+    // Pillen nach Trefferzahl: Alle, Kunden (2), Einsätze (1)
     await waitFor(() => expect(screen.getByRole("button", { name: /^Kunden/ })).toHaveAttribute("aria-pressed", "true"));
     await waitFor(() =>
       expect(hilfe.suchen).toHaveBeenCalledWith("müller", expect.objectContaining({ kategorie: "kunde", limit: 25 })),
@@ -113,7 +113,7 @@ describe("GlobaleSuche", () => {
     fireEvent.change(eingabe, { target: { value: "müller" } });
     await screen.findAllByRole("option");
     expect(screen.getByText("Kunden · 2")).toBeInTheDocument();
-    expect(screen.getByText("Vorgänge · 1")).toBeInTheDocument();
+    expect(screen.getByText("Einsätze · 1")).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole("option")[1]);
     const gemerkt = JSON.parse(localStorage.getItem("suche.zuletzt.u1") ?? "[]");
     expect(gemerkt[0]).toMatchObject({ kategorie: "kunde", id: "k2" });

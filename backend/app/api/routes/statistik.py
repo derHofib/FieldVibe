@@ -9,6 +9,7 @@ from app.api.deps import AuthContext, get_current_user, get_db, require_module, 
 from app.api.routes.auswertung import _nicht_eingeschraenkt
 from app.models.user import User
 from app.models.vorgang import VORGANG_STATUS, Vorgang
+from app.services import auftrag_service
 from app.schemas.statistik import (
     AggregatAntwort,
     AggregatBereich,
@@ -103,8 +104,20 @@ async def vorgang_kennzahlen(
     durchlaufzeit_result = await session.execute(durchlaufzeit_stmt)
     durchschnitt_tage, abgeschlossen_anzahl = durchlaufzeit_result.one()
 
+    auftrag_stmt = auftrag_service.liste_stmt(
+        status_liste=None, nur_offen=True, kunde_id=None, projekt_id=projekt_id, q=None,
+        mir_zugewiesen_user_id=None, ueberfaellig=False,
+    )
+    klausel = await auftrag_service.sichtbarkeits_klausel(session, auth)
+    if klausel is not None:
+        auftrag_stmt = auftrag_stmt.where(klausel)
+    offene_auftraege = await session.scalar(
+        select(func.count()).select_from(auftrag_stmt.order_by(None).subquery())
+    )
+
     return VorgangKennzahlen(
         offene_vorgaenge_gesamt=offene_gesamt,
+        offene_auftraege_gesamt=offene_auftraege or 0,
         offene_vorgaenge_je_techniker=je_techniker,
         durchschnittliche_durchlaufzeit_tage=(
             round(float(durchschnitt_tage), 1) if durchschnitt_tage is not None else None

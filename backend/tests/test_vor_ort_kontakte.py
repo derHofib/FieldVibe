@@ -344,6 +344,8 @@ async def test_abschluss_setzt_letzten_einsatz_und_job_anonymisiert_nur_alte_ohn
     await _zuordnen(client, h, "vorgaenge", vorgang["id"], kontakt_id=erledigt["id"])
     await _zuordnen(client, h, "auftraege", auftrag["id"], kontakt_id=offen["id"])
 
+    # Zweiter, offener Einsatz: sonst wäre der Auftrag nach dem Abschluss des einzigen Einsatzes selbst abgeschlossen.
+    await _vorgang(client, h, kunde, auftrag_id=auftrag["id"])
     # Abschluss des Vorgangs vermerkt den Einsatz bei Kontakten des Vorgangs und seines Auftrags.
     r = await client.patch(f"/api/vorgaenge/{vorgang['id']}", headers=h, json={"status": "abgeschlossen"})
     assert r.status_code == 200, r.text

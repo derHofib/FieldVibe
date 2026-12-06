@@ -136,6 +136,8 @@ export async function queueVorgang(payload: {
   beschreibung?: string;
   abrechnungsart: string;
   leistungstyp: string;
+  // "Neuer Einsatz" in bestehendem Auftrag; ohne Wert legt der Server den Auftrag selbst an.
+  auftrag_id?: string | null;
 }): Promise<string> {
   const clientUuid = crypto.randomUUID();
   const db = await getDb();
@@ -149,6 +151,7 @@ export async function queueVorgang(payload: {
     vorgangBeschreibung: payload.beschreibung,
     vorgangAbrechnungsart: payload.abrechnungsart,
     vorgangLeistungstyp: payload.leistungstyp,
+    vorgangAuftragId: payload.auftrag_id ?? null,
     created_at: new Date().toISOString(),
   });
   notify();
@@ -295,6 +298,7 @@ async function sendOutboxItem(
         beschreibung: item.vorgangBeschreibung,
         abrechnungsart: item.vorgangAbrechnungsart,
         leistungstyp: item.vorgangLeistungstyp,
+        ...(item.vorgangAuftragId ? { auftrag_id: item.vorgangAuftragId } : {}),
         client_uuid: item.client_uuid,
       }),
     });

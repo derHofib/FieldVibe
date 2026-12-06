@@ -210,7 +210,7 @@ export function DauerauftragDetailPage() {
                         onClick={() => navigate(`/vorgaenge/${z.offener_vorgang_id}`)}
                         className="text-tint underline "
                       >
-                        Vorgang offen
+                        Auftrag offen
                       </button>
                     ) : (
                       `fällig ${z.naechste_faelligkeit_am}`
@@ -278,10 +278,10 @@ export function DauerauftragDetailPage() {
   const verl = (
       <div>
         <h2 className="mb-2 text-fliess font-semibold text-label2">
-          Verlauf ({dauerauftrag.vorgaenge.length} Vorgänge)
+          Verlauf ({dauerauftrag.vorgaenge.length} Aufträge)
         </h2>
         {dauerauftrag.vorgaenge.length === 0 ? (
-          <p className="text-sekundaer text-label2">Noch kein Vorgang erzeugt.</p>
+          <p className="text-sekundaer text-label2">Noch kein Auftrag erzeugt.</p>
         ) : (
           <div className="space-y-2">
             {dauerauftrag.vorgaenge.map((v) => (
@@ -338,7 +338,7 @@ export function DauerauftragDetailPage() {
                       destruktiv: true,
                       disabled: deleteMutation.isPending,
                       onClick: async () => {
-                        if (await bestaetigen({ titel: "Dauer-Auftrag löschen?", text: "Bereits erzeugte Vorgänge bleiben erhalten.", bestaetigenLabel: "Löschen" })) {
+                        if (await bestaetigen({ titel: "Dauer-Auftrag löschen?", text: "Bereits erzeugte Aufträge bleiben erhalten.", bestaetigenLabel: "Löschen" })) {
                           deleteMutation.mutate();
                         }
                       },
@@ -359,7 +359,7 @@ export function DauerauftragDetailPage() {
             zweiteZeile={dauerauftrag.aktiv ? "wird automatisch angelegt" : "pausiert"}
           />
           <EckdatenKachel icon={Boxes} label="Ziele" wert={String(dauerauftrag.anzahl_ziele)} zweiteZeile="Anlagen bzw. Objekte" />
-          <EckdatenKachel icon={Inbox} label="Vorgänge" wert={String(dauerauftrag.vorgaenge.length)} zweiteZeile="bisher erzeugt" />
+          <EckdatenKachel icon={Inbox} label="Aufträge" wert={String(dauerauftrag.vorgaenge.length)} zweiteZeile="bisher erzeugt" />
         </div>
 
         <div className="mt-3 grid gap-3 @3xl:grid-cols-2">
@@ -372,9 +372,9 @@ export function DauerauftragDetailPage() {
           </Karte>
         </div>
 
-        <Karte titel={`Verlauf (${dauerauftrag.vorgaenge.length} Vorgänge)`} innen={false} className="mt-3">
+        <Karte titel={`Verlauf (${dauerauftrag.vorgaenge.length} Aufträge)`} innen={false} className="mt-3">
           {dauerauftrag.vorgaenge.length === 0 ? (
-            <p className="px-4 pb-4 text-sekundaer text-label2">Noch kein Vorgang erzeugt.</p>
+            <p className="px-4 pb-4 text-sekundaer text-label2">Noch kein Auftrag erzeugt.</p>
           ) : (
             <ul>
               {dauerauftrag.vorgaenge.map((v) => (
@@ -433,7 +433,7 @@ export function DauerauftragDetailPage() {
                   destruktiv: true,
                   disabled: deleteMutation.isPending,
                   onClick: async () => {
-                    if (await bestaetigen({ titel: "Dauer-Auftrag löschen?", text: "Bereits erzeugte Vorgänge bleiben erhalten.", bestaetigenLabel: "Löschen" })) {
+                    if (await bestaetigen({ titel: "Dauer-Auftrag löschen?", text: "Bereits erzeugte Aufträge bleiben erhalten.", bestaetigenLabel: "Löschen" })) {
                       deleteMutation.mutate();
                     }
                   },
@@ -453,7 +453,7 @@ export function DauerauftragDetailPage() {
           zweiteZeile={dauerauftrag.aktiv ? "wird automatisch angelegt" : "pausiert"}
         />
         <EckdatenKachel icon={Boxes} label="Ziele" wert={String(dauerauftrag.anzahl_ziele)} zweiteZeile="Anlagen bzw. Objekte" />
-        <EckdatenKachel icon={Inbox} label="Vorgänge" wert={String(dauerauftrag.vorgaenge.length)} zweiteZeile="bisher erzeugt" />
+        <EckdatenKachel icon={Inbox} label="Aufträge" wert={String(dauerauftrag.vorgaenge.length)} zweiteZeile="bisher erzeugt" />
       </div>
 
       <div className="card-ap p-4">

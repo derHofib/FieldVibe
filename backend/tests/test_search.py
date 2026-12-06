@@ -298,7 +298,10 @@ async def test_search_nur_offen(client, make_mandant, make_user, make_kunde, mak
     assert _ids(daten, "vorgang") == {str(offen.id)}
     assert _ids(daten, "angebot") == {str(ang_offen.id)}
     assert str(ang_abgelaufen.id) not in _ids(daten, "angebot") and str(ang_angenommen.id) not in _ids(daten, "angebot")
-    assert _ids(daten, "auftrag") == {str(auftrag_offen.id)}
+    # Zusätzlich der automatisch angelegte Auftrag des offenen Vorgangs (gleicher Titel, abgeleiteter Status).
+    assert str(auftrag_offen.id) in _ids(daten, "auftrag")
+    assert str(offen.auftrag_id) in _ids(daten, "auftrag")
+    assert str(zu.auftrag_id) not in _ids(daten, "auftrag") and str(ab.auftrag_id) not in _ids(daten, "auftrag")
     assert _ids(daten, "projekt") == {str(projekt_offen.id)}
     assert rechnung_id in _ids(daten, "rechnung")  # Entwurf gilt als offen
     assert daten["anzahl"]["vorgang"] == 1 and daten["anzahl"]["projekt"] == 1

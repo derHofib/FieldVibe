@@ -114,7 +114,7 @@ export function VorgangHinzufuegen({
     <Sheet
       offen={offen}
       onClose={schliessen}
-      titel={vorgangId ? "Posten wählen" : "Vorgang hinzufügen"}
+      titel={vorgangId ? "Posten wählen" : "Einsatz hinzufügen"}
       links={
         <button onClick={vorgangId ? zurueck : schliessen} className="btn-touch text-zeile text-tint-text">
           {vorgangId ? "Zurück" : "Abbrechen"}
@@ -126,7 +126,7 @@ export function VorgangHinzufuegen({
           <>
             {vorgaengeLaden && <p className="text-sekundaer text-label2">Lädt…</p>}
             {vorgaenge && vorgaenge.length === 0 && (
-              <p className="text-sekundaer text-label2">Keine abrechenbaren Vorgänge für diesen Kunden.</p>
+              <p className="text-sekundaer text-label2">Keine abrechenbaren Einsätze für diesen Kunden.</p>
             )}
             <div className="space-y-1.5">
               {(vorgaenge ?? []).map((v) => (
