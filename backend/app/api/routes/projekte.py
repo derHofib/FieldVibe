@@ -296,16 +296,15 @@ async def _mit_zaehlern(session: AsyncSession, projekte: list[Projekt], auth: Au
             )
         ).all()
     )
-    offen = Vorgang.status.not_in(sorted(VORGANG_STATUS_GESCHLOSSEN))
+    einsaetze = projekt_service.einsaetze_im_projekt(ids)
+    offen = einsaetze.c.status.not_in(sorted(VORGANG_STATUS_GESCHLOSSEN))
     zeilen = await session.execute(
         select(
-            Vorgang.projekt_id,
-            func.count(Vorgang.id),
-            func.count(Vorgang.id).filter(offen),
-            func.count(Vorgang.id).filter(offen, Vorgang.faelligkeit_am < func.now()),
-        )
-        .where(Vorgang.projekt_id.in_(ids), Vorgang.geloescht_am.is_(None))
-        .group_by(Vorgang.projekt_id)
+            einsaetze.c.projekt_id,
+            func.count(),
+            func.count().filter(offen),
+            func.count().filter(offen, einsaetze.c.faelligkeit_am < func.now()),
+        ).group_by(einsaetze.c.projekt_id)
     )
     vorgaenge = {z[0]: z[1:] for z in zeilen.all()}
     for read in gelesen:

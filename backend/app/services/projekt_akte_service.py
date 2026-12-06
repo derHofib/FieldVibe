@@ -5,7 +5,7 @@ from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import AuthContext
@@ -217,17 +217,16 @@ async def uebersicht(session: AsyncSession, auth: AuthContext, projekt: Projekt)
     tag = heute()
     auftraege = await auftraege_des_projekts(session, auth, projekt)
     aktive = [a for a in auftraege if a.status != "storniert"]
-    ids = [a.id for a in aktive]
-    einsaetze_gesamt = einsaetze_erledigt = 0
-    if ids:
-        einsaetze_gesamt, einsaetze_erledigt = (
-            await session.execute(
-                select(
-                    func.count(Vorgang.id),
-                    func.count(Vorgang.id).filter(Vorgang.status.in_(_ERLEDIGT)),
-                ).where(Vorgang.auftrag_id.in_(ids), Vorgang.geloescht_am.is_(None), Vorgang.status != "storniert")
-            )
-        ).one()
+    einsaetze = projekt_service.einsaetze_im_projekt([projekt.id])
+    # Sichtbare Auftraege wie bisher; direkt am Projekt haengende Einsaetze ohne Auftrag zaehlen immer.
+    einsaetze_gesamt, einsaetze_erledigt = (
+        await session.execute(
+            select(
+                func.count(),
+                func.count().filter(einsaetze.c.status.in_(_ERLEDIGT)),
+            ).where(or_(einsaetze.c.auftrag_id.is_(None), einsaetze.c.auftrag_id.in_([a.id for a in auftraege])))
+        )
+    ).one()
 
     karten = ProjektAufgabe
     aktiv = (

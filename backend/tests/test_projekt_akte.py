@@ -480,3 +480,29 @@ async def test_aktivitaet_fuehrt_quellen_zusammen_und_sortiert(client, make_mand
     verlauf = next(a for a in akt if a["art"] == "auftrag_verlauf")
     assert verlauf["auftragsnummer"] == auftrag["auftragsnummer"] and verlauf["text"] == "Material bestellt"
     assert len((await client.get(f"/api/projekte/{p['id']}/aktivitaet?limit=2", headers=h)).json()) == 2
+
+
+@pytest.mark.asyncio
+async def test_einsatzzaehler_projektliste_und_uebersicht_stimmen_ueberein(client, make_mandant, make_user, make_kunde, make_vorgang):
+    """Einsaetze = nicht geloeschte, nicht stornierte Vorgaenge mit Auftrag im Projekt oder direktem projekt_id (distinct)."""
+    mandant, _, h = await admin_kopf(client, make_mandant, make_user)
+    kunde = await make_kunde(mandant=mandant)
+    p = await projekt_anlegen(client, h, "Zaehler")
+    pid = uuid.UUID(p["id"])
+    auftrag = (await client.post("/api/auftraege", headers=h, json={"titel": "A", "kunde_id": str(kunde.id), "projekt_id": p["id"]})).json()
+    aid = uuid.UUID(auftrag["id"])
+    await make_vorgang(mandant=mandant, kunde=kunde, auftrag_id=aid)  # nur ueber Auftrag
+    await make_vorgang(mandant=mandant, kunde=kunde, auftrag_id=aid, status="abgeschlossen")
+    await make_vorgang(mandant=mandant, kunde=kunde, projekt_id=pid)  # nur direkt
+    await make_vorgang(mandant=mandant, kunde=kunde, auftrag_id=aid, projekt_id=pid)  # beides: einmal zaehlen
+    await make_vorgang(mandant=mandant, kunde=kunde, auftrag_id=aid, status="storniert")
+    async with system_session(grund="test") as s:
+        geloescht = await make_vorgang(mandant=mandant, kunde=kunde, auftrag_id=aid)
+        geloescht.geloescht_am = datetime.now()
+        await s.merge(geloescht)
+
+    liste = {x["id"]: x for x in (await client.get("/api/projekte", headers=h)).json()}
+    uebersicht = (await client.get(f"/api/projekte/{p['id']}/uebersicht", headers=h)).json()
+    assert liste[p["id"]]["anzahl_vorgaenge"] == uebersicht["einsaetze"]["gesamt"] == 4
+    assert uebersicht["einsaetze"]["erledigt"] == 1
+    assert (await client.get(f"/api/projekte/{p['id']}", headers=h)).json()["anzahl_vorgaenge"] == 4

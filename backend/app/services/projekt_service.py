@@ -9,7 +9,7 @@ import uuid
 from uuid import UUID
 
 from fastapi import HTTPException, status
-from sqlalchemy import and_, exists, or_, select
+from sqlalchemy import and_, exists, or_, select, union
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import AuthContext
@@ -194,3 +194,18 @@ async def require_projekt_lesen(
         if projekt is not None and projekt.geloescht_am is None:
             return projekt, True
     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Projekt nicht gefunden")
+
+
+def einsaetze_im_projekt(projekt_ids: list[UUID]):
+    """Eine einzige Definition von "Einsaetze eines Projekts" (Projektliste und Uebersicht): nicht geloeschte,
+    nicht stornierte Vorgaenge, deren Auftrag zum Projekt gehoert ODER die direkt projekt_id tragen. UNION
+    dedupliziert einen Vorgang, der beide Wege erfuellt. Spalten: projekt_id, id, auftrag_id, status, faelligkeit_am."""
+    spalten = (Vorgang.id, Vorgang.auftrag_id, Vorgang.status, Vorgang.faelligkeit_am)
+    basis = (Vorgang.geloescht_am.is_(None), Vorgang.status != "storniert")
+    direkt = select(Vorgang.projekt_id.label("projekt_id"), *spalten).where(*basis, Vorgang.projekt_id.in_(projekt_ids))
+    ueber_auftrag = (
+        select(Auftrag.projekt_id.label("projekt_id"), *spalten)
+        .join(Auftrag, Auftrag.id == Vorgang.auftrag_id)
+        .where(*basis, Auftrag.geloescht_am.is_(None), Auftrag.projekt_id.in_(projekt_ids))
+    )
+    return union(direkt, ueber_auftrag).subquery("einsaetze_im_projekt")
