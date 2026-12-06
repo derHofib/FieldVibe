@@ -196,6 +196,9 @@ import type {
   RechnungPositionQuelle,
   RechnungPositionVorschlag,
   RechnungSteuerFelder,
+  RechnungZeilentyp,
+  RechnungPruefung,
+  PositionsTreffer,
   AbrechenbarerVorgang,
   RechnungZahlungCreate,
   RechteMatrixEintrag,
@@ -1750,6 +1753,8 @@ export const rechnungenApi = {
       quelle?: RechnungPositionQuelle;
       lv_position_id?: string | null;
       material_id?: string | null;
+      zeilentyp?: RechnungZeilentyp;
+      ebene?: 1 | 2;
     } & Partial<RechnungSteuerFelder>,
   ) => apiFetch<Rechnung>(`/api/rechnungen/${id}/positionen`, { method: "POST", body: JSON.stringify(body) }),
   removePosition: (id: string, positionId: string) =>
@@ -1757,7 +1762,8 @@ export const rechnungenApi = {
   updatePosition: (
     id: string,
     positionId: string,
-    body: { beschreibung?: string; einzelpreis?: string } & Partial<RechnungSteuerFelder>,
+    // menge/einheit nur an freien Positionen (quelle null), ebene nur an Titeln.
+    body: { beschreibung?: string; einzelpreis?: string; menge?: string; einheit?: string; ebene?: 1 | 2 } & Partial<RechnungSteuerFelder>,
   ) =>
     apiFetch<Rechnung>(`/api/rechnungen/${id}/positionen/${positionId}`, {
       method: "PATCH",
@@ -1765,10 +1771,31 @@ export const rechnungenApi = {
     }),
   abrechenbareVorgaenge: (kundeId: string) =>
     apiFetch<AbrechenbarerVorgang[]>(`/api/rechnungen/abrechenbare-vorgaenge?kunde_id=${encodeURIComponent(kundeId)}`),
+  abrechenbareVorgaengeImAuftrag: (auftragId: string) =>
+    apiFetch<AbrechenbarerVorgang[]>(`/api/rechnungen/abrechenbare-vorgaenge?auftrag_id=${encodeURIComponent(auftragId)}`),
+  positionenNeuOrdnen: (id: string, positionIds: string[]) =>
+    apiFetch<Rechnung>(`/api/rechnungen/${id}/positionen/neu-ordnen`, {
+      method: "POST",
+      body: JSON.stringify({ position_ids: positionIds }),
+    }),
+  pruefung: (id: string) => apiFetch<RechnungPruefung>(`/api/rechnungen/${id}/pruefung`),
+  positionssuche: (q: string, kundeId?: string) => {
+    const qs = new URLSearchParams({ q });
+    if (kundeId) qs.set("kunde_id", kundeId);
+    return apiFetch<PositionsTreffer[]>(`/api/rechnungen/positionssuche?${qs.toString()}`);
+  },
   updateStatus: (id: string, status: string) =>
     apiFetch<Rechnung>(`/api/rechnungen/${id}`, { method: "PATCH", body: JSON.stringify({ status }) }),
   // Nur im Entwurf; null leert das Feld.
-  updateKopf: (id: string, body: { kunden_referenz?: string | null; leistungsort?: Leistungsort | null }) =>
+  updateKopf: (
+    id: string,
+    body: {
+      kunden_referenz?: string | null;
+      leistungsort?: Leistungsort | null;
+      leistungsdatum?: string;
+      faellig_am?: string;
+    },
+  ) =>
     apiFetch<Rechnung>(`/api/rechnungen/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
   storno: (id: string) => apiFetch<Rechnung>(`/api/rechnungen/${id}/storno`, { method: "POST" }),
   remove: (id: string) => apiFetch<void>(`/api/rechnungen/${id}`, { method: "DELETE" }),

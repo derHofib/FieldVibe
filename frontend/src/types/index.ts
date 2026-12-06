@@ -1439,6 +1439,46 @@ export interface RechnungPosition {
   bezug_position_id?: string | null;
   // Menge, die bereits durch Gutschriften zurueckgenommen ist.
   bereits_gutgeschrieben?: string;
+  // Gliederung (Migration 0136): Titel tragen weder Menge noch Preis; Ordnungszahl
+  // und Zwischensumme berechnet das Backend, Abzugszeilen haben die Ordnungszahl "".
+  zeilentyp?: RechnungZeilentyp;
+  ebene?: 1 | 2;
+  ordnungszahl?: string | null;
+  zwischensumme?: string | null;
+}
+
+export type RechnungZeilentyp = "position" | "titel";
+
+/** Ein Punkt der Prüfliste vor dem Versand (GET /rechnungen/{id}/pruefung). */
+export interface BelegPruefpunkt {
+  schluessel: "empfaenger" | "positionen" | "leistungsdatum" | "steuer" | "abschlaege" | "e_rechnung" | "leitweg_id";
+  titel: string;
+  ok: boolean;
+  // Nur Pflichtpunkte sperren den Versand.
+  pflicht: boolean;
+  meldungen: string[];
+}
+
+export interface RechnungPruefung {
+  // Genau die Versandsperre aus PATCH status=versendet.
+  bereit: boolean;
+  punkte: BelegPruefpunkt[];
+  sonstige: string[];
+  e_rechnung_profil: "en16931" | "xrechnung" | null;
+}
+
+/** Treffer der Suche beim Tippen im Beleg-Editor (GET /rechnungen/positionssuche). */
+export interface PositionsTreffer {
+  art: "lv" | "material" | "zuletzt";
+  bezeichnung: string;
+  einheit: string;
+  einzelpreis: string;
+  kennung: string | null;
+  lv_position_id: string | null;
+  material_id: string | null;
+  einzelpreis_lohn: string | null;
+  einzelpreis_material: string | null;
+  ist_stundensatz: boolean;
 }
 
 // Offene, noch nicht abgerechnete Stunden eines Vorgangs (Einzelposten-
