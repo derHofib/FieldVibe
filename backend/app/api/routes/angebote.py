@@ -1,9 +1,10 @@
 from collections import defaultdict
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import (
@@ -31,6 +32,8 @@ from app.models.leistungsverzeichnis import (
     LeistungsverzeichnisPosition,
 )
 from app.schemas.angebot import (
+    AngebotKennzahl,
+    AngebotKennzahlen,
     AngebotAusLv,
     AngebotAusMaengelnCreate,
     AngebotAusMaterialBedarfenCreate,
@@ -74,26 +77,84 @@ router = APIRouter(
 )
 
 
+# "Ohne Antwort": versendet und seit so vielen Tagen weder angenommen noch nachgefasst.
+OHNE_ANTWORT_TAGE = 5
+
+
+def _ohne_antwort_bedingungen() -> list:
+    grenze = datetime.now(timezone.utc) - timedelta(days=OHNE_ANTWORT_TAGE)
+    return [
+        Angebot.status == "versendet",
+        Angebot.versendet_am <= grenze,
+        or_(Angebot.nachgefasst_am.is_(None), Angebot.nachgefasst_am <= grenze),
+    ]
+
+
 @router.get("", response_model=list[AngebotRead])
 async def list_angebote(
     kunde_id: UUID | None = Query(default=None),
     vorgang_id: UUID | None = Query(default=None),
     status_filter: str | None = Query(default=None, alias="status"),
+    q: str | None = Query(default=None, description="Angebotsnummer oder Kundenname"),
+    ohne_antwort: bool = Query(default=False),
+    # Ohne limit wie bisher alle (Feld-App, Auswahllisten); die Office-Liste laedt seitenweise.
+    limit: int | None = Query(default=None, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
     auth: AuthContext = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
 ) -> list[AngebotRead]:
-    stmt = select(Angebot).where(Angebot.geloescht_am.is_(None)).order_by(Angebot.created_at.desc())
+    stmt = select(Angebot).where(Angebot.geloescht_am.is_(None)).order_by(Angebot.created_at.desc(), Angebot.id)
     if kunde_id:
         stmt = stmt.where(Angebot.kunde_id == kunde_id)
     if vorgang_id:
         stmt = stmt.where(Angebot.vorgang_id == vorgang_id)
     if status_filter:
-        stmt = stmt.where(Angebot.status == status_filter)
+        stmt = stmt.where(Angebot.status.in_([x for x in status_filter.split(",") if x]))
+    if q:
+        muster = f"%{q}%"
+        passende_kunden = select(Kunde.id).where(Kunde.name.ilike(muster)).scalar_subquery()
+        stmt = stmt.where(or_(Angebot.angebotsnummer.ilike(muster), Angebot.kunde_id.in_(passende_kunden)))
+    if ohne_antwort:
+        stmt = stmt.where(*_ohne_antwort_bedingungen())
     erlaubte_kunden = await erlaubte_kunde_ids(session, auth)
     if erlaubte_kunden is not None:
         stmt = stmt.where(Angebot.kunde_id.in_(erlaubte_kunden))
+    if limit is not None:
+        stmt = stmt.limit(limit).offset(offset)
     result = await session.execute(stmt)
     return [await to_read_model(session, a) for a in result.scalars().all()]
+
+
+@router.get("/kennzahlen", response_model=AngebotKennzahlen)
+async def angebote_kennzahlen(
+    auth: AuthContext = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db),
+) -> AngebotKennzahlen:
+    """Kacheln der Angebotsliste ueber alle Angebote; Betraege netto."""
+    basis = [Angebot.geloescht_am.is_(None)]
+    erlaubte_kunden = await erlaubte_kunde_ids(session, auth)
+    if erlaubte_kunden is not None:
+        basis.append(Angebot.kunde_id.in_(erlaubte_kunden))
+    netto = (
+        select(func.coalesce(func.sum(AngebotPosition.menge * AngebotPosition.einzelpreis), 0))
+        .where(AngebotPosition.angebot_id == Angebot.id, AngebotPosition.zeilentyp != "titel")
+        .scalar_subquery()
+    )
+
+    async def kennzahl(*bedingungen) -> AngebotKennzahl:
+        anzahl, summe = (
+            await session.execute(
+                select(func.count(Angebot.id), func.coalesce(func.sum(netto), 0)).where(*basis, *bedingungen)
+            )
+        ).one()
+        return AngebotKennzahl(anzahl=anzahl, netto=runde_cent(Decimal(str(summe))))
+
+    return AngebotKennzahlen(
+        entwuerfe=await kennzahl(Angebot.status == "entwurf"),
+        versendet=await kennzahl(Angebot.status == "versendet"),
+        ohne_antwort=await kennzahl(*_ohne_antwort_bedingungen()),
+        angenommen=await kennzahl(Angebot.status == "angenommen"),
+    )
 
 
 async def _angebot_laden(

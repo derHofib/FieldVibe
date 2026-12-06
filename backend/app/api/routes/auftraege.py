@@ -4,7 +4,15 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import AuthContext, erstellt_via_aus, get_current_user, get_db, require_recht, require_roles
+from app.api.deps import (
+    AuthContext,
+    erstellt_via_aus,
+    get_current_user,
+    get_db,
+    require_module,
+    require_recht,
+    require_roles,
+)
 from app.models.anlage import Anlage
 from app.models.auftrag import Auftrag
 from app.models.kunde import Kunde
@@ -13,6 +21,7 @@ from app.models.user import User
 from app.models.vorgang import Vorgang
 from app.models.vorgang_event import VorgangEvent
 from app.schemas.anlage import AnlageRead, AuftragAnlageRead, AuftragAnlageVorgang
+from app.schemas.auftrag_abrechnung import AuftragAbrechnung
 from app.schemas.auftrag import (
     AuftragCreate,
     AuftragDetail,
@@ -25,6 +34,7 @@ from app.schemas.auftrag import (
     EinsatzReihenfolge,
 )
 from app.services import (
+    auftrag_abrechnung_service,
     auftrag_service,
     leistungsort_service,
     papierkorb_service,
@@ -187,6 +197,21 @@ async def list_auftrag_dokumente(
     if arten is not None and not arten <= set(AuftragDokumentArt.__args__):
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Unbekannte Dokumentart")
     return await auftrag_service.dokumente(session, auth, auftrag, arten=arten, vorgang_id=vorgang_id)
+
+
+@router.get(
+    "/{auftrag_id}/abrechnung",
+    response_model=AuftragAbrechnung,
+    dependencies=[Depends(require_module("abrechnung")), Depends(require_recht("abrechnung", "sehen"))],
+)
+async def get_auftrag_abrechnung(
+    auftrag_id: UUID,
+    auth: AuthContext = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db),
+) -> AuftragAbrechnung:
+    """Reiter "Abrechnung": Belege, Abrechnungsstand und offene Posten je sichtbarem Einsatz."""
+    auftrag = await auftrag_service.require_auftrag(session, auth, auftrag_id)
+    return await auftrag_abrechnung_service.abrechnung(session, auth, auftrag)
 
 
 @router.get("/{auftrag_id}/verlauf", response_model=list[AuftragVerlaufEintrag])

@@ -30,6 +30,12 @@ from app.models.material import Material, MaterialVerwendung
 from app.models.rechnung import RECHNUNG_ZAHLUNGSARTEN, Rechnung, RechnungPosition, RechnungZahlung
 from app.models.vorgang import Vorgang
 from app.models.vorgang_event import VorgangEvent
+from app.schemas.auftrag_abrechnung import (
+    AbrechenbarerAuftrag,
+    RechnungAusAuftragCreate,
+    RechnungKennzahl,
+    RechnungKennzahlen,
+)
 from app.schemas.email import EmailLogRead, EmailMitAnhangSenden
 from app.models.zeiterfassung import Zeiterfassung
 from app.schemas.rechnung import (
@@ -49,11 +55,13 @@ from app.schemas.rechnung import (
     RechnungPruefung,
     RechnungRead,
     RechnungUpdate,
+    RechnungVorgangAuswahlPosten,
     RechnungVorgangUebernahme,
     RechnungZahlungCreate,
 )
 from app.schemas.leistungsort import kunden_referenz_bereinigen
 from app.services import (
+    auftrag_abrechnung_service,
     auftrag_service,
     berechtigung_service,
     e_invoice_service,
@@ -613,6 +621,51 @@ async def list_abrechenbare_vorgaenge(
     return sorted(eintraege.values(), key=lambda e: e.vorgangsnummer, reverse=True)
 
 
+@router.get("/kennzahlen", response_model=RechnungKennzahlen)
+async def rechnungen_kennzahlen(
+    auth: AuthContext = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db),
+) -> RechnungKennzahlen:
+    """Kacheln der Rechnungsliste ueber alle Rechnungen (nicht nur die geladenen Seiten). Offen und Ueberfaellig
+    zaehlen wie die gleichnamigen Filter, Entwuerfe stehen getrennt."""
+    basis = [Rechnung.geloescht_am.is_(None)]
+    erlaubte_kunden = await erlaubte_kunde_ids(session, auth)
+    if erlaubte_kunden is not None:
+        basis.append(Rechnung.kunde_id.in_(erlaubte_kunden))
+
+    async def kennzahl(*bedingungen, betrag) -> RechnungKennzahl:
+        anzahl, summe = (
+            await session.execute(
+                select(func.count(Rechnung.id), func.coalesce(func.sum(betrag), Decimal("0"))).where(*basis, *bedingungen)
+            )
+        ).one()
+        return RechnungKennzahl(anzahl=anzahl, betrag=summe)
+
+    heute = date.today()
+    ueberfaellig_bed = [Rechnung.status == "versendet", Rechnung.faellig_am.is_not(None), Rechnung.faellig_am < heute]
+    aelteste = await session.scalar(select(func.min(Rechnung.faellig_am)).where(*basis, *ueberfaellig_bed))
+    return RechnungKennzahlen(
+        entwuerfe=await kennzahl(Rechnung.status == "entwurf", betrag=brutto_sql()),
+        offen=await kennzahl(Rechnung.status.in_(("versendet", "teilweise_bezahlt")), offen_sql() > 0, betrag=offen_sql()),
+        ueberfaellig=await kennzahl(*ueberfaellig_bed, betrag=offen_sql()),
+        ueberfaellig_aelteste_tage=(heute - aelteste).days if aelteste else 0,
+        bezahlt_monat=await kennzahl(
+            Rechnung.status == "bezahlt",
+            Rechnung.bezahlt_am >= datetime(heute.year, heute.month, 1, tzinfo=timezone.utc),
+            betrag=brutto_sql(),
+        ),
+    )
+
+
+@router.get("/abrechenbare-auftraege", response_model=list[AbrechenbarerAuftrag])
+async def list_abrechenbare_auftraege(
+    auth: AuthContext = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db),
+) -> list[AbrechenbarerAuftrag]:
+    """Arbeitsliste "Fertig und noch nicht abgerechnet": Auftraege mit fertigen Einsaetzen und offenen Posten."""
+    return await auftrag_abrechnung_service.abrechenbare_auftraege(session, auth)
+
+
 @router.get("/{rechnung_id}", response_model=RechnungRead)
 async def get_rechnung(
     rechnung_id: UUID,
@@ -721,6 +774,10 @@ async def create_rechnung(
     auth: AuthContext = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
 ) -> RechnungRead:
+    return await to_read_model(session, await _rechnung_anlegen(session, auth, body))
+
+
+async def _rechnung_anlegen(session: AsyncSession, auth: AuthContext, body: RechnungCreate) -> Rechnung:
     kunde = await session.get(Kunde, body.kunde_id)
     if kunde is None:
         raise HTTPException(
@@ -819,7 +876,7 @@ async def create_rechnung(
         )
     await _audit(session, auth, "rechnung_erstellt", rechnung)
     await session.flush()
-    return await to_read_model(session, rechnung)
+    return rechnung
 
 
 _ERSTELLEN = [
@@ -846,6 +903,93 @@ async def create_rechnung_aus_angebot(
         session, body, mandant=mandant, actor_user_id=auth.user_id, erstellt_via=erstellt_via_aus(auth)
     )
     await _audit(session, auth, "rechnung_erstellt", rechnung, angebot_id=str(angebot.id))
+    return await to_read_model(session, rechnung)
+
+
+@router.post("/aus-auftrag", response_model=RechnungRead, status_code=status.HTTP_201_CREATED, dependencies=_ERSTELLEN)
+async def create_rechnung_aus_auftrag(
+    body: RechnungAusAuftragCreate,
+    auth: AuthContext = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db),
+) -> RechnungRead:
+    """Assistent "Rechnung aus Auftrag": legt in einem Schritt den Entwurf an und uebernimmt die gewaehlten Posten.
+    Teilrechnung nach Aufwand = neue Rechnung an den Rechnungsempfaenger des Auftrags; nach Angebot, Abschlag und
+    Schlussrechnung laufen ueber das angenommene Angebot (dieselben Regeln wie /aus-angebot)."""
+    auftrag = await auftrag_service.require_auftrag(session, auth, body.auftrag_id)
+    einsaetze = {v.id for v in await auftrag_abrechnung_service.sichtbare_einsaetze(session, auth, auftrag)}
+    je_vorgang: dict[UUID, list[RechnungVorgangAuswahlPosten] | None] = {}
+    if body.auswahl is not None:
+        for p in body.auswahl:
+            je_vorgang.setdefault(p.vorgang_id, []).append(
+                RechnungVorgangAuswahlPosten(quelle=p.quelle, lv_position_id=p.lv_position_id, material_id=p.material_id)
+            )
+    else:
+        je_vorgang = {vid: None for vid in body.vorgang_ids}
+    if any(vid not in einsaetze for vid in je_vorgang):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Einsatz gehört nicht zum Auftrag")
+    mandant = await session.get(Mandant, auth.mandant_id)
+
+    if body.rechnungsart != "rechnung" or body.grundlage == "angebot":
+        angebot = auftrag_abrechnung_service.massgebliches_angebot(
+            await auftrag_abrechnung_service.angebote_des_auftrags(session, auth, auftrag.id)
+        )
+        if angebot is None or angebot.status != "angenommen":
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail="Zum Auftrag gibt es kein angenommenes Angebot"
+            )
+        await require_kunde_zugewiesen(session, auth, angebot.kunde_id)
+        rechnung = await rechnungsart_service.rechnung_aus_angebot(
+            session,
+            RechnungAusAngebotCreate(
+                angebot_id=angebot.id,
+                rechnungsart=body.rechnungsart,
+                abschlag_prozent=body.abschlag_prozent,
+                abschlag_netto=body.abschlag_netto,
+            ),
+            mandant=mandant,
+            actor_user_id=auth.user_id,
+            erstellt_via=erstellt_via_aus(auth),
+        )
+        # Angebote ohne Einsatz tragen den Auftrag nicht ueber den Vorgang-Trigger weiter.
+        if rechnung.auftrag_id is None:
+            rechnung.auftrag_id = auftrag.id
+        await _audit(session, auth, "rechnung_erstellt", rechnung, angebot_id=str(angebot.id))
+    else:
+        if not je_vorgang:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Keine Einsätze ausgewählt")
+        if auftrag.kunde_id is None:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Der Auftrag hat keinen Auftraggeber")
+        rechnung = await _rechnung_anlegen(
+            session,
+            auth,
+            RechnungCreate(kunde_id=auftrag.rechnung_an_kunde_id or auftrag.kunde_id, auftrag_id=auftrag.id),
+        )
+
+    for vorgang_id, auswahl in je_vorgang.items():
+        vorgang = await _vorgang_des_kunden(session, vorgang_id, rechnung.kunde_id)
+        if auswahl is None:
+            auswahl = [
+                RechnungVorgangAuswahlPosten(quelle=v.quelle, lv_position_id=v.lv_position_id, material_id=v.material_id)
+                for v in await positionen_vorschlaege_fuer_vorgang(session, vorgang.id, mandant)
+            ]
+        if not auswahl:
+            continue
+        if rechnung.kunden_referenz is None and rechnung.leistungsort is None:
+            empfaenger = await session.get(Kunde, rechnung.kunde_id)
+            rechnung.kunden_referenz, rechnung.leistungsort = await leistungsort_service.kunden_referenz_und_leistungsort(
+                session, vorgang, empfaenger
+            )
+        await vorgang_uebernehmen(
+            session,
+            rechnung=rechnung,
+            vorgang=vorgang,
+            mandant=mandant,
+            stundensatz=body.stundensatz,
+            auswahl=auswahl,
+            actor_user_id=auth.user_id,
+        )
+    await session.flush()
+    await session.refresh(rechnung)
     return await to_read_model(session, rechnung)
 
 
