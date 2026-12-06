@@ -27,7 +27,7 @@ from app.models.lieferant import Lieferant
 from app.models.partner import Partner
 from app.models.termin import Termin
 from app.models.vorgang import Vorgang
-from app.models.projekt_akte import ProjektBoard
+from app.models.projekt_akte import ProjektBoard, ProjektOrdner
 from app.models.projekt import (
     PROJEKT_ABHAENGIGKEIT_ARTEN,
     Projekt,
@@ -1318,6 +1318,22 @@ def _vorlage_kennzahlen(elemente: Iterable[ProjektVorlageElement]) -> tuple[int,
     return len(el), max(e.offset_tage + e.dauer_tage for e in el) - min(e.offset_tage for e in el)
 
 
+def _vorlage_liste(v: ProjektVorlage, elemente: list[ProjektVorlageElement]) -> dict[str, Any]:
+    anzahl, dauer = _vorlage_kennzahlen(elemente)
+    return {
+        "id": v.id,
+        "name": v.name,
+        "beschreibung": v.beschreibung,
+        "anzahl_elemente": anzahl,
+        "dauer_tage": dauer,
+        "anzahl_phasen": sum(1 for e in elemente if e.typ == "phase"),
+        "anzahl_schritte": sum(1 for e in elemente if e.typ == "schritt"),
+        "anzahl_meilensteine": sum(1 for e in elemente if e.typ == "meilenstein"),
+        "boards": [b["name"] for b in v.boards] if v.boards is not None else None,
+        "ordner": list(v.ordner) if v.ordner is not None else None,
+    }
+
+
 async def vorlagen_lesen(session: AsyncSession) -> list[ProjektVorlageListe]:
     vorlagen = (
         await session.execute(select(ProjektVorlage).order_by(func.lower(ProjektVorlage.name), ProjektVorlage.id))
@@ -1325,15 +1341,7 @@ async def vorlagen_lesen(session: AsyncSession) -> list[ProjektVorlageListe]:
     elemente: dict[UUID, list[ProjektVorlageElement]] = defaultdict(list)
     for e in (await session.execute(select(ProjektVorlageElement))).scalars():
         elemente[e.vorlage_id].append(e)
-    out = []
-    for v in vorlagen:
-        anzahl, dauer = _vorlage_kennzahlen(elemente[v.id])
-        out.append(
-            ProjektVorlageListe(
-                id=v.id, name=v.name, beschreibung=v.beschreibung, anzahl_elemente=anzahl, dauer_tage=dauer
-            )
-        )
-    return out
+    return [ProjektVorlageListe(**_vorlage_liste(v, elemente[v.id])) for v in vorlagen]
 
 
 async def vorlage_detail(session: AsyncSession, vorlage_id: UUID) -> ProjektVorlageDetail:
@@ -1352,13 +1360,8 @@ async def vorlage_detail(session: AsyncSession, vorlage_id: UUID) -> ProjektVorl
             .order_by(ProjektVorlageAbhaengigkeit.vorgaenger_ref, ProjektVorlageAbhaengigkeit.nachfolger_ref)
         )
     ).scalars().all()
-    anzahl, dauer = _vorlage_kennzahlen(elemente)
     return ProjektVorlageDetail(
-        id=v.id,
-        name=v.name,
-        beschreibung=v.beschreibung,
-        anzahl_elemente=anzahl,
-        dauer_tage=dauer,
+        **_vorlage_liste(v, list(elemente)),
         elemente=[
             ProjektVorlageElementRead(
                 ref=e.ref,
@@ -1412,7 +1415,11 @@ async def vorlage_aus_projekt(
         refs[a.id] = f"{a.typ[0]}{len(refs) + 1}"
 
     vorlage = ProjektVorlage(
-        mandant_id=mandant_id, name=name, beschreibung=(beschreibung or "").strip() or None, erstellt_von=user_id
+        mandant_id=mandant_id,
+        name=name,
+        beschreibung=(beschreibung or "").strip() or None,
+        erstellt_von=user_id,
+        **await _ausstattung_des_projekts(session, projekt.id),
     )
     session.add(vorlage)
     await session.flush()
@@ -1450,6 +1457,42 @@ async def vorlage_aus_projekt(
             )
     await session.flush()
     return vorlage.id
+
+
+async def _ausstattung_des_projekts(session: AsyncSession, projekt_id: UUID) -> dict[str, list | None]:
+    """Boards (Spalten, Etiketten ohne IDs) und Ordner fuer die Vorlage; ohne Board bleibt es bei der Standard-
+    Ausstattung, weil ein Projekt nie ganz ohne Spalte starten soll."""
+    boards = (
+        await session.execute(
+            select(ProjektBoard)
+            .where(ProjektBoard.projekt_id == projekt_id)
+            .order_by(ProjektBoard.reihenfolge, ProjektBoard.created_at)
+        )
+    ).scalars().all()
+    spalten: dict[UUID, list[str]] = defaultdict(list)
+    for board_id, spalten_name in await session.execute(
+        select(ProjektSpalte.board_id, ProjektSpalte.name)
+        .where(ProjektSpalte.projekt_id == projekt_id)
+        .order_by(ProjektSpalte.reihenfolge)
+    ):
+        spalten[board_id].append(spalten_name)
+    ordner = (
+        await session.execute(
+            select(ProjektOrdner.pfad).where(ProjektOrdner.projekt_id == projekt_id).order_by(ProjektOrdner.pfad)
+        )
+    ).scalars().all()
+    return {
+        "boards": [
+            {
+                "name": b.name,
+                "spalten": spalten[b.id],
+                "etiketten": [{"name": e["name"], "farbe": e["farbe"]} for e in b.etiketten],
+            }
+            for b in boards
+        ]
+        or None,
+        "ordner": list(ordner),
+    }
 
 
 async def vorlage_aendern(session: AsyncSession, vorlage_id: UUID, aenderungen: Mapping[str, Any]) -> None:

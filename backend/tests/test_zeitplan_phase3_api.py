@@ -204,7 +204,9 @@ async def test_vorlage_aus_projekt_und_anwenden_ergibt_gleiche_struktur(client, 
 
     liste = (await client.get("/api/projekt-vorlagen", headers=h)).json()
     assert liste == [{"id": vorlage["id"], "name": "Meine Vorlage", "beschreibung": "x",
-                      "anzahl_elemente": 4, "dauer_tage": 13}]
+                      "anzahl_elemente": 4, "dauer_tage": 13, "anzahl_phasen": 1, "anzahl_schritte": 2,
+                      "anzahl_meilensteine": 1, "boards": ["Aufgaben"],
+                      "ordner": ["Besprechungen", "Fotos", "Pläne", "Verträge und Genehmigungen"]}]
     assert (await client.get(f"/api/projekt-vorlagen/{vorlage['id']}", headers=h)).json() == vorlage
 
     ziel = await _projekt(client, h, "Ziel")

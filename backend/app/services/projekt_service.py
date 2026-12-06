@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import AuthContext
 from app.models.auftrag import Auftrag
-from app.models.projekt import Projekt, ProjektSpalte
+from app.models.projekt import Projekt, ProjektSpalte, ProjektVorlage
 from app.models.projekt_akte import ETIKETT_FARBEN, VORSCHLAG_ORDNER, ProjektBoard, ProjektOrdner
 from app.models.projekt_team import ProjektMitglied
 from app.models.vorgang import Vorgang
@@ -98,17 +98,26 @@ async def board_anlegen(
     return board
 
 
-async def standard_ausstattung(session: AsyncSession, projekt: Projekt, user_id: UUID | None) -> None:
-    """Board "Aufgaben" mit Standardspalten und die Vorschlagsordner der Projektablage."""
-    await board_anlegen(
-        session,
-        mandant_id=projekt.mandant_id,
-        projekt_id=projekt.id,
-        name=STANDARD_BOARD_NAME,
-        spalten=STANDARD_SPALTEN,
-        erstellt_von=user_id,
-    )
-    for pfad in VORSCHLAG_ORDNER:
+async def standard_ausstattung(
+    session: AsyncSession, projekt: Projekt, user_id: UUID | None, vorlage: ProjektVorlage | None = None
+) -> None:
+    """Boards und Ordner aus der Vorlage; was die Vorlage nicht festlegt, wie bisher: Board "Aufgaben" mit
+    Standardspalten und die Vorschlagsordner der Projektablage."""
+    boards = (vorlage.boards if vorlage is not None else None) or [
+        {"name": STANDARD_BOARD_NAME, "spalten": STANDARD_SPALTEN, "etiketten": []}
+    ]
+    for b in boards:
+        await board_anlegen(
+            session,
+            mandant_id=projekt.mandant_id,
+            projekt_id=projekt.id,
+            name=b["name"],
+            spalten=tuple(b["spalten"]) or STANDARD_SPALTEN,
+            etiketten=tuple((e["name"], e["farbe"]) for e in b["etiketten"]),
+            erstellt_von=user_id,
+        )
+    ordner = vorlage.ordner if vorlage is not None and vorlage.ordner is not None else VORSCHLAG_ORDNER
+    for pfad in ordner:
         session.add(ProjektOrdner(mandant_id=projekt.mandant_id, projekt_id=projekt.id, pfad=pfad))
     await session.flush()
 
