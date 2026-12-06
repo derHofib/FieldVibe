@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, CalendarClock, CheckSquare, Euro, Flag, Layers, Send, Trash2, Truck, UserPlus, X, FileText } from "lucide-react";
+import { AlertTriangle, CalendarClock, CheckCircle, CheckSquare, Clock, Euro, FilePlus, FileText, Flag, Layers, Send, Tag, Trash2, Truck, UserPlus, X, type LucideIcon } from "lucide-react";
 import { useId, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { partnerApi, usersApi } from "../../../api/endpoints";
 import { projektAkteApi, type AktivitaetEintrag, type BrauchtDichEintrag, type ProjektMitglied } from "../../../api/projektAkte";
 import { EckdatenKachel } from "../../../components/apple/EckdatenKachel";
+import { SymbolKachel } from "../../../components/apple/SymbolKachel";
 import { Karte } from "../../../components/apple/Karte";
 import { Monogramm } from "../../../components/apple/Monogramm";
 import { Select } from "../../../components/apple/Select";
@@ -20,21 +21,28 @@ import { datumKurz, datumLang, geld } from "./akteDarstellung";
 import { ProjektWeiteres } from "./ProjektWeiteres";
 import type { AkteReiter } from "./akteDarstellung";
 
-const BRAUCHT_ICON: Record<BrauchtDichEintrag["art"], typeof AlertTriangle> = {
+const BRAUCHT_ICON: Record<BrauchtDichEintrag["art"], LucideIcon> = {
   behinderung: AlertTriangle,
-  etikett: Truck,
-  meilenstein_ueberfaellig: Flag,
+  etikett: Tag,
+  meilenstein_ueberfaellig: Clock,
   angebot_offen: FileText,
   budget_ueberschritten: Euro,
 };
-const BRAUCHT_KLASSE: Record<BrauchtDichEintrag["farbe"], string> = {
-  fehlt: "bg-st-fehlt-bg text-st-fehlt",
-  arbeit: "bg-st-arbeit-bg text-st-arbeit",
-  neu: "bg-st-neu-bg text-st-neu",
-  wartet: "bg-st-wartet-bg text-st-wartet",
-  erledigt: "bg-st-erledigt-bg text-st-erledigt",
-  geplant: "bg-st-geplant-bg text-st-geplant",
-};
+/** Etiketten-Einträge tragen den Etikettnamen vor dem " · " im Untertitel: Symbol nach der Art des Etiketts. */
+const ETIKETT_ICONS: [RegExp, LucideIcon][] = [
+  [/behinder/i, AlertTriangle],
+  [/liefer/i, Truck],
+  [/nachtrag/i, FilePlus],
+  [/abnahme|gewährleist/i, CheckCircle],
+  [/überfällig|frist/i, Clock],
+];
+function brauchtIcon(b: BrauchtDichEintrag): LucideIcon {
+  if (b.art === "etikett") {
+    const name = (b.untertitel ?? "").split(" · ")[0];
+    return ETIKETT_ICONS.find(([muster]) => muster.test(name))?.[1] ?? BRAUCHT_ICON.etikett;
+  }
+  return BRAUCHT_ICON[b.art] ?? CalendarClock;
+}
 const MEILENSTEIN_PUNKT: Record<string, string> = {
   erreicht: "bg-st-erledigt-dot",
   laeuft: "bg-st-arbeit-dot",
@@ -367,12 +375,9 @@ export function UebersichtReiter({ projekt, onReiter }: { projekt: Projekt; onRe
             ) : (
               <ul className="space-y-3">
                 {u.braucht_dich.map((b, i) => {
-                  const Icon = BRAUCHT_ICON[b.art] ?? CalendarClock;
                   const inhalt = (
                     <>
-                      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] ${BRAUCHT_KLASSE[b.farbe]}`}>
-                        <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
-                      </span>
+                      <SymbolKachel icon={brauchtIcon(b)} groesse={32} />
                       <span className="min-w-0">
                         <span className="block text-fliess font-medium text-label">{b.titel}</span>
                         {b.untertitel && <span className="block text-sekundaer text-label2">{b.untertitel}</span>}
