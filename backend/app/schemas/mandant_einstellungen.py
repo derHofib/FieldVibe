@@ -106,6 +106,8 @@ class MandantEinstellungenRead(BaseModel):
     bundesland: Bundesland | None = None
     # Anonymisierungsfrist fuer Kontakte vor Ort in Monaten nach dem letzten Einsatz (3..60).
     vor_ort_kontakte_anonymisieren_monate: int = 12
+    # Interner Kostensatz je Stunde fuer die Projekt-Budgetrechnung; None = nicht gepflegt.
+    kostensatz_stunde: Decimal | None = None
 
 
 class MandantEinstellungenUpdate(BaseModel):
@@ -127,6 +129,8 @@ class MandantEinstellungenUpdate(BaseModel):
     fahrzeit_abrechnung: FahrzeitAbrechnung | None = None
     # None setzt zurueck (nur bundesweite Feiertage).
     bundesland: Bundesland | None = None
+    # None setzt zurueck (Budget zeigt dann "Kostensatz fehlt").
+    kostensatz_stunde: Decimal | None = Field(default=None, ge=0)
     # Kein Zuruecksetzen auf None: die Frist ist immer gesetzt (Default 12).
     vor_ort_kontakte_anonymisieren_monate: int | None = Field(default=None, ge=3, le=60)
 

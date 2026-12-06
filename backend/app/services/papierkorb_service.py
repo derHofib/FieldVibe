@@ -37,6 +37,7 @@ from app.models.mangel import Mangel
 from app.models.material import Material
 from app.models.material_bedarf import MaterialBedarf
 from app.models.projekt import Projekt, ProjektAufgabe
+from app.models.projekt_akte import ProjektDatei
 from app.models.pruefmittel import Pruefmittel
 from app.models.pruefzyklus import Pruefzyklus
 from app.models.rechnung import Rechnung
@@ -136,7 +137,9 @@ ENTITY_REGISTRY: dict[str, EntityKind] = {
     "termin": EntityKind(Termin, "titel"),
     "pruefzyklus": EntityKind(Pruefzyklus, "bezeichnung"),
     "pruefmittel": EntityKind(Pruefmittel, "bezeichnung"),
-    "projekt": EntityKind(Projekt, "name", (("projekt_aufgabe", "projekt_id"),)),
+    "projekt": EntityKind(Projekt, "name", (("projekt_aufgabe", "projekt_id"), ("projekt_datei", "projekt_id"))),
+    # Das Objekt im Dateispeicher geht beim endgueltigen Loeschen ueber einen S3-Loeschauftrag auf den object_key.
+    "projekt_datei": EntityKind(ProjektDatei, "dateiname"),
     "projekt_aufgabe": EntityKind(ProjektAufgabe, "titel", (("projekt_aufgabe", "eltern_aufgabe_id"),)),
     # Seit 0131 gehoert jeder Vorgang (Einsatz) zu seinem Auftrag (NOT NULL): wer den Auftrag loescht, nimmt die
     # Einsaetze mit, sonst blieben sie an einem geloeschten Auftrag haengen und liessen sich nicht mehr oeffnen.
@@ -399,10 +402,11 @@ async def purge(
         # Rechnungen laesst genau dieses Loeschen (nur in dieser Transaktion) zu.
         await session.execute(text("SELECT set_config('app.gobd_loeschfreigabe', 'true', true)"))
     mandant_id = obj.mandant_id
+    zusatz_prefixe = [obj.object_key] if entity_typ == "projekt_datei" else []
     await session.delete(obj)
     await session.flush()
     await s3_aufraeumen_service.vormerken(
-        session, mandant_id=mandant_id, entity_typ=entity_typ, entity_id=entity_id
+        session, mandant_id=mandant_id, entity_typ=entity_typ, entity_id=entity_id, zusatz_prefixe=zusatz_prefixe
     )
     return True
 

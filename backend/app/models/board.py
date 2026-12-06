@@ -30,3 +30,7 @@ class Board(TimestampMixin, Base):
     erstellt_von: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id"), nullable=True
     )
+    # Whiteboard am Projekt: der Zugriff folgt dann dem Rechte-Bereich "projekte" statt der Rolle (seit 0133).
+    projekt_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("projekte.id", ondelete="CASCADE"), nullable=True, index=True
+    )

@@ -62,7 +62,9 @@ _BEREICHE: tuple[RechteBereichDef, ...] = (
     _bereich(
         "projekte",
         "Projekte",
-        zusatz=("freigeben", "zeitplan_sehen", "zeitplan_beantragen"),
+        # budget_sehen: Budget-Reiter, Kostenfelder (kosten_plan, budget_reserve) und Kostenkennzahlen;
+        # bautagebuch_abschliessen: Tagebucheintrag abschliessen und Unterschrift.
+        zusatz=("freigeben", "zeitplan_sehen", "zeitplan_beantragen", "budget_sehen", "bautagebuch_abschliessen"),
         scopes=_VOLLE_KETTE,
     ),
     _bereich("fehlerberichte", "Fehlerberichte", zusatz=("freigeben",)),

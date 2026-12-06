@@ -142,6 +142,9 @@ class Mandant(TimestampMixin, Base):
     # Eigener Stundensatz fuer "fahrzeit"-Vorschlaege; NULL = Preis 0 (der
     # Nutzer sieht den Hinweis "Fahrzeit-Satz fehlt").
     fahrzeit_satz_netto: Mapped[Decimal | None] = mapped_column(Numeric(8, 2), nullable=True)
+    # Interner Kostensatz je Arbeitsstunde fuer die Projekt-Budgetrechnung (Lohnkosten); NULL = nicht gepflegt,
+    # das Budget weist dann "kostensatz_fehlt" aus.
+    kostensatz_stunde: Mapped[Decimal | None] = mapped_column(Numeric(8, 2), nullable=True)
     # Steuert die Feiertagsgenerierung (app/services/arbeitszeit_service.py);
     # NULL = nur bundesweite Feiertage.
     bundesland: Mapped[str | None] = mapped_column(Text, nullable=True)

@@ -3,7 +3,7 @@ from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
@@ -19,6 +19,7 @@ from app.models.anlage import Anlage
 from app.models.auftrag import Auftrag
 from app.models.kunde import Kunde
 from app.models.projekt import Projekt, ProjektAufgabe, ProjektSpalte
+from app.models.projekt_akte import ProjektBoard
 from app.models.standort import Standort
 from app.models.user import User
 from app.models.vertrag import Vertrag
@@ -35,7 +36,13 @@ from app.schemas.projekt import (
     ProjektSpalteUpdate,
     ProjektUpdate,
 )
-from app.services import berechtigung_service, leistungsort_service, papierkorb_service, vor_ort_kontakt_service
+from app.services import (
+    berechtigung_service,
+    leistungsort_service,
+    papierkorb_service,
+    projekt_service,
+    vor_ort_kontakt_service,
+)
 from app.services.vorgang_completion_service import VORGANG_STATUS_GESCHLOSSEN
 from app.services.zuweisung_service import (
     erlaubte_kunde_ids,
@@ -65,11 +72,6 @@ aufgaben_router = APIRouter(
     dependencies=[Depends(require_roles("mandant_admin", "custom", "loesch_operativ"))],
 )
 
-# Ein neues Projekt startet nie ganz leer -- ohne mindestens eine Spalte
-# koennte keine Aufgabe angelegt werden. Rein ein sinnvoller Vorschlag,
-# jede Spalte ist danach frei umbenennbar/loeschbar wie jede andere auch.
-STANDARD_SPALTEN = ("Offen", "In Arbeit", "Review", "Fertig")
-
 # Zeitplan-Schritte erscheinen wie normale Aufgaben im Kanban, Phasen und
 # Meilensteine (keine Spalte) nicht.
 ZEITPLAN_NUR_TYPEN = ("phase", "meilenstein")
@@ -80,6 +82,17 @@ async def _require_projekt(session: AsyncSession, projekt_id: UUID) -> Projekt:
     if projekt is None or projekt.geloescht_am is not None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Projekt nicht gefunden")
     return projekt
+
+
+async def _pruefe_projektleiter(session: AsyncSession, user_id: UUID | None) -> None:
+    if user_id is None:
+        return
+    user = await session.get(User, user_id)
+    if user is None or user.role == "super_admin":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Projektleitung nicht gefunden oder gehört nicht zum eigenen Mandanten",
+        )
 
 
 async def _pruefe_auftraggeber(
@@ -109,6 +122,65 @@ async def _require_spalte(session: AsyncSession, projekt_id: UUID, spalte_id: UU
     if spalte is None or spalte.projekt_id != projekt_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Spalte nicht gefunden")
     return spalte
+
+
+async def _require_board(session: AsyncSession, projekt_id: UUID, board_id: UUID) -> ProjektBoard:
+    board = await session.get(ProjektBoard, board_id)
+    if board is None or board.projekt_id != projekt_id:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Board nicht gefunden")
+    return board
+
+
+async def _board_fuer_karte(
+    session: AsyncSession,
+    projekt_id: UUID,
+    *,
+    spalte: ProjektSpalte | None,
+    board_id: UUID | None,
+) -> ProjektBoard:
+    """Board einer Karte: aus der Spalte; eine Angabe muss dazu passen und zum Projekt gehoeren."""
+    if spalte is not None:
+        if board_id is not None and board_id != spalte.board_id:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Die Spalte gehört nicht zu diesem Board"
+            )
+        board_id = spalte.board_id
+    if board_id is None:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Board oder Spalte angeben")
+    return await _require_board(session, projekt_id, board_id)
+
+
+def _etiketten_pruefen(board: ProjektBoard, etiketten: list[str]) -> list[str]:
+    erlaubt = {e["id"] for e in board.etiketten}
+    unbekannt = [e for e in etiketten if e not in erlaubt]
+    if unbekannt:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Etikett gehört nicht zum Board der Karte"
+        )
+    return list(dict.fromkeys(etiketten))
+
+
+async def _spalte_sortieren(
+    session: AsyncSession, spalte_id: UUID, aufgabe: ProjektAufgabe | None, position: int | None
+) -> None:
+    """Nummeriert die Karten einer Spalte lueckenlos neu; die uebergebene Karte kommt an position (None = Ende)."""
+    stmt = select(ProjektAufgabe).where(
+        ProjektAufgabe.spalte_id == spalte_id,
+        ProjektAufgabe.geloescht_am.is_(None),
+        ProjektAufgabe.eltern_aufgabe_id.is_(None),
+    )
+    if aufgabe is not None:
+        stmt = stmt.where(ProjektAufgabe.id != aufgabe.id)
+    karten = list(
+        (await session.execute(stmt.order_by(ProjektAufgabe.position, ProjektAufgabe.created_at, ProjektAufgabe.id)))
+        .scalars()
+        .all()
+    )
+    if aufgabe is not None:
+        karten.insert(len(karten) if position is None else min(position, len(karten)), aufgabe)
+    for i, karte in enumerate(karten):
+        if karte.position != i:
+            karte.position = i
 
 
 async def _require_aufgabe(session: AsyncSession, auth: AuthContext, aufgabe_id: UUID) -> ProjektAufgabe:
@@ -183,12 +255,21 @@ async def _pruefe_aufgaben_scope(
     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Aufgabe nicht gefunden")
 
 
-async def _mit_zaehlern(session: AsyncSession, projekte: list[Projekt]) -> list[ProjektRead]:
-    """Zaehler je Projekt in drei Gruppen-Abfragen (kein N+1)."""
+async def _mit_zaehlern(session: AsyncSession, projekte: list[Projekt], auth: AuthContext) -> list[ProjektRead]:
+    """Zaehler je Projekt in wenigen Gruppen-Abfragen (kein N+1)."""
     gelesen = [ProjektRead.model_validate(p) for p in projekte]
     ids = [p.id for p in projekte]
     if not ids:
         return gelesen
+    leiter_ids = {p.projektleiter_id for p in projekte if p.projektleiter_id}
+    if leiter_ids:
+        leiter = dict((await session.execute(select(User.id, User.name).where(User.id.in_(leiter_ids)))).all())
+        for read in gelesen:
+            read.projektleiter_name = leiter.get(read.projektleiter_id)
+    if await projekt_service.hat_budget_recht(session, auth):
+        for read, p in zip(gelesen, projekte):
+            if p.budget_reserve is not None:
+                read.budget_reserve = f"{p.budget_reserve:.2f}"
     kunde_ids = {p.kunde_id for p in projekte if p.kunde_id}
     if kunde_ids:
         namen = dict((await session.execute(select(Kunde.id, Kunde.name).where(Kunde.id.in_(kunde_ids)))).all())
@@ -244,12 +325,12 @@ async def list_projekte(
     stmt = select(Projekt).where(Projekt.geloescht_am.is_(None)).order_by(Projekt.created_at)
     if vertrag_id:
         stmt = stmt.where(Projekt.vertrag_id == vertrag_id)
-    # Projekte mit Auftraggeber folgen dem Kundenscope, Projekte ohne Kunde bleiben fuer alle sichtbar.
-    erlaubt = await erlaubte_kunde_ids(session, auth)
-    if erlaubt is not None:
-        stmt = stmt.where(or_(Projekt.kunde_id.is_(None), Projekt.kunde_id.in_(erlaubt)))
+    # Kundenscope (Projekte ohne Kunde bleiben sichtbar) und Reichweite von projekte.sehen.
+    klausel = await projekt_service.zugriffs_klausel(session, auth)
+    if klausel is not None:
+        stmt = stmt.where(klausel)
     result = await session.execute(stmt)
-    return await _mit_zaehlern(session, list(result.scalars().all()))
+    return await _mit_zaehlern(session, list(result.scalars().all()), auth)
 
 
 @router.post(
@@ -275,6 +356,9 @@ async def create_projekt(
     rechnung_an_kunde_id = await leistungsort_service.rechnung_an_pruefen(
         session, body.rechnung_an_kunde_id, body.kunde_id
     )
+    if body.budget_reserve is not None:
+        await projekt_service.require_budget_recht(session, auth)
+    await _pruefe_projektleiter(session, body.projektleiter_id)
     projekt = Projekt(
         mandant_id=auth.mandant_id,
         name=body.name,
@@ -283,22 +367,20 @@ async def create_projekt(
         kunde_id=body.kunde_id,
         standort_id=body.standort_id,
         rechnung_an_kunde_id=rechnung_an_kunde_id,
+        phase=body.phase,
+        projektleiter_id=body.projektleiter_id,
+        start_am=body.start_am,
+        ende_am=body.ende_am,
+        projektart=body.projektart,
+        budget_reserve=body.budget_reserve,
         erstellt_von=auth.user_id,
         erstellt_via=erstellt_via_aus(auth),
     )
     session.add(projekt)
     await session.flush()
-
-    for reihenfolge, name in enumerate(STANDARD_SPALTEN):
-        session.add(
-            ProjektSpalte(
-                mandant_id=auth.mandant_id, projekt_id=projekt.id, name=name, reihenfolge=reihenfolge
-            )
-        )
-
-    await session.flush()
+    await projekt_service.standard_ausstattung(session, projekt, auth.user_id)
     await session.refresh(projekt)
-    return (await _mit_zaehlern(session, [projekt]))[0]
+    return (await _mit_zaehlern(session, [projekt], auth))[0]
 
 
 @router.get("/{projekt_id}", response_model=ProjektRead)
@@ -307,12 +389,8 @@ async def get_projekt(
     auth: AuthContext = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
 ) -> ProjektRead:
-    projekt = await _require_projekt(session, projekt_id)
-    if projekt.kunde_id is not None:
-        erlaubt = await erlaubte_kunde_ids(session, auth)
-        if erlaubt is not None and projekt.kunde_id not in erlaubt:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Projekt nicht gefunden")
-    return (await _mit_zaehlern(session, [projekt]))[0]
+    projekt = await projekt_service.require_projekt(session, auth, projekt_id)
+    return (await _mit_zaehlern(session, [projekt], auth))[0]
 
 
 @router.patch(
@@ -329,8 +407,16 @@ async def update_projekt(
     auth: AuthContext = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
 ) -> ProjektRead:
-    projekt = await _require_projekt(session, projekt_id)
+    projekt = await projekt_service.require_projekt(session, auth, projekt_id, "bearbeiten")
     changes = body.model_dump(exclude_unset=True)
+    if "budget_reserve" in changes:
+        await projekt_service.require_budget_recht(session, auth)
+    if "projektleiter_id" in changes:
+        await _pruefe_projektleiter(session, changes["projektleiter_id"])
+    start = changes.get("start_am", projekt.start_am)
+    ende = changes.get("ende_am", projekt.ende_am)
+    if start and ende and ende < start:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Ende liegt vor dem Start")
     if changes.get("vertrag_id") is not None and await session.get(Vertrag, changes["vertrag_id"]) is None:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -352,7 +438,7 @@ async def update_projekt(
         )
     await session.flush()
     await session.refresh(projekt)
-    return (await _mit_zaehlern(session, [projekt]))[0]
+    return (await _mit_zaehlern(session, [projekt], auth))[0]
 
 
 @router.delete(
@@ -376,11 +462,17 @@ async def delete_projekt(
 
 
 @router.get("/{projekt_id}/spalten", response_model=list[ProjektSpalteRead])
-async def list_spalten(projekt_id: UUID, session: AsyncSession = Depends(get_db)) -> list[ProjektSpalte]:
-    await _require_projekt(session, projekt_id)
-    result = await session.execute(
-        select(ProjektSpalte).where(ProjektSpalte.projekt_id == projekt_id).order_by(ProjektSpalte.reihenfolge)
-    )
+async def list_spalten(
+    projekt_id: UUID,
+    board_id: UUID | None = Query(default=None),
+    auth: AuthContext = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db),
+) -> list[ProjektSpalte]:
+    await projekt_service.require_projekt(session, auth, projekt_id)
+    stmt = select(ProjektSpalte).where(ProjektSpalte.projekt_id == projekt_id)
+    if board_id is not None:
+        stmt = stmt.where(ProjektSpalte.board_id == board_id)
+    result = await session.execute(stmt.order_by(ProjektSpalte.board_id, ProjektSpalte.reihenfolge))
     return list(result.scalars().all())
 
 
@@ -399,16 +491,39 @@ async def create_spalte(
     auth: AuthContext = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
 ) -> ProjektSpalte:
-    await _require_projekt(session, projekt_id)
+    await projekt_service.require_projekt(session, auth, projekt_id, "bearbeiten")
+    if body.board_id is not None:
+        board = await _require_board(session, projekt_id, body.board_id)
+    else:
+        board = await session.scalar(
+            select(ProjektBoard)
+            .where(ProjektBoard.projekt_id == projekt_id)
+            .order_by(ProjektBoard.reihenfolge, ProjektBoard.created_at)
+            .limit(1)
+        )
+        if board is None:
+            # Projekt ohne Board (z. B. ohne API angelegt): das Standard-Board entsteht mit der ersten Spalte.
+            board = await projekt_service.board_anlegen(
+                session,
+                mandant_id=auth.mandant_id,
+                projekt_id=projekt_id,
+                name=projekt_service.STANDARD_BOARD_NAME,
+                spalten=(),
+                erstellt_von=auth.user_id,
+            )
     naechste_reihenfolge = (
         await session.execute(
             select(func.coalesce(func.max(ProjektSpalte.reihenfolge), -1) + 1).where(
-                ProjektSpalte.projekt_id == projekt_id
+                ProjektSpalte.board_id == board.id
             )
         )
     ).scalar_one()
     spalte = ProjektSpalte(
-        mandant_id=auth.mandant_id, projekt_id=projekt_id, name=body.name, reihenfolge=naechste_reihenfolge
+        mandant_id=auth.mandant_id,
+        projekt_id=projekt_id,
+        board_id=board.id,
+        name=body.name,
+        reihenfolge=naechste_reihenfolge,
     )
     session.add(spalte)
     await session.flush()
@@ -612,6 +727,7 @@ async def list_aufgaben(
     mir_zugewiesen: bool = Query(default=False),
     erledigt: Literal["offen", "erledigt", "alle"] = Query(default="alle"),
     erledigt_seit: date | None = Query(default=None),
+    board_id: UUID | None = Query(default=None),
     auth: AuthContext = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
 ) -> list[ProjektAufgabeMitDetails]:
@@ -666,8 +782,10 @@ async def list_aufgaben(
         .where(
             ProjektAufgabe.geloescht_am.is_(None), ProjektAufgabe.typ.notin_(ZEITPLAN_NUR_TYPEN), bedingung
         )
-        .order_by(ProjektAufgabe.created_at)
+        .order_by(ProjektAufgabe.position, ProjektAufgabe.created_at)
     )
+    if board_id is not None:
+        stmt = stmt.where(ProjektAufgabe.board_id == board_id)
     if erledigt == "offen":
         stmt = stmt.where(ProjektAufgabe.erledigt_am.is_(None))
     elif erledigt == "erledigt":
@@ -784,15 +902,32 @@ async def create_aufgabe(
     if body.projekt_id is not None:
         if not await _hat_projekte_recht(session, auth, "erstellen"):
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Keine Berechtigung für diese Aktion")
-        await _require_projekt(session, body.projekt_id)
+        await projekt_service.require_projekt(session, auth, body.projekt_id, "erstellen")
         # Unteraufgaben brauchen keine eigene Spalte -- sie erscheinen nicht
         # als eigene Karte auf dem Board (siehe list_aufgaben()).
         if body.eltern_aufgabe_id is None and body.spalte_id is None:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST, detail="Spalte ist für Projekt-Aufgaben erforderlich"
             )
+        spalte = None
         if body.spalte_id is not None:
-            await _require_spalte(session, body.projekt_id, body.spalte_id)
+            spalte = await _require_spalte(session, body.projekt_id, body.spalte_id)
+        if body.eltern_aufgabe_id is not None and spalte is None:
+            board = await _require_board(session, body.projekt_id, eltern.board_id) if eltern.board_id else None
+            if board is None:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Elternaufgabe hat kein Board"
+                )
+        else:
+            board = await _board_fuer_karte(session, body.projekt_id, spalte=spalte, board_id=body.board_id)
+        etiketten = _etiketten_pruefen(board, body.etiketten)
+    else:
+        if body.board_id is not None or body.etiketten or body.position is not None:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Board, Etiketten und Position gibt es nur bei Projekt-Karten",
+            )
+        board, etiketten = None, []
 
     await _pruefe_verknuepfungen(
         session,
@@ -808,6 +943,8 @@ async def create_aufgabe(
         mandant_id=auth.mandant_id,
         projekt_id=body.projekt_id,
         spalte_id=body.spalte_id,
+        board_id=board.id if board is not None else None,
+        etiketten=etiketten,
         eltern_aufgabe_id=body.eltern_aufgabe_id,
         titel=body.titel,
         beschreibung=body.beschreibung,
@@ -825,6 +962,9 @@ async def create_aufgabe(
     )
     session.add(aufgabe)
     await session.flush()
+    if aufgabe.spalte_id is not None:
+        await _spalte_sortieren(session, aufgabe.spalte_id, aufgabe, body.position)
+        await session.flush()
     return await _lade_mit_details(session, aufgabe.id)
 
 
@@ -850,10 +990,34 @@ async def update_aufgabe(
     await _pruefe_zugriff_auf_aufgabe(session, auth, aufgabe, "bearbeiten")
     changes = body.model_dump(exclude_unset=True)
 
+    if aufgabe.projekt_id is None and changes.keys() & {"position", "etiketten"}:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Etiketten und Position gibt es nur bei Projekt-Karten"
+        )
+    alte_spalte_id = aufgabe.spalte_id
+    neue_spalte = None
     if "spalte_id" in changes and changes["spalte_id"] is not None:
         if aufgabe.projekt_id is None:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Private Aufgaben haben keine Spalte")
-        await _require_spalte(session, aufgabe.projekt_id, changes["spalte_id"])
+        neue_spalte = await _require_spalte(session, aufgabe.projekt_id, changes["spalte_id"])
+    elif "position" in changes and aufgabe.spalte_id is not None:
+        neue_spalte = await session.get(ProjektSpalte, aufgabe.spalte_id)
+    if aufgabe.projekt_id is not None and aufgabe.eltern_aufgabe_id is None and (
+        neue_spalte is not None or "etiketten" in changes
+    ):
+        # Spaltenwechsel in ein anderes Board nimmt die Karte mit; ihre Etiketten gelten dann nur, wenn sie dort
+        # auch existieren (ausdrueckliche Angabe wird streng geprueft, alte Etiketten fallen still weg).
+        board = (
+            await _board_fuer_karte(session, aufgabe.projekt_id, spalte=neue_spalte, board_id=aufgabe.board_id)
+            if neue_spalte is not None
+            else await _require_board(session, aufgabe.projekt_id, aufgabe.board_id)
+        )
+        if "etiketten" in changes:
+            changes["etiketten"] = _etiketten_pruefen(board, changes["etiketten"] or [])
+        elif board.id != aufgabe.board_id:
+            erlaubt = {e["id"] for e in board.etiketten}
+            changes["etiketten"] = [e for e in aufgabe.etiketten if e in erlaubt]
+        changes["board_id"] = board.id
 
     if "eltern_aufgabe_id" in changes and changes["eltern_aufgabe_id"] is not None:
         neue_eltern_id = changes["eltern_aufgabe_id"]
@@ -904,8 +1068,13 @@ async def update_aufgabe(
         if aufgabe.typ == "schritt":
             changes["fortschritt"] = 100 if erledigt else (0 if aufgabe.fortschritt == 100 else aufgabe.fortschritt)
 
+    position = changes.pop("position", None)
     for feld, wert in changes.items():
         setattr(aufgabe, feld, wert)
+    if neue_spalte is not None:
+        await _spalte_sortieren(session, neue_spalte.id, aufgabe, position)
+        if alte_spalte_id is not None and alte_spalte_id != neue_spalte.id:
+            await _spalte_sortieren(session, alte_spalte_id, None, None)
     await session.flush()
     await session.refresh(aufgabe)
     return await _lade_mit_details(session, aufgabe.id)

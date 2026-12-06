@@ -57,6 +57,7 @@ def _to_read_model(mandant: Mandant) -> MandantEinstellungenRead:
         fahrzeit_abrechnung=mandant.fahrzeit_abrechnung,
         bundesland=mandant.bundesland,
         vor_ort_kontakte_anonymisieren_monate=mandant.vor_ort_kontakte_anonymisieren_monate,
+        kostensatz_stunde=mandant.kostensatz_stunde,
     )
 
 
@@ -126,6 +127,8 @@ async def update_einstellungen(
         mandant.km_satz_netto = updates["km_satz_netto"]
     if "fahrzeit_satz_netto" in updates:
         mandant.fahrzeit_satz_netto = updates["fahrzeit_satz_netto"]
+    if "kostensatz_stunde" in updates:
+        mandant.kostensatz_stunde = updates["kostensatz_stunde"]
     if updates.get("fahrzeit_abrechnung") is not None:
         mandant.fahrzeit_abrechnung = updates["fahrzeit_abrechnung"]
     if "bundesland" in updates:

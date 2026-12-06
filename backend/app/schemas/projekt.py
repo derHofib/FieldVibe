@@ -1,4 +1,5 @@
 from datetime import date, datetime
+from decimal import Decimal
 from typing import Literal
 from uuid import UUID
 
@@ -11,6 +12,7 @@ ProjektAufgabeTyp = Literal["aufgabe", "phase", "schritt", "meilenstein"]
 ZeitplanTyp = Literal["phase", "schritt", "meilenstein"]
 VerschiebeModus = Literal["bei_konflikt", "immer"]
 AbhaengigkeitArt = Literal["ende_anfang", "anfang_anfang", "ende_ende"]
+ProjektPhase = Literal["planung", "umsetzung", "abnahme", "abgeschlossen"]
 
 
 class ChecklistenPunkt(BaseModel):
@@ -27,6 +29,19 @@ class ProjektCreate(BaseModel):
     standort_id: UUID | None = None
     # Abweichender Rechnungsempfaenger (z. B. WEG); None = Auftraggeber.
     rechnung_an_kunde_id: UUID | None = None
+    phase: ProjektPhase = "umsetzung"
+    projektleiter_id: UUID | None = None
+    start_am: date | None = None
+    ende_am: date | None = None
+    projektart: str | None = None
+    # Nur mit projekte.budget_sehen setzbar (sonst 403).
+    budget_reserve: Decimal | None = Field(default=None, ge=0)
+
+    @model_validator(mode="after")
+    def _zeitraum(self) -> "ProjektCreate":
+        if self.start_am and self.ende_am and self.ende_am < self.start_am:
+            raise ValueError("Ende liegt vor dem Start")
+        return self
 
 
 class ProjektUpdate(BaseModel):
@@ -37,6 +52,20 @@ class ProjektUpdate(BaseModel):
     kunde_id: UUID | None = None
     standort_id: UUID | None = None
     rechnung_an_kunde_id: UUID | None = None
+    phase: ProjektPhase | None = None
+    projektleiter_id: UUID | None = None
+    start_am: date | None = None
+    ende_am: date | None = None
+    projektart: str | None = None
+    budget_reserve: Decimal | None = Field(default=None, ge=0)
+
+    @model_validator(mode="after")
+    def _phase_nicht_null(self) -> "ProjektUpdate":
+        if "phase" in self.model_fields_set and self.phase is None:
+            raise ValueError("phase darf nicht null sein")
+        if self.start_am and self.ende_am and self.ende_am < self.start_am:
+            raise ValueError("Ende liegt vor dem Start")
+        return self
 
 
 class ProjektRead(BaseModel):
@@ -45,9 +74,18 @@ class ProjektRead(BaseModel):
     id: UUID
     # Herkunft: "ki" bei Anlage per KI-Assistent (MCP), sonst "app" (Migration 0129).
     erstellt_via: Literal["app", "ki"] = "app"
+    projektnummer: str
     name: str
     beschreibung: str | None
     archiviert: bool
+    phase: ProjektPhase = "umsetzung"
+    projektleiter_id: UUID | None = None
+    projektleiter_name: str | None = None
+    start_am: date | None = None
+    ende_am: date | None = None
+    projektart: str | None = None
+    # Nur mit projekte.budget_sehen befuellt (Geldbetrag als String mit 2 Nachkommastellen).
+    budget_reserve: str | None = None
     vertrag_id: UUID | None
     kunde_id: UUID | None
     standort_id: UUID | None
@@ -71,6 +109,8 @@ class ProjektRead(BaseModel):
 
 class ProjektSpalteCreate(BaseModel):
     name: str
+    # Fehlt sie, kommt die Spalte ins erste Board des Projekts.
+    board_id: UUID | None = None
 
 
 class ProjektSpalteUpdate(BaseModel):
@@ -83,6 +123,7 @@ class ProjektSpalteRead(BaseModel):
 
     id: UUID
     projekt_id: UUID
+    board_id: UUID
     name: str
     reihenfolge: int
 
@@ -106,6 +147,10 @@ class ProjektAufgabeCreate(BaseModel):
     standort_id: UUID | None = None
     checkliste: list[ChecklistenPunkt] = []
     zusatzfelder: dict[str, str] = {}
+    # Board ergibt sich aus der Spalte; angegeben muss es zu ihr passen.
+    board_id: UUID | None = None
+    position: int | None = Field(default=None, ge=0)
+    etiketten: list[str] = []
 
     @model_validator(mode="after")
     def _spalte_erfordert_projekt(self) -> "ProjektAufgabeCreate":
@@ -135,6 +180,9 @@ class ProjektAufgabeUpdate(BaseModel):
     standort_id: UUID | None = None
     checkliste: list[ChecklistenPunkt] | None = None
     zusatzfelder: dict[str, str] | None = None
+    # Mit spalte_id + position wird die Zielspalte neu sortiert (andere Karten rutschen nach).
+    position: int | None = Field(default=None, ge=0)
+    etiketten: list[str] | None = None
 
     @model_validator(mode="after")
     def _auftrag_oder_vorgang(self) -> "ProjektAufgabeUpdate":
@@ -149,6 +197,9 @@ class ProjektAufgabeRead(BaseModel):
     id: UUID
     projekt_id: UUID | None
     spalte_id: UUID | None
+    board_id: UUID | None = None
+    position: int = 0
+    etiketten: list[str] = []
     eltern_aufgabe_id: UUID | None
     titel: str
     beschreibung: str | None
