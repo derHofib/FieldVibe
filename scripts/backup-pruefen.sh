@@ -156,7 +156,9 @@ pruefen_hauptteil() {
   fi
 
   # --- MinIO ---------------------------------------------------------------------------------------
-  if dateiname="$(satz_dateiname "$verz" "$STAMP" minio)"; then
+  if [[ -f "$verz/$(satz_extern_markierung "$STAMP")" ]]; then
+    HINWEISE+=("Dateien lagen beim externen S3-Anbieter (kein MinIO-Archiv im Satz)")
+  elif dateiname="$(satz_dateiname "$verz" "$STAMP" minio)"; then
     local mi="$verz/$dateiname"
     if [[ "$dateiname" == *.gpg ]]; then
       if datei_entschluesseln "$mi" "$ARBEITSDIR/minio.tar.gz"; then mi="$ARBEITSDIR/minio.tar.gz"; else problem "MinIO-Archiv nicht entschluesselbar"; mi=""; fi

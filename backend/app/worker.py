@@ -1,4 +1,4 @@
-"""Hintergrund-Worker. Vier unabhaengige Schleifen:
+"""Hintergrund-Worker. Unabhaengige Schleifen:
 
 - Scheduler: prueft jede Minute (scheduler_tick_sekunden), welche Jobs faellig sind
   (app/services/job_runner.py). Faellig heisst "letzter erfolgreicher Lauf liegt vor dem
@@ -11,6 +11,8 @@
   echtes IMAP IDLE ist fuer V1 bewusst zurueckgestellt.
 - Mail-Outbox: versendet die in der Datenbank eingereihten Mails nach dem Commit der
   ausloesenden Aktion, mit Retry (app/services/mail_outbox_service.py).
+- Dateispeicher: liest die Speicher-Einstellung neu (storage_service.ziel_aktualisieren) und fuehrt
+  Umzuege zwischen lokalem und externem Speicher aus (app/services/speicher_umzug_service.py).
 - Heartbeat: Lebenszeichen fuer Docker-Healthcheck und /health/heartbeats
   (app/services/heartbeat_service.py).
 
@@ -38,6 +40,8 @@ from app.services.job_state_service import heartbeat
 from app.services.mail_outbox_service import verarbeite_outbox
 from app.services.mail_sync_service import run_mail_sync
 from app.services.s3_aufraeumen_service import verarbeite as verarbeite_s3_aufraeumen
+from app.services.speicher_umzug_service import speicher_umzug_schleife
+from app.services.storage_service import speicher_aktualisieren_schleife, ziel_aktualisieren
 from app.services.worker_lock import mail_sync_lock
 
 konfiguriere_logging(format=get_settings().log_format_aktiv, level=get_settings().log_level)
@@ -128,12 +132,15 @@ async def _outbox_loop() -> None:
 async def main() -> None:
     init_error_tracking(komponente="worker")
     await pruefe_db_rolle(engine, system_engine)
+    # Vor den Schleifen: Uploads des Workers (Mail-Anhaenge, Exporte) gehen sofort an den richtigen Speicher.
+    await ziel_aktualisieren()
     logger.info(
         "Worker gestartet -- Scheduler-Tick alle %d Sekunden, Mail-Sync alle %d Sekunden",
         get_settings().scheduler_tick_sekunden, MAIL_SYNC_INTERVAL_SECONDS,
     )
     await asyncio.gather(
-        _scheduler_loop(), _mail_sync_loop(), _outbox_loop(), _export_loop(), heartbeat_schleife()
+        _scheduler_loop(), _mail_sync_loop(), _outbox_loop(), _export_loop(), heartbeat_schleife(),
+        speicher_aktualisieren_schleife(), speicher_umzug_schleife(),
     )
 
 

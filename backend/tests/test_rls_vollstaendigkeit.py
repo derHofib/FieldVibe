@@ -19,6 +19,10 @@ OHNE_MANDANT_ID: dict[str, str] = {
         "plattformweiter SMTP-Fallback; seit 0117 RLS+FORCE ohne jede Policy: nur die "
         "System-Rolle (BYPASSRLS) kommt heran"
     ),
+    "speicher_umzuege": (
+        "Umzuege des Dateispeichers (Migration 0132), gelten fuer die ganze Installation; "
+        "RLS+FORCE ohne Policy wie plattform_integrationen: nur die System-Rolle (Worker, Super-Admin-API)"
+    ),
     "dsgvo_dokumente": (
         "plattformweite Compliance-Dokumente (AVV-Vorlage, Impressum ...), "
         "bewusst ohne RLS; Zugriff nur ueber super_admin-Route und Download-URLs"
@@ -32,7 +36,7 @@ OHNE_MANDANT_ID: dict[str, str] = {
 }
 
 # Teilmenge von OHNE_MANDANT_ID, bei der RLS dennoch aktiv und erzwungen sein muss.
-OHNE_MANDANT_ID_ABER_MIT_RLS = {"mandanten", "plattform_integrationen"}
+OHNE_MANDANT_ID_ABER_MIT_RLS = {"mandanten", "plattform_integrationen", "speicher_umzuege"}
 
 
 @pytest.fixture(scope="module")

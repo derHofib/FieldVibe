@@ -1,6 +1,10 @@
+import asyncio
 import hashlib
+import logging
 import uuid
+from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta, timezone
+from typing import Literal
 
 import boto3
 from botocore.client import Config as BotoConfig
@@ -9,40 +13,151 @@ from starlette.concurrency import run_in_threadpool
 
 from app.core.config import get_settings
 
+logger = logging.getLogger("app.storage")
+
 _settings = get_settings()
 
-_BOTO_CONFIG = BotoConfig(signature_version="s3v4", s3={"addressing_style": "path"})
+
+class SpeicherUmzugLaeuft(Exception):
+    """Schreibende Zugriffe sind kurz gesperrt, weil der Dateispeicher gerade umgeschaltet wird
+    (siehe speicher_umzug_service). Die API antwortet mit 503, Hintergrundjobs versuchen es erneut."""
 
 
-def _make_client(endpoint_url: str):
-    return boto3.client(
-        "s3",
-        endpoint_url=endpoint_url,
-        aws_access_key_id=_settings.s3_access_key,
-        aws_secret_access_key=_settings.s3_secret_key,
-        region_name=_settings.s3_region,
-        config=_BOTO_CONFIG,
+@dataclass(frozen=True)
+class SpeicherZiel:
+    endpoint_url: str
+    public_url_base: str
+    region: str
+    access_key: str = field(repr=False)
+    secret_key: str = field(repr=False)
+    bucket: str
+    addressing_style: Literal["path", "virtual"]
+    verschluesselung: Literal["aes256", "aus"]
+    rechnungen_sperre: Literal["off", "governance", "compliance"]
+    extern: bool
+
+
+def env_ziel() -> SpeicherZiel:
+    return SpeicherZiel(
+        endpoint_url=_settings.s3_endpoint_url,
+        public_url_base=_settings.s3_public_url_base,
+        region=_settings.s3_region,
+        access_key=_settings.s3_access_key,
+        secret_key=_settings.s3_secret_key,
+        bucket=_settings.s3_bucket_fotos,
+        addressing_style="path",
+        verschluesselung="aes256",
+        rechnungen_sperre=_settings.s3_rechnungen_retention,
+        extern=False,
     )
 
 
-# Two clients against the same MinIO instance, deliberately configured with
-# different hosts: _internal_client talks to the Docker-network hostname
-# ("minio") for server-side PUT/HEAD calls, _public_client signs URLs
-# against whatever host the *browser* can actually reach (localhost in
-# dev, the real domain behind Caddy once deployed per Abschnitt 15) --
-# presigned URLs are worthless if signed for a hostname only the backend
-# container can resolve.
-_internal_client = _make_client(_settings.s3_endpoint_url)
-_public_client = _make_client(_settings.s3_public_url_base)
+def _make_client(ziel: SpeicherZiel, endpoint_url: str, *, kurze_timeouts: bool = False):
+    # Kurze Timeouts nur fuer die Verbindungspruefung: ein falscher Host darf die Super-Admin-Karte
+    # nicht minutenlang haengen lassen. Im Normalbetrieb gelten die botocore-Vorgaben (grosse Uploads).
+    zusatz = (
+        {"connect_timeout": 10, "read_timeout": 10, "retries": {"max_attempts": 2}} if kurze_timeouts else {}
+    )
+    return boto3.client(
+        "s3",
+        endpoint_url=endpoint_url,
+        aws_access_key_id=ziel.access_key,
+        aws_secret_access_key=ziel.secret_key,
+        region_name=ziel.region,
+        config=BotoConfig(signature_version="s3v4", s3={"addressing_style": ziel.addressing_style}, **zusatz),
+    )
 
-BUCKET = _settings.s3_bucket_fotos
+
+def client_fuer(ziel: SpeicherZiel, *, kurze_timeouts: bool = False):
+    """(interner Client, oeffentlicher Client) fuer ein beliebiges Ziel -- fuer Pruefung und Umzug,
+    unabhaengig vom aktiven Ziel."""
+    return (
+        _make_client(ziel, ziel.endpoint_url, kurze_timeouts=kurze_timeouts),
+        _make_client(ziel, ziel.public_url_base, kurze_timeouts=kurze_timeouts),
+    )
+
+
+# Zwei Clients gegen denselben Speicher, bewusst mit unterschiedlichen Hosts: _internal_client
+# spricht den Docker-Netzwerk-Hostnamen ("minio") fuer serverseitige PUT/HEAD-Aufrufe,
+# _public_client signiert URLs gegen den Host, den der *Browser* erreicht (localhost in Dev, die
+# echte Domain hinter Caddy) -- presigned URLs taugen nichts, wenn sie fuer einen Host signiert
+# sind, den nur der Backend-Container aufloesen kann. Beide samt BUCKET werden ueber _aktivieren()
+# neu gesetzt (Umschalten des Dateispeichers); Aufrufer greifen zur Aufrufzeit per Modulattribut zu.
+_ZIEL: SpeicherZiel
+_internal_client = None
+_public_client = None
+BUCKET: str = ""
+_UPLOADS_GESPERRT = False
+
+
+def _aktivieren(ziel: SpeicherZiel) -> None:
+    global _ZIEL, _internal_client, _public_client, BUCKET
+    _internal_client, _public_client = client_fuer(ziel)
+    BUCKET = ziel.bucket
+    _ZIEL = ziel
+
+
+_aktivieren(env_ziel())
+
+
+def aktuelles_ziel() -> SpeicherZiel:
+    return _ZIEL
+
+
+def uploads_gesperrt() -> bool:
+    return _UPLOADS_GESPERRT
+
+
+def _sperre_setzen(gesperrt: bool) -> None:
+    global _UPLOADS_GESPERRT
+    _UPLOADS_GESPERRT = gesperrt
+
+
+def _schreiben_erlaubt() -> None:
+    if _UPLOADS_GESPERRT:
+        raise SpeicherUmzugLaeuft()
+
+
+async def ziel_aktualisieren() -> None:
+    """Liest die Einstellung aus der Datenbank und aktiviert das passende Ziel im eigenen Prozess.
+    DB-Fehler: Ziel und Sperre bleiben, wie sie sind -- ein kurzer DB-Ausfall darf den Speicher
+    nicht umschalten."""
+    from app.services import dateispeicher_service
+
+    if _settings.speicher_nur_env:
+        _sperre_setzen(False)
+        if _ZIEL != env_ziel():
+            _aktivieren(env_ziel())
+        return
+    try:
+        extern, gesperrt = await dateispeicher_service.aktives_ziel_lesen()
+    except Exception:
+        logger.exception("Dateispeicher: Einstellung nicht lesbar, bisheriges Ziel bleibt")
+        return
+    ziel = extern or env_ziel()
+    if ziel != _ZIEL:
+        logger.info("Dateispeicher: wechsle auf %s", "extern" if ziel.extern else "lokal")
+        _aktivieren(ziel)
+    _sperre_setzen(gesperrt)
+
+
+async def speicher_aktualisieren_schleife() -> None:
+    while True:
+        await asyncio.sleep(_settings.speicher_aktualisieren_sekunden)
+        await ziel_aktualisieren()
 
 
 async def ensure_bucket() -> None:
     def _ensure() -> None:
         try:
             _internal_client.head_bucket(Bucket=BUCKET)
-        except ClientError:
+        except ClientError as exc:
+            if _ZIEL.extern:
+                # Einen fremden Bucket legt die App nie an: Object Lock, Region und Rechte
+                # gehoeren zur Einrichtung beim Anbieter.
+                raise RuntimeError(
+                    f"Externer Bucket {BUCKET!r} nicht erreichbar: {exc.response.get('Error', {}).get('Code')}"
+                ) from exc
             # Object Lock laesst sich nur beim Anlegen des Buckets einschalten
             # (das aktiviert zugleich die Versionierung). Ein bestehender Bucket
             # bleibt unveraendert -- siehe docs/gobd/OBJECT_LOCK.md.
@@ -145,43 +260,50 @@ def new_import_fehlerbericht_key(mandant_id: uuid.UUID, lauf_id: uuid.UUID) -> s
     return f"mandanten/{mandant_id}/datenimport/{lauf_id}/fehlerbericht-{uuid.uuid4()}.csv"
 
 
+def sse_args(ziel: SpeicherZiel) -> dict:
+    # SSE-S3 (serverseitig, vom Anbieter verwalteter Schluessel) verschluesselt Kundenfotos/
+    # Unterschriften/Rechnungs-PDFs/Belege "at rest". Lokal braucht MinIO dafuer einen statischen
+    # Master-Key (MINIO_KMS_SECRET_KEY, siehe .env.example) -- ohne den lehnt es JEDEN Upload ab.
+    # Anbieter ohne SSE-S3 (z. B. Hetzner) lehnen den Header ab: dort "aus".
+    return {"ServerSideEncryption": "AES256"} if ziel.verschluesselung == "aes256" else {}
+
+
+def sperr_args(ziel: SpeicherZiel, aufbewahren_bis: date | None) -> dict:
+    if aufbewahren_bis is None or ziel.rechnungen_sperre == "off":
+        return {}
+    # Objekt-Aufbewahrung (WORM) bis Ende des Fristtags; nur mit Object-Lock-Bucket moeglich.
+    return {
+        "ObjectLockMode": ziel.rechnungen_sperre.upper(),
+        "ObjectLockRetainUntilDate": datetime.combine(
+            aufbewahren_bis + timedelta(days=1), time.min, tzinfo=timezone.utc
+        ),
+    }
+
+
 async def upload_bytes(
     key: str, data: bytes, content_type: str, *, aufbewahren_bis: date | None = None
 ) -> None:
-    # SSE-S3 (serverseitig, MinIO-verwalteter Schluessel) verschluesselt
-    # Kundenfotos/Unterschriften/Rechnungs-PDFs/Belege "at rest" auf der
-    # Festplatte. Braucht trotzdem einen statischen Master-Key auf MinIO-
-    # Seite (MINIO_KMS_SECRET_KEY, siehe .env.example/docker-compose.yml) --
-    # ohne den lehnt MinIO JEDEN Upload mit "KMS is not configured" ab.
-    zusatz: dict = {}
-    modus = _settings.s3_rechnungen_retention
-    if aufbewahren_bis is not None and modus != "off":
-        # Objekt-Aufbewahrung (WORM) bis Ende des Fristtags; nur mit Object-Lock-Bucket moeglich.
-        zusatz = {
-            "ObjectLockMode": modus.upper(),
-            "ObjectLockRetainUntilDate": datetime.combine(
-                aufbewahren_bis + timedelta(days=1), time.min, tzinfo=timezone.utc
-            ),
-        }
+    _schreiben_erlaubt()
     await run_in_threadpool(
         _internal_client.put_object,
         Bucket=BUCKET,
         Key=key,
         Body=data,
         ContentType=content_type,
-        ServerSideEncryption="AES256",
-        **zusatz,
+        **sse_args(_ZIEL),
+        **sperr_args(_ZIEL, aufbewahren_bis),
     )
 
 
 async def upload_file(key: str, fileobj, content_type: str) -> None:
     """Grosse Dateien (Export-ZIP): Multipart-Upload aus einer Datei, ohne sie in den Speicher zu laden."""
+    _schreiben_erlaubt()
     await run_in_threadpool(
         _internal_client.upload_fileobj,
         fileobj,
         BUCKET,
         key,
-        ExtraArgs={"ContentType": content_type, "ServerSideEncryption": "AES256"},
+        ExtraArgs={"ContentType": content_type, **sse_args(_ZIEL)},
     )
 
 
@@ -207,6 +329,7 @@ async def sha256_object(key: str) -> str:
 
 
 async def delete_object(key: str) -> None:
+    _schreiben_erlaubt()
     await run_in_threadpool(_internal_client.delete_object, Bucket=BUCKET, Key=key)
 
 
@@ -253,6 +376,7 @@ async def delete_prefix(prefix: str) -> int:
     Praefixbildung darf nie einen ganzen Bereich leeren."""
     if not prefix.endswith("/") or prefix.count("/") < 2 or prefix.startswith("/"):
         raise ValueError(f"Unzulaessiger Praefix fuer das Loeschen: {prefix!r}")
+    _schreiben_erlaubt()
     return await run_in_threadpool(_delete_prefix, prefix)
 
 

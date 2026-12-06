@@ -1,8 +1,9 @@
 import asyncio
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.api.routes import (
     fehlerberichte,
@@ -25,6 +26,7 @@ from app.api.routes import (
     bestellungen,
     boards,
     datenimport,
+    dateispeicher,
     dauerauftraege,
     dsgvo,
     eingangsrechnungen,
@@ -96,7 +98,7 @@ from app.mcp.server import McpWeiche, integration as mcp_integration
 from app.db.rollen_pruefung import pruefe_db_rolle
 from app.db.session import engine, system_engine
 from app.services.health_service import watchdog_schleife
-from app.services.storage_service import ensure_bucket
+from app.services.storage_service import SpeicherUmzugLaeuft, ensure_bucket, speicher_aktualisieren_schleife, ziel_aktualisieren
 from app.services.system_resources_service import resource_sampler_loop
 
 settings = get_settings()
@@ -110,7 +112,10 @@ init_error_tracking(komponente="backend")
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     await pruefe_db_rolle(engine, system_engine)
+    # Vor ensure_bucket: sonst wuerde beim Start der lokale Bucket geprueft, obwohl extern aktiv ist.
+    await ziel_aktualisieren()
     await ensure_bucket()
+    speicher_task = asyncio.create_task(speicher_aktualisieren_schleife())
     sampler_task = asyncio.create_task(resource_sampler_loop())
     # Erkennt auch einen toten Worker: die Auswertung laeuft im Backend-Prozess.
     watchdog_task = asyncio.create_task(watchdog_schleife())
@@ -119,6 +124,7 @@ async def lifespan(_: FastAPI):
         yield
     sampler_task.cancel()
     watchdog_task.cancel()
+    speicher_task.cancel()
 
 
 def docs_optionen(einstellungen) -> dict:
@@ -139,6 +145,15 @@ app = FastAPI(
     dependencies=[Depends(siegel_vor_antwort, scope="function")],
     **docs_optionen(settings),
 )
+
+@app.exception_handler(SpeicherUmzugLaeuft)
+async def _speicher_umzug_laeuft(_: Request, __: SpeicherUmzugLaeuft) -> JSONResponse:
+    return JSONResponse(
+        status_code=503,
+        content={"detail": "Der Dateispeicher wird gerade umgezogen. Bitte in einer Minute erneut versuchen."},
+        headers={"Retry-After": "60"},
+    )
+
 
 app.add_middleware(
     CORSMiddleware,
@@ -234,6 +249,7 @@ app.include_router(partner.router)
 app.include_router(partner_auth.router)
 app.include_router(partner_portal.router)
 app.include_router(plattform_integrationen.router)
+app.include_router(dateispeicher.router)
 app.include_router(nav_kategorien.router)
 app.include_router(zeitplan.meine_router)
 app.include_router(projekte.router)

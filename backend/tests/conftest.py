@@ -410,7 +410,7 @@ _TRUNCATE_BASIS = (
     "material_verwendungen, material, "
     "kundenportal_zugaenge, kunde_zuweisungen, "
     "einladungen, partner_zugaenge, partner_nachweise, partner, "
-    "plattform_integrationen, "
+    "plattform_integrationen, speicher_umzuege, "
     "vorgang_events, vorgaenge, vertraege, "
     "anlagen, kunden, mandant_integrationen, users, mandanten"
 )

@@ -6,6 +6,7 @@ from app.models.anlagen_feld_definition import AnlagenFeldDefinition
 from app.models.audit_log import AuditLog, AuditLogSiegel
 from app.models.mandant_export import MandantExport
 from app.models.s3_loeschauftrag import S3Loeschauftrag
+from app.models.speicher_umzug import SpeicherUmzug
 from app.models.arbeitszeit import ArbeitszeitSoll, Feiertag
 from app.models.auftrag import Auftrag
 from app.models.bestellung import Bestellung, BestellungPosition
@@ -193,6 +194,7 @@ __all__ = [
     "User",
     "MandantExport",
     "S3Loeschauftrag",
+    "SpeicherUmzug",
     "Vertrag",
     "VorOrtKontakt",
     "VorOrtKontaktZuordnung",

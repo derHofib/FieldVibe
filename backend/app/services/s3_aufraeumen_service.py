@@ -86,6 +86,10 @@ async def verarbeite(limit: int = 50) -> dict[str, int]:
             for auftrag in auftraege:
                 try:
                     await storage_service.delete_prefix(auftrag.prefix)
+                except storage_service.SpeicherUmzugLaeuft:
+                    # Kein Fehlversuch: waehrend des Umschaltens ist der Speicher kurz schreibgesperrt,
+                    # der Auftrag bleibt unveraendert offen und kommt im naechsten Durchlauf dran.
+                    break
                 except Exception as exc:  # noqa: BLE001 -- jeder S3-Fehler heisst: spaeter erneut
                     auftrag.versuche += 1
                     auftrag.letzter_fehler = str(exc)[:500]
