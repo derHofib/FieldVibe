@@ -94,7 +94,12 @@ export function ZellenEingabe({
         setFokus(true);
         setEntwurf(wert);
         verworfen.current = false;
-        requestAnimationFrame(() => e.target.select());
+        const feld = e.target;
+        // select() fokussiert in Chromium; ist der Fokus inzwischen weiter (schnelles Tab), holte er ihn zurück
+        // und zwei Zellen fokussierten sich gegenseitig endlos.
+        requestAnimationFrame(() => {
+          if (document.activeElement === feld) feld.select();
+        });
       }}
       onBlur={() => {
         setFokus(false);

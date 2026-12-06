@@ -251,10 +251,10 @@ export function RechnungAusAuftragDialog({
                           <tr className="text-sekundaer text-label3">
                             <th scope="col" className="w-10" />
                             <th scope="col" className="py-2 font-medium">Einsatz</th>
-                            <th scope="col" className="py-2 text-right font-medium">Zeit</th>
-                            <th scope="col" className="py-2 text-right font-medium">Lohn</th>
-                            <th scope="col" className="py-2 text-right font-medium">Material</th>
-                            <th scope="col" className="py-2 pr-4 text-right font-medium">Netto</th>
+                            <th scope="col" className="py-2 pl-3 text-right font-medium">Zeit</th>
+                            <th scope="col" className="py-2 pl-3 text-right font-medium">Lohn</th>
+                            <th scope="col" className="py-2 pl-3 text-right font-medium">Material</th>
+                            <th scope="col" className="py-2 pr-4 pl-3 text-right font-medium">Netto</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -263,7 +263,7 @@ export function RechnungAusAuftragDialog({
                             const stunden = e.posten.filter((p) => p.einheit === "Std").reduce((n, p) => n + zahl(p.menge), 0);
                             return (
                               <tr key={e.vorgang_id} className={`border-t-[0.5px] border-sep ${waehlbar ? "" : "text-label3"}`}>
-                                <td className="pl-3">
+                                <td className="w-10 pl-3">
                                   <input
                                     type="checkbox"
                                     aria-label={`${e.vorgangsnummer} abrechnen`}
@@ -272,24 +272,24 @@ export function RechnungAusAuftragDialog({
                                     onChange={() => umschalten(setGewaehlt, e.vorgang_id)}
                                   />
                                 </td>
-                                <td className="max-w-0 py-2.5 pr-3">
-                                  <span className={`truncate ${waehlbar ? "font-semibold text-label" : ""}`}>
+                                <td className="w-full max-w-0 py-2.5 pr-3">
+                                  <span className={`block truncate ${waehlbar ? "font-semibold text-label" : ""}`}>
                                     {e.vorgangsnummer} {e.titel}
                                   </span>
                                 </td>
                                 {waehlbar ? (
                                   <>
-                                    <td className="py-2.5 text-right tabular-nums text-label2">{stunden > 0 ? formatMinuten(stunden * 60) : "–"}</td>
-                                    <td className="py-2.5 text-right tabular-nums text-label2">
+                                    <td className="py-2.5 pl-3 text-right whitespace-nowrap tabular-nums text-label2">{stunden > 0 ? formatMinuten(stunden * 60) : "–"}</td>
+                                    <td className="py-2.5 pl-3 text-right whitespace-nowrap tabular-nums text-label2">
                                       {euroGenau(zahl(e.lohn_netto) + zahl(e.stunden_ohne_satz) * satz)}
                                     </td>
-                                    <td className="py-2.5 text-right tabular-nums text-label2">{euroGenau(e.material_netto)}</td>
-                                    <td className="py-2.5 pr-4 text-right font-semibold tabular-nums text-label">
+                                    <td className="py-2.5 pl-3 text-right whitespace-nowrap tabular-nums text-label2">{euroGenau(e.material_netto)}</td>
+                                    <td className="py-2.5 pr-4 pl-3 text-right font-semibold whitespace-nowrap tabular-nums text-label">
                                       {euroGenau(zahl(e.netto) + zahl(e.stunden_ohne_satz) * satz)}
                                     </td>
                                   </>
                                 ) : (
-                                  <td colSpan={4} className="py-2.5 pr-4 text-right text-sekundaer">
+                                  <td colSpan={4} className="py-2.5 pr-4 text-right whitespace-nowrap text-sekundaer">
                                     {e.fertig ? "nichts offen" : "noch nicht fertig"}
                                   </td>
                                 )}

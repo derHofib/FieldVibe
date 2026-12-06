@@ -64,7 +64,7 @@ function Abrechnungsstand({ a, kompakt = false }: { a: AuftragAbrechnung; kompak
     <div className="min-w-0">
       <div className="text-sekundaer text-label2">{label}</div>
       <div className="mt-0.5 text-[22px] leading-7 font-semibold tabular-nums text-label">{betrag}</div>
-      <div className="truncate text-sekundaer text-label3">{zusatz}</div>
+      <div className="text-sekundaer text-label3">{zusatz}</div>
     </div>
   );
 
@@ -146,9 +146,9 @@ function Belege({
                   <span className="text-label2 tabular-nums">{b.status === "entwurf" && b.art === "rechnung" ? "Entwurf" : b.nummer}</span>
                 </button>
                 <StatusPille status={st.ton} label={st.text} />
-                <span className={`${kompakt ? "" : "w-28"} text-right font-semibold tabular-nums text-label`}>{euroGenau(b.netto)}</span>
+                <span className={`${kompakt ? "" : "w-24"} shrink-0 text-right font-semibold tabular-nums text-label`}>{euroGenau(b.netto)}</span>
                 {!kompakt && (
-                  <span className="w-36 text-right">
+                  <span className="w-32 shrink-0 text-right">
                     {b.status === "entwurf" ? (
                       <button type="button" onClick={() => navigate(belegPfad(b))} className="btn-ap">
                         Weiter bearbeiten

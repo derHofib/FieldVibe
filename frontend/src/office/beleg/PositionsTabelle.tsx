@@ -70,13 +70,13 @@ export function PositionsTabelle({
     <table data-beleg-tabelle className="w-full table-fixed border-collapse text-fliess">
       <colgroup>
         <col className="w-7" />
-        <col className="w-12" />
+        <col className="w-11" />
         <col />
-        <col className="w-[84px]" />
-        <col className="w-[74px]" />
-        <col className="w-[112px]" />
-        <col className="w-[64px]" />
-        <col className="w-[116px]" />
+        <col className="w-[68px]" />
+        <col className="w-[60px]" />
+        <col className="w-[100px]" />
+        <col className="w-[54px]" />
+        <col className="w-[106px]" />
         <col className="w-10" />
       </colgroup>
       <thead>

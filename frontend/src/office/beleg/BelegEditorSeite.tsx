@@ -112,7 +112,7 @@ export function BelegEditorSeite({ art }: { art: BelegArt }) {
   const [einsatzOffen, setEinsatzOffen] = useState(false);
   const [gutschriftOffen, setGutschriftOffen] = useState(false);
   const [steuerZeile, setSteuerZeile] = useState<{ zeile: BelegZeile; eingabe: SteuerEingabe } | null>(null);
-  const [fokusNach, setFokusNach] = useState<string | null>(null);
+  const [fokusNach, setFokusNach] = useState<{ id: string; feld: "menge" | "beschreibung" } | null>(null);
 
   const { data: kunde } = useQuery({
     queryKey: ["kunde", beleg?.kunde_id],
@@ -158,10 +158,10 @@ export function BelegEditorSeite({ art }: { art: BelegArt }) {
   }, [rueckgaengig, kannRueckgaengig]);
 
   // Nach dem Übernehmen eines Treffers geht der Fokus in die Menge der neuen
-  // Zeile, weil das fast immer die nächste Eingabe ist.
+  // Zeile, weil das fast immer die nächste Eingabe ist; bei einem neuen Titel in dessen Text.
   useEffect(() => {
     if (!fokusNach) return;
-    const feld = document.querySelector<HTMLInputElement>(`tr[data-zeilen-id="${fokusNach}"] input[data-feld="menge"]`);
+    const feld = document.querySelector<HTMLInputElement>(`tr[data-zeilen-id="${fokusNach.id}"] input[data-feld="${fokusNach.feld}"]`);
     if (feld) {
       feld.focus();
       feld.select();
@@ -242,10 +242,10 @@ export function BelegEditorSeite({ art }: { art: BelegArt }) {
     };
   };
 
-  const hinzufuegen = async (neu: NeuePosition, nachId?: string, mengeFokus = false) => {
+  const hinzufuegen = async (neu: NeuePosition, nachId?: string, fokusFeld?: "menge" | "beschreibung") => {
     try {
       const neueId = await editor.hinzufuegen(neu, nachId);
-      if (neueId && mengeFokus) setFokusNach(neueId);
+      if (neueId && fokusFeld) setFokusNach({ id: neueId, feld: fokusFeld });
     } catch {
       // Meldung steht in editor.fehler.
     }
@@ -556,7 +556,7 @@ export function BelegEditorSeite({ art }: { art: BelegArt }) {
                       ref={neueZeile}
                       kundeId={beleg.kunde_id}
                       beschaeftigt={editor.speichert}
-                      onTreffer={(t) => void hinzufuegen(neuAusTreffer(t), undefined, true)}
+                      onTreffer={(t) => void hinzufuegen(neuAusTreffer(t), undefined, "menge")}
                       onFrei={(text) =>
                         void hinzufuegen(
                           {
@@ -567,7 +567,7 @@ export function BelegEditorSeite({ art }: { art: BelegArt }) {
                             ...(art === "angebot" ? { positionstyp: "material" as const } : {}),
                           },
                           undefined,
-                          true,
+                          "menge",
                         )
                       }
                       onTitel={(text) =>
@@ -578,7 +578,7 @@ export function BelegEditorSeite({ art }: { art: BelegArt }) {
                           einzelpreis: "0",
                           zeilentyp: "titel",
                           ebene: 1,
-                        })
+                        }, undefined, "beschreibung")
                       }
                       onLeistungsverzeichnis={art === "angebot" ? () => setLvOffen(true) : undefined}
                       onAusEinsatz={art === "rechnung" ? () => setEinsatzOffen(true) : undefined}
