@@ -56,6 +56,8 @@ class ProjektDatei(SoftDeleteMixin, TimestampMixin, Base):
     auftrag_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("auftraege.id", ondelete="SET NULL"), nullable=True, index=True
     )
+    # Idempotenz der Feld-Outbox (Bautagebuch-Foto): gleiche client_uuid im Projekt = dieselbe Datei.
+    client_uuid: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
     sichtbar_feld: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
     sichtbar_portal: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
     hochgeladen_von: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)

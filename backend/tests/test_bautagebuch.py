@@ -346,3 +346,48 @@ async def test_bautagebuch_mandantentrennung(client, make_mandant, make_user, ma
     assert resp.status_code == 422
     resp = await client.patch(f"/api/projekte/{p['id']}/bautagebuch/{e['id']}", headers=h, json={"foto_refs": [{"quelle": "vorgang_event", "id": "999999"}]})
     assert resp.status_code == 422
+
+
+def _lokal_heute() -> date:
+    return in_lokal(datetime.now(UTC)).date()
+
+
+@pytest.mark.asyncio
+async def test_feld_erfassung_datum_und_client_uuid_idempotent(client, make_mandant, make_user, make_kunde, make_vorgang):
+    _, _, h, _, p, _ = await _setup(client, make_mandant, make_user, make_kunde, make_vorgang)
+    basis = f"/api/projekte/{p['id']}/bautagebuch"
+    gestern = (_lokal_heute() - timedelta(days=1)).isoformat()
+    bild = io.BytesIO()
+    Image.new("RGB", (8, 8), "blue").save(bild, "JPEG")
+    foto_uuid, notiz_uuid, beh_uuid = str(uuid.uuid4()), str(uuid.uuid4()), str(uuid.uuid4())
+
+    def foto(**form):
+        return client.post(f"{basis}/heute/foto", headers=h, data=form, files={"datei": ("riss.jpg", io.BytesIO(bild.getvalue()), "image/jpeg")})
+
+    # Aufnahmetag gestern: landet im Eintrag von gestern, doppelter Versand = 200 ohne zweite Datei
+    erst = await foto(datum=gestern, client_uuid=foto_uuid)
+    assert erst.status_code == 201 and erst.json()["datum"] == gestern
+    zweit = await foto(datum=gestern, client_uuid=foto_uuid)
+    assert zweit.status_code == 200 and zweit.json()["id"] == erst.json()["id"] and len(zweit.json()["foto_refs"]) == 1
+    dateien = (await client.get(f"/api/projekte/{p['id']}/dateien?ordner=Fotos", headers=h)).json()["dateien"]
+    assert len(dateien) == 1
+
+    n1 = await client.post(f"{basis}/heute/notiz", headers=h, json={"text": "Beton", "datum": gestern, "client_uuid": notiz_uuid})
+    n2 = await client.post(f"{basis}/heute/notiz", headers=h, json={"text": "Beton", "datum": gestern, "client_uuid": notiz_uuid})
+    assert n1.status_code == n2.status_code == 200
+    assert n1.json()["id"] == n2.json()["id"] and len(n2.json()["leistungen"]) == 1
+
+    body = {"beginn": gestern, "ursache": "Lieferverzug", "client_uuid": beh_uuid}
+    b1 = await client.post(f"{basis.replace('/bautagebuch', '')}/behinderungen", headers=h, json=body)
+    b2 = await client.post(f"{basis.replace('/bautagebuch', '')}/behinderungen", headers=h, json=body)
+    assert b1.status_code == 201 and b2.status_code == 200 and b1.json()["id"] == b2.json()["id"]
+    liste = (await client.get(f"{basis.replace('/bautagebuch', '')}/behinderungen", headers=h)).json()
+    assert len(liste) == 1
+
+    # Fenster: Zukunft und mehr als 7 Tage zurueck werden abgelehnt
+    for tage in (1, -8):
+        d = (_lokal_heute() + timedelta(days=tage)).isoformat()
+        assert (await client.post(f"{basis}/heute/notiz", headers=h, json={"text": "x", "datum": d})).status_code == 422
+        assert (await foto(datum=d)).status_code == 422
+    # Ohne client_uuid bleibt das alte Verhalten (kein Dedup)
+    assert (await client.post(f"{basis}/heute/notiz", headers=h, json={"text": "a"})).status_code == 200

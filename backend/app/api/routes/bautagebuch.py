@@ -3,10 +3,10 @@
 Lesen: projekte.sehen (mit Projekt-Scope) oder Mitarbeit im Projekt (Feld-App). Die Feld-Aktionen "heute/foto",
 "heute/notiz" und das Melden einer Behinderung genuegen ebenfalls mit Mitarbeit; alles andere braucht
 projekte.bearbeiten, Abschluss und Unterschrift das Zusatzrecht projekte.bautagebuch_abschliessen."""
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, UploadFile, status
+from fastapi import APIRouter, Depends, Form, HTTPException, Query, Response, UploadFile, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -120,9 +120,24 @@ async def pdf_zeitraum(
     return await _pdf_antwort(session, auth, projekt, eintraege, f"bautagebuch-{projekt.projektnummer}.pdf")
 
 
-async def _heutiger_eintrag(session: AsyncSession, auth: AuthContext, projekt: Projekt):
-    """Eintrag von heute; wird bei Bedarf angelegt (vorbefuellt). Ein abgeschlossener ist nicht mehr ergaenzbar."""
-    tag = _heute()
+_MAX_TAGE_ZURUECK = 7
+
+
+def _stichtag(datum: date | None) -> date:
+    """Aufnahmetag einer Feld-Erfassung: leer = heute; nachgereichte Outbox-Eintraege hoechstens 7 Tage alt."""
+    heute = _heute()
+    if datum is None:
+        return heute
+    if datum > heute or datum < heute - timedelta(days=_MAX_TAGE_ZURUECK):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"Das Datum darf höchstens {_MAX_TAGE_ZURUECK} Tage zurückliegen und nicht in der Zukunft liegen",
+        )
+    return datum
+
+
+async def _eintrag_am(session: AsyncSession, auth: AuthContext, projekt: Projekt, tag: date):
+    """Eintrag des Tages; wird bei Bedarf angelegt (vorbefuellt). Ein abgeschlossener ist nicht mehr ergaenzbar."""
     eintrag = await session.scalar(
         select(BautagebuchEintrag).where(BautagebuchEintrag.projekt_id == projekt.id, BautagebuchEintrag.datum == tag)
     )
@@ -136,22 +151,40 @@ async def _heutiger_eintrag(session: AsyncSession, auth: AuthContext, projekt: P
 async def heute_foto(
     projekt_id: UUID,
     datei: UploadFile,
+    response: Response,
+    datum: date | None = Form(default=None),
+    client_uuid: UUID | None = Form(default=None),
     auth: AuthContext = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
 ) -> BautagebuchRead:
     projekt = await _zugang(session, auth, projekt_id, "bearbeiten", feld=True)
+    tag = _stichtag(datum)
+    if client_uuid is not None:
+        vorhanden = await session.scalar(
+            select(ProjektDatei.id).where(ProjektDatei.projekt_id == projekt.id, ProjektDatei.client_uuid == client_uuid)
+        )
+        if vorhanden is not None:
+            eintrag = await session.scalar(
+                select(BautagebuchEintrag).where(
+                    BautagebuchEintrag.projekt_id == projekt.id,
+                    BautagebuchEintrag.foto_refs.contains([{"quelle": "projekt_datei", "id": str(vorhanden)}]),
+                )
+            )
+            if eintrag is not None:
+                response.status_code = status.HTTP_200_OK
+                return await svc.lese_modell(session, eintrag)
     if not datei.content_type or not datei.content_type.startswith("image/") or datei.content_type == "image/svg+xml":
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Nur Bilddateien werden unterstützt")
     daten = await datei.read(_MAX_FOTO_BYTES + 1)
     if len(daten) > _MAX_FOTO_BYTES:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Datei zu groß (max. 15 MB)")
-    eintrag = await _heutiger_eintrag(session, auth, projekt)
+    eintrag = await _eintrag_am(session, auth, projekt, tag)
     dateiname = (datei.filename or "foto.jpg").replace("\\", "/").rsplit("/", 1)[-1] or "foto.jpg"
     key = storage_service.new_projekt_datei_key(auth.mandant_id, projekt.id, dateiname)
     await storage_service.upload_bytes(key, daten, datei.content_type)
     projekt_datei = ProjektDatei(
         mandant_id=auth.mandant_id, projekt_id=projekt.id, ordner=svc.FOTO_ORDNER, dateiname=dateiname, object_key=key,
-        mime=datei.content_type, groesse=len(daten), hochgeladen_von=auth.user_id,
+        mime=datei.content_type, groesse=len(daten), hochgeladen_von=auth.user_id, client_uuid=client_uuid,
     )
     session.add(projekt_datei)
     await session.flush()
@@ -169,7 +202,19 @@ async def heute_notiz(
     session: AsyncSession = Depends(get_db),
 ) -> BautagebuchRead:
     projekt = await _zugang(session, auth, projekt_id, "bearbeiten", feld=True)
-    eintrag = await _heutiger_eintrag(session, auth, projekt)
+    tag = _stichtag(body.datum)
+    if body.client_uuid is not None:
+        vorhanden = await session.scalar(
+            select(BautagebuchEintrag).where(
+                BautagebuchEintrag.projekt_id == projekt.id,
+                BautagebuchEintrag.notiz_client_uuids.contains([str(body.client_uuid)]),
+            )
+        )
+        if vorhanden is not None:
+            return await svc.lese_modell(session, vorhanden)
+    eintrag = await _eintrag_am(session, auth, projekt, tag)
+    if body.client_uuid is not None:
+        eintrag.notiz_client_uuids = [*eintrag.notiz_client_uuids, str(body.client_uuid)]
     if body.art == "anordnung":
         eintrag.anordnungen = f"{eintrag.anordnungen}\n{body.text}" if eintrag.anordnungen else body.text
     else:
@@ -353,12 +398,22 @@ async def list_behinderungen(
 async def create_behinderung(
     projekt_id: UUID,
     body: BehinderungCreate,
+    response: Response,
     auth: AuthContext = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
 ) -> BautagebuchBehinderung:
     await _zugang(session, auth, projekt_id, "bearbeiten", feld=True)
     if body.ende is not None and body.ende < body.beginn:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Das Ende liegt vor dem Beginn")
+    if body.client_uuid is not None:
+        vorhanden = await session.scalar(
+            select(BautagebuchBehinderung).where(
+                BautagebuchBehinderung.projekt_id == projekt_id, BautagebuchBehinderung.client_uuid == body.client_uuid
+            )
+        )
+        if vorhanden is not None:
+            response.status_code = status.HTTP_200_OK
+            return vorhanden
     await _aufgabe_im_projekt(session, projekt_id, body.aufgabe_id)
     b = BautagebuchBehinderung(mandant_id=auth.mandant_id, projekt_id=projekt_id, erstellt_von=auth.user_id, **body.model_dump())
     session.add(b)

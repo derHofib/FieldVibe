@@ -141,6 +141,9 @@ class HeuteNotiz(BaseModel):
     # "anordnung" haengt an anordnungen, "leistung" legt eine Leistungszeile an.
     art: Literal["anordnung", "leistung"] = "leistung"
     person: str | None = Field(default=None, max_length=200)
+    # Aufnahmetag (max. 7 Tage zurueck, nicht Zukunft); leer = heute. client_uuid: Idempotenz der Feld-Outbox.
+    datum: date | None = None
+    client_uuid: UUID | None = None
 
 
 class BehinderungCreate(BaseModel):
@@ -151,6 +154,7 @@ class BehinderungCreate(BaseModel):
     angezeigt_an: str | None = Field(default=None, max_length=300)
     angezeigt_am: datetime | None = None
     aufgabe_id: UUID | None = None
+    client_uuid: UUID | None = None
 
 
 class BehinderungUpdate(BaseModel):

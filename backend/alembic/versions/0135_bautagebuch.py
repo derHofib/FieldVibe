@@ -4,8 +4,11 @@
   Fotoverweise als JSONB, Status entwurf/abgeschlossen; nach dem Abschluss nur noch Nachtraege (JSONB-Liste).
 - bautagebuch_behinderungen: Behinderungsanzeigen mit Zeitraum, Ursache, Folgen und Verweisen auf Mail und Aufgabe.
 Beide mit RLS-Policy und updated_at-Trigger.
+- Idempotenz fuer die Feld-Outbox (client_uuid): projekt_dateien.client_uuid (Foto) und
+  bautagebuch_behinderungen.client_uuid mit Unique-Index (projekt_id, client_uuid) WHERE NOT NULL;
+  Notizen haben keine eigene Zeile, ihre client_uuids stehen in bautagebuch_eintraege.notiz_client_uuids.
 
-Downgrade: beide Tabellen entfallen (mit allen Eintraegen).
+Downgrade: beide Tabellen entfallen (mit allen Eintraegen), projekt_dateien verliert client_uuid.
 
 Revision ID: 0135
 Revises: 0134
@@ -61,6 +64,7 @@ def upgrade() -> None:
         sa.Column("abgeschlossen_von", postgresql.UUID(as_uuid=True), sa.ForeignKey("users.id"), nullable=True),
         sa.Column("unterschrift", postgresql.JSONB(), nullable=True),
         _json_liste("nachtraege"),
+        _json_liste("notiz_client_uuids"),
         sa.Column("erstellt_von", postgresql.UUID(as_uuid=True), sa.ForeignKey("users.id"), nullable=True),
         sa.Column("created_at", sa.TIMESTAMP(timezone=True), nullable=False, server_default=sa.text("now()")),
         sa.Column("updated_at", sa.TIMESTAMP(timezone=True), nullable=False, server_default=sa.text("now()")),
@@ -99,6 +103,7 @@ def upgrade() -> None:
             sa.ForeignKey("projekt_aufgaben.id", ondelete="SET NULL"),
             nullable=True,
         ),
+        sa.Column("client_uuid", postgresql.UUID(as_uuid=True), nullable=True),
         sa.Column("erstellt_von", postgresql.UUID(as_uuid=True), sa.ForeignKey("users.id"), nullable=True),
         sa.Column("created_at", sa.TIMESTAMP(timezone=True), nullable=False, server_default=sa.text("now()")),
         sa.Column("updated_at", sa.TIMESTAMP(timezone=True), nullable=False, server_default=sa.text("now()")),
@@ -110,8 +115,26 @@ def upgrade() -> None:
         "FOR EACH ROW EXECUTE FUNCTION set_updated_at()"
     )
     _enable_rls("bautagebuch_behinderungen")
+    op.create_index(
+        "uq_bautagebuch_behinderungen_projekt_client_uuid",
+        "bautagebuch_behinderungen",
+        ["projekt_id", "client_uuid"],
+        unique=True,
+        postgresql_where=sa.text("client_uuid IS NOT NULL"),
+    )
+
+    op.add_column("projekt_dateien", sa.Column("client_uuid", postgresql.UUID(as_uuid=True), nullable=True))
+    op.create_index(
+        "uq_projekt_dateien_projekt_client_uuid",
+        "projekt_dateien",
+        ["projekt_id", "client_uuid"],
+        unique=True,
+        postgresql_where=sa.text("client_uuid IS NOT NULL"),
+    )
 
 
 def downgrade() -> None:
+    op.drop_index("uq_projekt_dateien_projekt_client_uuid", table_name="projekt_dateien")
+    op.drop_column("projekt_dateien", "client_uuid")
     op.drop_table("bautagebuch_behinderungen")
     op.drop_table("bautagebuch_eintraege")

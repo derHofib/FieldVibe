@@ -67,6 +67,8 @@ class BautagebuchEintrag(TimestampMixin, Base):
     abgeschlossen_von: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)
     unterschrift: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     nachtraege: Mapped[list] = mapped_column(JSONB, nullable=False, default=list, server_default="[]")
+    # client_uuids bereits uebernommener Feld-Notizen (Outbox-Idempotenz): Notizen haben keine eigene Zeile.
+    notiz_client_uuids: Mapped[list] = mapped_column(JSONB, nullable=False, default=list, server_default="[]")
     erstellt_von: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)
 
 
@@ -93,4 +95,6 @@ class BautagebuchBehinderung(TimestampMixin, Base):
     aufgabe_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("projekt_aufgaben.id", ondelete="SET NULL"), nullable=True
     )
+    # Idempotenz der Feld-Outbox: gleiche client_uuid im Projekt = derselbe Datensatz.
+    client_uuid: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
     erstellt_von: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)
