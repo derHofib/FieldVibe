@@ -51,7 +51,7 @@ function MeineZeitplaeneMobil() {
             {liste.map((projekt, i) => (
               <FeldZeile
                 key={projekt.id}
-                onClick={() => navigate(`/projekte/${projekt.id}/zeitplan`)}
+                onClick={() => navigate(`/projekte/${projekt.id}`)}
                 kachel={<FeldKachel icon={CalendarRange} />}
                 titel={projekt.name}
                 unter={

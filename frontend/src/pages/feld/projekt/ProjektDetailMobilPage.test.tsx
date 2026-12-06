@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ApiError } from "../../../api/client";
 import { ProjektDetailMobilPage } from "./ProjektDetailMobilPage";
 
 const mocks = vi.hoisted(() => ({
@@ -20,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   aufgabeUpdate: vi.fn(),
   queueNotiz: vi.fn(),
   blob: vi.fn(),
+  projektGet: vi.fn(),
   recht: true,
 }));
 
@@ -37,7 +39,7 @@ vi.mock("../../../api/projektAkte", async (orig) => ({
   },
 }));
 vi.mock("../../../api/endpoints", () => ({
-  projekteApi: { get: vi.fn() },
+  projekteApi: { get: (...a: unknown[]) => mocks.projektGet(...a) },
   projektAufgabenApi: { list: (...a: unknown[]) => mocks.aufgabenListe(...a), update: (...a: unknown[]) => mocks.aufgabeUpdate(...a) },
 }));
 vi.mock("../../../context/AuthContext", () => ({
@@ -182,9 +184,18 @@ describe("ProjektDetailMobilPage (Feld-App)", () => {
     await waitFor(() => expect(screen.getByTestId("ort")).toHaveTextContent("/projekte/P-0012"));
   });
 
-  it("ohne Recht projekte.sehen weiter auf den Zeitplan", async () => {
+  it("ohne Recht projekte.sehen: Projektseite statt Weiterleitung, UUID-Aufruf ohne Nummern-Umleitung", async () => {
     mocks.recht = false;
-    rendern("/projekte/p1");
-    await waitFor(() => expect(screen.getByTestId("ort")).toHaveTextContent("/projekte/p1/zeitplan"));
+    mocks.projektGet.mockResolvedValue(PROJEKT);
+    rendern("/projekte/11111111-2222-3333-4444-555555555555");
+    expect(await screen.findByRole("heading", { name: PROJEKT.name })).toBeInTheDocument();
+    expect(mocks.projektGet).toHaveBeenCalledWith("11111111-2222-3333-4444-555555555555");
+    expect(screen.getByTestId("ort")).toHaveTextContent("/projekte/11111111-2222-3333-4444-555555555555");
+  });
+
+  it("404/403 vom Backend zeigt den Fehlerzustand", async () => {
+    mocks.byNummer.mockRejectedValue(new ApiError(404, "Projekt nicht gefunden"));
+    rendern();
+    expect(await screen.findByText(/Projekt nicht gefunden|nicht geladen/i)).toBeInTheDocument();
   });
 });

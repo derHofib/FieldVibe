@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { CalendarRange, ChevronLeft, Layers, MoreHorizontal } from "lucide-react";
-import { Navigate, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 
 import { projekteApi } from "../../../api/endpoints";
 import { ApiError } from "../../../api/client";
@@ -24,23 +24,23 @@ const NUMMER = /^P-\d+$/i;
 const SEGMENT: Record<FeldReiter, string> = { uebersicht: "", plaene: "/plaene", aufgaben: "/aufgaben", tagebuch: "/tagebuch" };
 
 /** Projektseite der Feld-App (`/projekte/:nummerOderId[/:reiter]`): Kopf mit Phase, Nummer, Kunde und Projektleitung,
- * darunter die Chips Übersicht · Pläne · Aufgaben · Tagebuch. Ohne Recht projekte.sehen gibt es nur den Zeitplan. */
+ * darunter die Chips Übersicht · Pläne · Aufgaben · Tagebuch. Auch ohne projekte.sehen lesbar, sofern der Nutzer im Projekt
+ * mitarbeitet -- das Backend liefert dann nur Feld-Daten, sonst 404. */
 export function ProjektDetailMobilPage() {
   const { nummerOderId = "", reiter: reiterParam } = useParams<{ nummerOderId: string; reiter?: string }>();
   const navigate = useNavigate();
   const { hatRecht } = useAuth();
-  const darfSehen = hatRecht("projekte", "sehen");
+  const darfZeitplan = hatRecht("projekte", "sehen") || hatRecht("projekte", "zeitplan_sehen");
 
   const { data: projekt, error, isLoading, refetch } = useQuery({
     queryKey: ["projekt-akte", nummerOderId],
     queryFn: () => (NUMMER.test(nummerOderId) ? projektAkteApi.byNummer(nummerOderId.toUpperCase()) : projekteApi.get(nummerOderId)),
-    enabled: !!nummerOderId && darfSehen,
+    enabled: !!nummerOderId,
     retry: (n, e) => !(e instanceof ApiError && (e.status === 403 || e.status === 404)) && n < 2,
   });
   const plaene = usePlaene(projekt?.id);
   const karten = useEigeneKarten(projekt?.id);
 
-  if (!darfSehen) return <Navigate to={`/projekte/${nummerOderId}/zeitplan`} replace />;
   if (isLoading) return <DetailSkeleton />;
   if (error || !projekt) return <FehlerZustand fehler={error} was="Das Projekt" onErneut={() => void refetch()} />;
 
@@ -66,7 +66,7 @@ export function ProjektDetailMobilPage() {
             </span>
           )}
           eintraege={[
-            { label: "Zeitplan", icon: CalendarRange, onClick: () => navigate(`/projekte/${projekt.id}/zeitplan`) },
+            ...(darfZeitplan ? [{ label: "Zeitplan", icon: CalendarRange, onClick: () => navigate(`/projekte/${projekt.id}/zeitplan`) }] : []),
             { label: "Einsätze im Feed", icon: Layers, onClick: () => navigate(`/feed?projekt_id=${projekt.id}`) },
           ]}
         />
