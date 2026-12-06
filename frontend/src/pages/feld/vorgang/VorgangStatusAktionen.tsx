@@ -56,9 +56,9 @@ export function VorgangStatusAktionen({
     }),
   );
   if (status !== "storniert") {
-    items.push("trenner", { label: "Vorgang stornieren", destruktiv: true, onSelect: async () => {
+    items.push("trenner", { label: "Einsatz stornieren", destruktiv: true, onSelect: async () => {
         // Storno ist im Alltag nicht rückgängig gemeint (verschwindet aus dem Feed), daher nicht ohne Rückfrage.
-        if (!(await bestaetigen({ titel: "Vorgang stornieren?", text: "Der Vorgang verschwindet aus den offenen Vorgängen. Du kannst ihn später über „Status ändern“ wieder öffnen.", bestaetigenLabel: "Stornieren", destruktiv: true }))) return;
+        if (!(await bestaetigen({ titel: "Einsatz stornieren?", text: "Der Einsatz verschwindet aus den offenen Einsätzen. Du kannst ihn später über „Status ändern“ wieder öffnen.", bestaetigenLabel: "Stornieren", destruktiv: true }))) return;
         onWaehle("storniert");
       },
     });

@@ -476,8 +476,8 @@ export function AnlageProfilePage() {
   );
   const eckdaten = (
       <div className="grid grid-cols-2 gap-2.5 @2xl:grid-cols-3">
-        <EckdatenKachel icon={Inbox} label="Vorgänge" wert={String(Object.values(profil.vorgaenge_nach_status).reduce((a, b) => a + b, 0))} zweiteZeile="an dieser Anlage" />
-        <EckdatenKachel icon={Timer} label="Erfasste Zeit" wert={`${formatStundenAlsHHMM(Number(profil.zeiterfassung_stunden_gesamt))} Std.`} zweiteZeile="über alle Vorgänge" />
+        <EckdatenKachel icon={Inbox} label="Einsätze" wert={String(Object.values(profil.vorgaenge_nach_status).reduce((a, b) => a + b, 0))} zweiteZeile="an dieser Anlage" />
+        <EckdatenKachel icon={Timer} label="Erfasste Zeit" wert={`${formatStundenAlsHHMM(Number(profil.zeiterfassung_stunden_gesamt))} Std.`} zweiteZeile="über alle Einsätze" />
         <EckdatenKachel icon={Repeat} label="Anlagentyp" wert={profil.anlagentyp ?? "–"} zweiteZeile={profil.anlagentyp ? "Betriebsmittel" : "nicht angegeben"} />
       </div>
   );
@@ -532,9 +532,9 @@ export function AnlageProfilePage() {
         </p>
       </Karte>
 
-      <Karte titel="Vorgänge">
+      <Karte titel="Einsätze">
         {profil.vorgaenge.length === 0 ? (
-          <EmptyState icon={Inbox} text="Keine Vorgänge." className="py-4" />
+          <EmptyState icon={Inbox} text="Keine Einsätze." className="py-4" />
         ) : (
           <div className="divide-y-[0.5px] divide-sep">
             {profil.vorgaenge.map((v) => (
@@ -835,9 +835,9 @@ export function AnlageProfilePage() {
 
       {profil.objekttyp !== "kundenanlage" && materialAktiv && <MaterialInLager lagerId={id!} />}
 
-      <Karte titel="Vorgänge">
+      <Karte titel="Einsätze">
         {profil.vorgaenge.length === 0 ? (
-          <EmptyState icon={Inbox} text="Keine Vorgänge." className="py-4" />
+          <EmptyState icon={Inbox} text="Keine Einsätze." className="py-4" />
         ) : (
           <div className="divide-y-[0.5px] divide-sep">
             {profil.vorgaenge.map((v) => (

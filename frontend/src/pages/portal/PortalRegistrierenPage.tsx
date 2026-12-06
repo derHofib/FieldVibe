@@ -25,7 +25,7 @@ export function PortalRegistrierenPage() {
     try {
       const tokens = await kundenportalAuthApi.registrieren(token, name, password);
       await loginMitToken(tokens);
-      navigate("/portal/vorgaenge", { replace: true });
+      navigate("/portal/auftraege", { replace: true });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Registrierung fehlgeschlagen");
     } finally {

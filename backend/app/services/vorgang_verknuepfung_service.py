@@ -146,6 +146,16 @@ async def vorgaenge_des_auftrags_mitziehen(
 # --- Anreicherung + Ausblendung ---------------------------------------------
 
 
+async def einsaetze_je_auftrag(session: AsyncSession, auftrag_ids) -> dict[UUID, int]:
+    """Anzahl nicht geloeschter Einsaetze je Auftrag (stornierte zaehlen mit, wie vorgaenge_gesamt)."""
+    zeilen = await session.execute(
+        select(Vorgang.auftrag_id, func.count(Vorgang.id))
+        .where(Vorgang.auftrag_id.in_(auftrag_ids), Vorgang.geloescht_am.is_(None))
+        .group_by(Vorgang.auftrag_id)
+    )
+    return {z[0]: z[1] for z in zeilen}
+
+
 async def als_read(session: AsyncSession, auth, vorgaenge: list[Vorgang]) -> list[VorgangRead]:
     """ORM-Vorgaenge -> VorgangRead mit projekt_name/auftrag_titel/Eigenstaendig-
     Feldern, im Batch (je eine Abfrage fuer Projekte, Auftraege, Nutzernamen,
@@ -162,9 +172,16 @@ async def als_read(session: AsyncSession, auth, vorgaenge: list[Vorgang]) -> lis
         zeilen = await session.execute(select(Projekt.id, Projekt.name).where(Projekt.id.in_(projekt_ids)))
         projekt_namen = {z[0]: z[1] for z in zeilen}
     auftrag_titel: dict[UUID, str] = {}
+    auftrag_nummern: dict[UUID, str] = {}
+    einsaetze_gesamt: dict[UUID, int] = {}
     if auftrag_ids:
-        zeilen = await session.execute(select(Auftrag.id, Auftrag.titel).where(Auftrag.id.in_(auftrag_ids)))
-        auftrag_titel = {z[0]: z[1] for z in zeilen}
+        zeilen = await session.execute(
+            select(Auftrag.id, Auftrag.titel, Auftrag.auftragsnummer).where(Auftrag.id.in_(auftrag_ids))
+        )
+        for auftrag_id, titel, nummer in zeilen:
+            auftrag_titel[auftrag_id] = titel
+            auftrag_nummern[auftrag_id] = nummer
+        einsaetze_gesamt = await einsaetze_je_auftrag(session, auftrag_ids)
 
     user_namen: dict[UUID, str] = {}
     von_ids = {v.verknuepfung_eigenstaendig_von for v in vorgaenge if v.verknuepfung_eigenstaendig_von}
@@ -202,6 +219,8 @@ async def als_read(session: AsyncSession, auth, vorgaenge: list[Vorgang]) -> lis
         else:
             read.projekt_name = projekt_namen.get(vorgang.projekt_id) if vorgang.projekt_id else None
             read.auftrag_titel = auftrag_titel.get(vorgang.auftrag_id) if vorgang.auftrag_id else None
+            read.auftragsnummer = auftrag_nummern.get(vorgang.auftrag_id) if vorgang.auftrag_id else None
+            read.auftrag_einsaetze_gesamt = einsaetze_gesamt.get(vorgang.auftrag_id, 0) if vorgang.auftrag_id else 0
             if vorgang.verknuepfung_eigenstaendig_von:
                 read.verknuepfung_eigenstaendig_von_name = user_namen.get(vorgang.verknuepfung_eigenstaendig_von)
         read.darf_eigenstaendig_setzen = vorgang.id in darf_ids

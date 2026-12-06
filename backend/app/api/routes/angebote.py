@@ -44,7 +44,7 @@ from app.schemas.angebot import (
 )
 from app.schemas.email import EmailLogRead, EmailMitAnhangSenden
 from app.schemas.leistungsort import kunden_referenz_bereinigen
-from app.services import leistungsort_service, papierkorb_service
+from app.services import angebot_service, auftrag_service, leistungsort_service, papierkorb_service
 from app.services.angebot_service import (
     apply_status_transition,
     effektiver_mwst_satz,
@@ -221,6 +221,14 @@ async def create_angebot(
     session: AsyncSession = Depends(get_db),
 ) -> AngebotRead:
     await _validate_kunde_vorgang(session, auth, body.kunde_id, body.vorgang_id)
+    if body.auftrag_id is not None:
+        auftrag = await auftrag_service.require_auftrag(session, auth, body.auftrag_id)
+        if body.vorgang_id is not None:
+            vorgang = await session.get(Vorgang, body.vorgang_id)
+            if vorgang is not None and vorgang.auftrag_id != auftrag.id:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Der Einsatz gehört nicht zu diesem Auftrag"
+                )
     mandant = await session.get(Mandant, auth.mandant_id)
 
     kunden_referenz, leistungsort = await _referenz_und_leistungsort(session, body.kunde_id, body.vorgang_id)
@@ -236,6 +244,7 @@ async def create_angebot(
         mandant_id=auth.mandant_id,
         kunde_id=body.kunde_id,
         vorgang_id=body.vorgang_id,
+        auftrag_id=body.auftrag_id,
         kunden_referenz=kunden_referenz,
         leistungsort=leistungsort,
         angebotsnummer=angebotsnummer,
@@ -251,6 +260,7 @@ async def create_angebot(
         session.add(p)
     await session.flush()
     await session.refresh(angebot)
+    await angebot_service.auftrag_status_nach_angebot(session, angebot, "angelegt")
     return await to_read_model(session, angebot)
 
 
@@ -349,6 +359,7 @@ async def create_angebot_from_maengel(
 
     await session.flush()
     await session.refresh(angebot)
+    await angebot_service.auftrag_status_nach_angebot(session, angebot, "angelegt")
     return await to_read_model(session, angebot)
 
 
@@ -443,6 +454,7 @@ async def _angebot_aus_bedarfen(
 
     await session.flush()
     await session.refresh(angebot)
+    await angebot_service.auftrag_status_nach_angebot(session, angebot, "angelegt")
     return angebot
 
 
@@ -543,6 +555,7 @@ async def create_angebot_from_vorgang(
         session.add(angebot)
         await session.flush()
         await session.refresh(angebot)
+        await angebot_service.auftrag_status_nach_angebot(session, angebot, "angelegt")
         return await to_read_model(session, angebot)
 
     angebot = await _angebot_aus_bedarfen(session, auth, bedarfe, body.gueltig_bis)

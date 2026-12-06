@@ -112,7 +112,7 @@ export function ArbeitszeitInhalt({
           <button
             onClick={() => startTimerMutation.mutate()}
             disabled={startTimerMutation.isPending || !!timerLaeuftAnderswo}
-            title={timerLaeuftAnderswo ? "Es läuft bereits ein Timer für einen anderen Vorgang" : ""}
+            title={timerLaeuftAnderswo ? "Es läuft bereits ein Timer für einen anderen Einsatz" : ""}
             className="btn-touch btn-ap-primary shrink-0 px-3 py-1.5 text-sekundaer"
           >
             Zeit starten

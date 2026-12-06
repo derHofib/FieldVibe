@@ -44,7 +44,14 @@ from app.schemas.rechnung import (
     RechnungZahlungCreate,
 )
 from app.schemas.leistungsort import kunden_referenz_bereinigen
-from app.services import leistungsort_service, papierkorb_service, rechnungsart_service, steuer_service, storage_service
+from app.services import (
+    auftrag_service,
+    leistungsort_service,
+    papierkorb_service,
+    rechnungsart_service,
+    steuer_service,
+    storage_service,
+)
 from app.services.audit_service import log_action
 from app.services.audit_service import export_protokollieren
 from app.services.csv_service import csv_response
@@ -388,15 +395,28 @@ async def export_rechnungen_csv(
     ],
 )
 async def list_abrechenbare_vorgaenge(
-    kunde_id: UUID = Query(...),
+    kunde_id: UUID | None = Query(default=None),
+    auftrag_id: UUID | None = Query(default=None),
     auth: AuthContext = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
 ) -> list[AbrechenbarerVorgang]:
     """Auswahlliste fuer "Vorgang hinzufuegen". Dieselben Kriterien wie die
     Vorschlaege (positionen_vorschlaege_fuer_vorgang) -- eine Query je Quelle
     gruppiert ueber alle Vorgaenge des Kunden statt eine je Vorgang. Ein
-    Vorgang erscheint bei offenen Stunden ODER offenem Material."""
-    await require_kunde_zugriff(session, auth, kunde_id, "Kunde nicht gefunden")
+    Vorgang erscheint bei offenen Stunden ODER offenem Material. Eins von kunde_id/auftrag_id ist Pflicht; mit
+    auftrag_id nur die Einsaetze dieses Auftrags."""
+    if kunde_id is None and auftrag_id is None:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="kunde_id oder auftrag_id angeben")
+    if kunde_id is not None:
+        await require_kunde_zugriff(session, auth, kunde_id, "Kunde nicht gefunden")
+    vorgang_bedingungen = [Vorgang.geloescht_am.is_(None)]
+    if kunde_id is not None:
+        vorgang_bedingungen.append(Vorgang.kunde_id == kunde_id)
+    if auftrag_id is not None:
+        auftrag = await auftrag_service.require_auftrag(session, auth, auftrag_id)
+        if auftrag.kunde_id is not None:
+            await require_kunde_zugriff(session, auth, auftrag.kunde_id, "Auftrag nicht gefunden")
+        vorgang_bedingungen.append(Vorgang.auftrag_id == auftrag_id)
     dauer = func.extract("epoch", Zeiterfassung.ende_at - Zeiterfassung.start_at)
     ohne_svs = func.coalesce(func.sum(case((Zeiterfassung.lv_position_id.is_(None), dauer), else_=0)), 0)
     mit_svs = func.coalesce(func.sum(case((Zeiterfassung.lv_position_id.is_not(None), dauer), else_=0)), 0)
@@ -404,8 +424,7 @@ async def list_abrechenbare_vorgaenge(
         select(Vorgang.id, Vorgang.vorgangsnummer, Vorgang.titel, ohne_svs, mit_svs)
         .join(Zeiterfassung, Zeiterfassung.vorgang_id == Vorgang.id)
         .where(
-            Vorgang.kunde_id == kunde_id,
-            Vorgang.geloescht_am.is_(None),
+            *vorgang_bedingungen,
             Zeiterfassung.kategorie == "auftrag",
             Zeiterfassung.abrechenbar.is_(True),
             Zeiterfassung.ende_at.is_not(None),
@@ -424,8 +443,7 @@ async def list_abrechenbare_vorgaenge(
         )
         .join(MaterialVerwendung, MaterialVerwendung.vorgang_id == Vorgang.id)
         .where(
-            Vorgang.kunde_id == kunde_id,
-            Vorgang.geloescht_am.is_(None),
+            *vorgang_bedingungen,
             MaterialVerwendung.abrechnungsstatus == "offen",
         )
         .group_by(Vorgang.id, Vorgang.vorgangsnummer, Vorgang.titel)
@@ -586,6 +604,17 @@ async def create_rechnung(
             kunde = await session.get(Kunde, empfaenger_id)
             await require_kunde_zugewiesen(session, auth, empfaenger_id)
 
+    if body.auftrag_id is not None:
+        try:
+            auftrag = await auftrag_service.require_auftrag(session, auth, body.auftrag_id)
+        except HTTPException as exc:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Auftrag nicht gefunden oder gehört nicht zum eigenen Mandanten",
+            ) from exc
+        if vorgang is not None and vorgang.auftrag_id != auftrag.id:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Vorgang gehört nicht zum Auftrag")
+
     kunden_referenz, leistungsort = None, None
     if vorgang is not None:
         kunden_referenz, leistungsort = await leistungsort_service.kunden_referenz_und_leistungsort(
@@ -610,6 +639,7 @@ async def create_rechnung(
         mandant_id=auth.mandant_id,
         kunde_id=kunde.id,
         vorgang_id=body.vorgang_id,
+        auftrag_id=body.auftrag_id,
         rechnungsnummer=rechnungsnummer,
         kunden_referenz=kunden_referenz,
         leistungsort=leistungsort,

@@ -379,7 +379,7 @@ export function OfficeRechnungenPage() {
             icon={bereich === "rechnungen" ? Receipt : FileCheck2}
             text={
               bereich === "rechnungen"
-                ? "Keine Rechnungen vorhanden. Rechnungen entstehen aus Vorgängen oder werden hier neu angelegt."
+                ? "Keine Rechnungen vorhanden. Rechnungen entstehen aus Einsätzen oder werden hier neu angelegt."
                 : "Keine Angebote vorhanden. Angebote entstehen aus Mängeln oder werden hier neu angelegt."
             }
             action={

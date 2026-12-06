@@ -165,7 +165,8 @@ async def test_auftrag_entfernen_behaelt_projekt(umgebung):
     v = await u.vorgang(auftrag_id=u.auftrag_a["id"])
     r = await _patch(u, f"/api/vorgaenge/{v['id']}", auftrag_id=None)
     assert r.status_code == 200
-    assert r.json()["auftrag_id"] is None and r.json()["projekt_id"] == u.projekt_a["id"]
+    # Jeder Einsatz hat einen Auftrag: "entfernen" loest ihn in einen neuen eigenen Auftrag heraus.
+    assert r.json()["auftrag_id"] not in (None, u.auftrag_a["id"]) and r.json()["projekt_id"] == u.projekt_a["id"]
 
 
 @pytest.mark.asyncio
@@ -210,9 +211,10 @@ async def test_zuordnungswechsel_an_eigenstaendigem_vorgang_409(umgebung):
 @pytest.mark.asyncio
 async def test_eigenstaendig_endpoint_felder_events_und_400(umgebung):
     u = umgebung
+    # Ein Vorgang ohne Zuordnung existiert nicht mehr (Trigger legt einen eigenen Auftrag an): kein 400 mehr.
     ohne = await u.vorgang()
     r = await u.client.post(f"/api/vorgaenge/{ohne['id']}/eigenstaendig", headers=u.h, json={"eigenstaendig": True})
-    assert r.status_code == 400
+    assert r.status_code == 200
 
     v = await u.vorgang(auftrag_id=u.auftrag_a["id"])
     r = await u.client.post(f"/api/vorgaenge/{v['id']}/eigenstaendig", headers=u.h, json={"eigenstaendig": True})
@@ -342,7 +344,9 @@ async def test_mandantentrennung_fremdes_projekt_und_auftrag(umgebung, make_mand
 async def test_verknuepfung_inhalt(umgebung):
     u = umgebung
     ohne = await u.vorgang()
-    assert (await _get(u, f"/api/vorgaenge/{ohne['id']}/verknuepfung")).status_code == 404
+    r_ohne = await _get(u, f"/api/vorgaenge/{ohne['id']}/verknuepfung")
+    assert r_ohne.status_code == 200 and r_ohne.json()["projekt"] is None
+    assert r_ohne.json()["auftrag"]["id"] == ohne["auftrag_id"]
 
     eltern = await u.vorgang(auftrag_id=u.auftrag_a["id"], titel="Eltern")
     kind = await u.vorgang(auftrag_id=u.auftrag_a["id"], titel="Kind", parent_vorgang_id=eltern["id"])
@@ -402,12 +406,12 @@ async def test_verknuepfung_inhalt(umgebung):
     assert schritt["ref_typ"] == "auftrag" and schritt["ref_label"] == "Auftrag B"
     assert "Auftrag A" in schritt["zusatz"]
 
-    # Vorgang nur am Projekt (ohne Auftrag): Geschwister = andere ohne Auftrag am Projekt.
+    # Vorgang nur am Projekt: hat jetzt einen eigenen Auftrag, Geschwister = nur er selbst.
     direkt1 = await u.vorgang(projekt_id=u.projekt_a["id"], titel="d1")
     await u.vorgang(projekt_id=u.projekt_a["id"], titel="d2")
     d = (await _get(u, f"/api/vorgaenge/{direkt1['id']}/verknuepfung")).json()
-    assert d["auftrag"] is None and len(d["geschwister"]) == 2
-    assert d["rueckmeldung"]["arbeitszeit_sekunden_auftrag"] is None
+    assert d["auftrag"]["titel"] == "d1" and [g["id"] for g in d["geschwister"]] == [direkt1["id"]]
+    assert d["rueckmeldung"]["arbeitszeit_sekunden_auftrag"] == 0
 
 
 @pytest.mark.asyncio
@@ -428,7 +432,8 @@ async def test_auftrag_und_projekt_zaehler(umgebung):
     assert liste[u.auftrag_frei["id"]]["projekt_name"] is None
 
     p = (await _get(u, f"/api/projekte/{u.projekt_a['id']}")).json()
-    assert p["anzahl_auftraege"] == 1
+    # Auftrag A plus der automatisch angelegte Auftrag des losen Vorgangs im Projekt.
+    assert p["anzahl_auftraege"] == 2
     assert p["anzahl_vorgaenge"] == 4  # inkl. der Vorgaenge in Auftraegen
     assert p["anzahl_offen"] == 2 and p["anzahl_ueberfaellig"] == 1
     pl = {x["id"]: x for x in (await _get(u, "/api/projekte")).json()}

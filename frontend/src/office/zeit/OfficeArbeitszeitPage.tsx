@@ -394,7 +394,7 @@ export function OfficeArbeitszeitPage() {
                           <tr className="text-left text-sekundaer text-label2">
                             <th className="py-1 pr-3 font-medium">Von–Bis</th>
                             <th className="py-1 pr-3 text-right font-medium">Dauer</th>
-                            <th className="py-1 pr-3 font-medium">Vorgang / Kategorie</th>
+                            <th className="py-1 pr-3 font-medium">Einsatz / Kategorie</th>
                             <th className="py-1 pr-3 font-medium">Tätigkeit</th>
                             <th className="py-1 font-medium">Status</th>
                           </tr>

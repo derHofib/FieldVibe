@@ -13,6 +13,8 @@ class TechnikerOffeneVorgaenge(BaseModel):
 
 class VorgangKennzahlen(BaseModel):
     offene_vorgaenge_gesamt: int
+    # Offene Auftraege (Status Angebot, Offen, In Arbeit; wie die Listen-Option nur_offen) im Sichtbereich des Nutzers.
+    offene_auftraege_gesamt: int = 0
     offene_vorgaenge_je_techniker: list[TechnikerOffeneVorgaenge]
     # None, wenn im betrachteten Zeitraum kein Vorgang abgeschlossen wurde --
     # ein Durchschnitt ueber 0 Werte waere sonst irrefuehrend 0.0 statt "keine

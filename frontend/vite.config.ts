@@ -36,6 +36,10 @@ export default defineConfig({
           { src: "/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
         ],
       },
+      // Das Haupt-Bundle liegt knapp ueber dem Workbox-Standardlimit von 2 MiB;
+      // ab vite-plugin-pwa 2 bricht der Build dann ab, statt die Datei still
+      // aus dem Precache zu lassen. Ohne Precache startet die PWA offline nicht.
+      workbox: { maximumFileSizeToCacheInBytes: 4 * 1024 * 1024 },
       devOptions: {
         enabled: true,
       },

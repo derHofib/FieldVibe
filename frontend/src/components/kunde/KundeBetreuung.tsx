@@ -73,7 +73,7 @@ export function KundeBetreuung({
       {haupt && (
         <div className="mt-2 flex items-start gap-2 rounded-[var(--radius-ap-md)] bg-tintbg px-3 py-2 text-sekundaer text-label">
           <Info size={16} strokeWidth={2} className="mt-0.5 shrink-0 text-tint" aria-hidden="true" />
-          <p>Neue Vorgänge für diesen Kunden werden automatisch {haupt.name} zugewiesen.</p>
+          <p>Neue Einsätze für diesen Kunden werden automatisch {haupt.name} zugewiesen.</p>
         </div>
       )}
       {kannVerwalten && offen && <BetreuungSheet kundeId={kundeId} bisher={betreuung} onClose={() => setOffen(false)} />}
@@ -193,7 +193,7 @@ export function BetreuungSheet({
         )}
         {verlust.map((b) => (
           <p key={b.user_id} role="alert" className="rounded-[var(--radius-ap-md)] bg-st-arbeit-bg px-3 py-2 text-sekundaer text-st-arbeit">
-            {b.name} sieht nur betreute Kunden und sieht diesen Kunden und seine Vorgänge danach nicht mehr.
+            {b.name} sieht nur betreute Kunden und sieht diesen Kunden und seine Einsätze danach nicht mehr.
           </p>
         ))}
         {speichern.isError && (
@@ -203,7 +203,7 @@ export function BetreuungSheet({
           />
         )}
         <AbschnittsFusszeile>
-          Der Stern markiert den Hauptbetreuer. Neue Vorgänge des Kunden werden ihm automatisch zugewiesen.
+          Der Stern markiert den Hauptbetreuer. Neue Einsätze des Kunden werden ihm automatisch zugewiesen.
         </AbschnittsFusszeile>
       </div>
     </Sheet>

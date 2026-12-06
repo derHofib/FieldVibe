@@ -138,10 +138,9 @@ ENTITY_REGISTRY: dict[str, EntityKind] = {
     "pruefmittel": EntityKind(Pruefmittel, "bezeichnung"),
     "projekt": EntityKind(Projekt, "name", (("projekt_aufgabe", "projekt_id"),)),
     "projekt_aufgabe": EntityKind(ProjektAufgabe, "titel", (("projekt_aufgabe", "eltern_aufgabe_id"),)),
-    # KEIN Cascade-Eintrag fuer vorgang: Vorgang.auftrag_id ist rein
-    # referenziell, gleiches Prinzip wie projekt oben (Vorgang.projekt_id
-    # wird beim Loeschen eines Projekts ebenfalls nicht mitgerissen).
-    "auftrag": EntityKind(Auftrag, "titel"),
+    # Seit 0131 gehoert jeder Vorgang (Einsatz) zu seinem Auftrag (NOT NULL): wer den Auftrag loescht, nimmt die
+    # Einsaetze mit, sonst blieben sie an einem geloeschten Auftrag haengen und liessen sich nicht mehr oeffnen.
+    "auftrag": EntityKind(Auftrag, "titel", (("vorgang", "auftrag_id"),)),
     "lieferant": EntityKind(
         Lieferant, "name", (("bestellung", "lieferant_id"), ("eingangsrechnung", "lieferant_id"))
     ),
@@ -345,6 +344,12 @@ async def restore(
         return None
     obj.geloescht_am = None
     obj.geloescht_von = None
+    if entity_typ == "vorgang":
+        # Ein wiederhergestellter Einsatz braucht seinen Auftrag (sonst 404 beim Oeffnen).
+        auftrag = await session.get(Auftrag, obj.auftrag_id)
+        if auftrag is not None and auftrag.geloescht_am is not None:
+            auftrag.geloescht_am = None
+            auftrag.geloescht_von = None
     if entity_typ == "rechnung":
         await zeiterfassung_wieder_sperren_fuer_rechnung(
             session, rechnung_id=entity_id, geaendert_von=actor_user_id

@@ -37,7 +37,7 @@ const TYP_LABEL = { phase: "Phase", schritt: "Schritt", meilenstein: "Meilenstei
 export function balkenBeschreibung(e: ZeitplanElement, z: Zeitraum): string {
   const bereich = e.typ === "meilenstein" ? formatKurz(z.start) : formatBereich(formatTag(z.start), formatTag(z.ende));
   const extra = [
-    e.vorgang ? `Vorgang ${e.vorgang.vorgangsnummer}` : null,
+    e.vorgang ? `Einsatz ${e.vorgang.vorgangsnummer}` : null,
     e.partner ? `Fremdgewerk ${e.partner.name}` : null,
     e.bestellung ? `Lieferung ${e.bestellung.bestellnummer}` : null,
   ].filter(Boolean);
@@ -199,7 +199,7 @@ export function GanttBalken({
           )}
           {vorgangDot && element.vorgang && (
             <circle cx={x + 10} cy={cy} r={4.5} strokeWidth={1.5} className={`${DOT_FUELLUNG[vorgangDot]} stroke-white`} pointerEvents="all">
-              <title>{`Vorgang ${element.vorgang.vorgangsnummer} · ${element.vorgang.titel} (${VORGANG_STATUS_LABEL[element.vorgang.status]})`}</title>
+              <title>{`Einsatz ${element.vorgang.vorgangsnummer} · ${element.vorgang.titel} (${VORGANG_STATUS_LABEL[element.vorgang.status]})`}</title>
             </circle>
           )}
           {imBalken && (

@@ -69,6 +69,10 @@ class TerminRead(BaseModel):
     pause_minuten: int | None
     created_at: datetime
     updated_at: datetime
+    # Nur in der Terminliste/-detail befuellt (Dispo-Bloecke "A-00051 · Einsatztitel"); None ohne Auftragsbezug oder
+    # bei eigenstaendig gefuehrten Einsaetzen fuer Nutzer ohne das Recht.
+    auftrag_id: UUID | None = None
+    auftragsnummer: str | None = None
 
 
 class TerminWarnung(BaseModel):

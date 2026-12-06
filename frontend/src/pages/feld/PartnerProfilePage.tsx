@@ -645,7 +645,7 @@ function ZugewieseneVorgaenge({ partnerId }: { partnerId: string }) {
   if (!vorgaenge || vorgaenge.length === 0) return null;
 
   return (
-    <Karte titel="Zugewiesene Vorgänge">
+    <Karte titel="Zugewiesene Einsätze">
       <div className="space-y-2">
         {vorgaenge.map((v) => (
           <button
@@ -742,7 +742,7 @@ export function PartnerProfilePage({
         <EckdatenKachel icon={Briefcase} label="Gewerk" wert={<span className="truncate">{partner.gewerk || "–"}</span>} zweiteZeile="Fachbereich" />
         <EckdatenKachel icon={Phone} label="Telefon" wert={<span className="truncate">{partner.telefon || "–"}</span>} zweiteZeile={partner.email ?? "keine E-Mail hinterlegt"} />
         <EckdatenKachel icon={Users} label="Ansprechpartner" wert={String(partner.ansprechpartner.length)} zweiteZeile="beim Partner" />
-        <EckdatenKachel icon={ShieldAlert} label="Status" wert={partner.aktiv ? "Aktiv" : "Inaktiv"} zweiteZeile={partner.aktiv ? "kann Vorgänge erhalten" : "pausiert"} />
+        <EckdatenKachel icon={ShieldAlert} label="Status" wert={partner.aktiv ? "Aktiv" : "Inaktiv"} zweiteZeile={partner.aktiv ? "kann Einsätze erhalten" : "pausiert"} />
       </div>
 
       <Stammdaten partnerId={id!} />

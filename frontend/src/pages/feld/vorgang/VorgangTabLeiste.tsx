@@ -15,7 +15,7 @@ export function VorgangTabLeiste({
   return (
     <div
       role="tablist"
-      aria-label="Vorgangs-Abschnitte"
+      aria-label="Einsatz-Abschnitte"
       className="scrollbar-none -mx-3 flex gap-4 overflow-x-auto border-b-[0.5px] border-sep px-3 text-fliess"
     >
       {abschnitte.map((a) => {

@@ -148,14 +148,14 @@ describe("VorgangKopf", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ganze Seite" }));
     expect(props.onGanzeSeite).toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Weitere Aktionen" }));
-    expect(screen.getByRole("menuitem", { name: /Vorgang löschen/ })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: /Einsatz löschen/ })).toBeTruthy();
     expect(screen.getByRole("menuitem", { name: /Link kopieren/ })).toBeTruthy();
     expect(screen.getByRole("menuitem", { name: /Kunde \/ Anlage ändern/ })).toBeTruthy();
   });
 
-  it("blendet 'Vorgang löschen' ohne Recht aus", () => {
+  it("blendet 'Einsatz löschen' ohne Recht aus", () => {
     rendern({}, { kannLoeschen: false });
     fireEvent.click(screen.getByRole("button", { name: "Weitere Aktionen" }));
-    expect(screen.queryByRole("menuitem", { name: /Vorgang löschen/ })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: /Einsatz löschen/ })).toBeNull();
   });
 });

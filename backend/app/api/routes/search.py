@@ -20,7 +20,7 @@ from app.models.user import User
 from app.models.vor_ort_kontakt import VorOrtKontakt
 from app.models.vorgang import Vorgang
 from app.schemas.search import SearchHit, SearchKategorie, SearchResponse
-from app.services import berechtigung_service
+from app.services import auftrag_service, berechtigung_service, vorgang_verknuepfung_service
 from app.services.angebot_service import summen as angebot_summen
 from app.services.rechnung_service import brutto_sql
 from app.services.telefonat_service import sichtbar_query as telefonat_sichtbar_query
@@ -109,8 +109,10 @@ async def search(
     erlaubt: set[str] = {"kunde", "anlage", "vorgang", "tag"}
     if await _darf_rechnungen_sehen(session, auth):
         erlaubt |= {"rechnung", "angebot"}
+    if await berechtigung_service.hat_recht(session, auth, "vorgaenge", "sehen"):
+        erlaubt.add("auftrag")
     if await berechtigung_service.hat_recht(session, auth, "projekte", "sehen"):
-        erlaubt |= {"auftrag", "projekt"}
+        erlaubt.add("projekt")
     erlaubt.add("telefonat")  # Rechte je Bezug in telefonat_sichtbar_query
     # Kontakte vor Ort folgen dem Kunden: gleiches Gate wie die Kundenliste.
     if await berechtigung_service.hat_recht(session, auth, "kunden", "sehen"):
@@ -183,12 +185,14 @@ async def search(
         ]
 
     if "vorgang" in erlaubt:
+        darf_zuordnung = await vorgang_verknuepfung_service.hat_eigenstaendig_recht(session, auth)
         # Volltextsuche (Titel/Beschreibung/Kommentare) ODER Trigram-Treffer
         # auf die Vorgangsnummer, damit "V-1002" genauso funktioniert wie ein
         # Stichwort aus dem Chat.
         stmt = (
-            select(Vorgang, Kunde.name, User.name)
+            select(Vorgang, Kunde.name, User.name, Auftrag.auftragsnummer)
             .select_from(Vorgang)
+            .outerjoin(Auftrag, Auftrag.id == Vorgang.auftrag_id)
             .outerjoin(Kunde, Kunde.id == Vorgang.kunde_id)
             .outerjoin(User, User.id == Vorgang.zugewiesener_user_id)
             .where(
@@ -222,8 +226,11 @@ async def search(
                 status=v.status,
                 kunde_name=kunde_name,
                 zusatz=user_name,
+                # Eigenstaendig gefuehrte Einsaetze verraten ihren Auftrag nur mit dem entsprechenden Recht.
+                auftrag_id=v.auftrag_id if darf_zuordnung or not v.verknuepfung_eigenstaendig else None,
+                auftragsnummer=nummer if darf_zuordnung or not v.verknuepfung_eigenstaendig else None,
             )
-            for v, kunde_name, user_name in (await session.execute(stmt)).all()
+            for v, kunde_name, user_name, nummer in (await session.execute(stmt)).all()
         ]
 
     if "rechnung" in erlaubt:
@@ -328,23 +335,33 @@ async def search(
             select(Auftrag, Kunde.name)
             .select_from(Auftrag)
             .outerjoin(Kunde, Kunde.id == Auftrag.kunde_id)
-            .where(Auftrag.titel.ilike(muster, escape="\\"), Auftrag.geloescht_am.is_(None))
+            .where(
+                or_(
+                    Auftrag.titel.ilike(muster, escape="\\"),
+                    Auftrag.auftragsnummer.ilike(muster, escape="\\"),
+                    Kunde.name.ilike(muster, escape="\\"),
+                ),
+                Auftrag.geloescht_am.is_(None),
+            )
         )
-        if kunde_ids is not None:
-            # Auftraege ohne Kunde bleiben fuer Eingeschraenkte sichtbar, wie in der Liste.
-            stmt = stmt.where(or_(Auftrag.kunde_id.is_(None), Auftrag.kunde_id.in_(kunde_ids)))
+        auftrag_klausel = await auftrag_service.sichtbarkeits_klausel(session, auth)
+        if auftrag_klausel is not None:
+            stmt = stmt.where(auftrag_klausel)
         if nur_offen:
-            stmt = stmt.where(Auftrag.status.not_in(["abgeschlossen", "storniert"]))
+            stmt = stmt.where(Auftrag.status.in_(auftrag_service.OFFENE_AUFTRAG_STATUS))
         if seit_ab:
             stmt = stmt.where(Auftrag.updated_at >= seit_ab)
         anzahl["auftrag"] = await _anzahl(session, stmt, Auftrag.id)
-        stmt = stmt.order_by(func.similarity(Auftrag.titel, q).desc(), Auftrag.id).limit(limit).offset(offset)
+        stmt = stmt.order_by(
+            _exakt_zuerst(Auftrag.auftragsnummer, q), func.similarity(Auftrag.titel, q).desc(), Auftrag.id
+        ).limit(limit).offset(offset)
         treffer += [
             SearchHit(
                 kategorie="auftrag",
                 id=a.id,
                 titel=a.titel,
                 subtitel=a.status,
+                nummer=a.auftragsnummer,
                 status=a.status,
                 kunde_name=kunde_name,
             )

@@ -66,11 +66,11 @@ export function GanttLegende() {
             }
             label="Lieferung (Datum aus Bestellung, nicht verschiebbar)"
           />
-          <Eintrag symbol={<span className="h-2.5 w-2.5 rounded-full border-[1.5px] border-label bg-card" />} label="Dispo-Termin des Vorgangs" />
+          <Eintrag symbol={<span className="h-2.5 w-2.5 rounded-full border-[1.5px] border-label bg-card" />} label="Dispo-Termin des Einsatzes" />
           <Eintrag symbol={<span className="h-2.5 w-2.5 rounded-full border-[1.5px] border-card bg-st-fehlt-dot" />} label="Termin außerhalb des Plans" />
           <Eintrag
             symbol={<span className="h-3 w-3 rounded-full border-[1.5px] border-white bg-st-arbeit-dot shadow-[0_0_0_0.5px_var(--sepstrong)]" />}
-            label="Verknüpfter Vorgang (Farbe = Status)"
+            label="Verknüpfter Einsatz (Farbe = Status)"
           />
           {(["ende_anfang", "anfang_anfang", "ende_ende"] as const).map((art) => (
             <Eintrag key={art} symbol={<ArtSymbol art={art} />} label={`${ART_LABEL[art]}: ${ART_ERKLAERUNG[art]}`} />

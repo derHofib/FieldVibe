@@ -152,8 +152,8 @@ export function KopfDialoge({
       {showFolgeAuftragDialog && (
         <div className="space-y-2 border rounded-[var(--radius-ap-md)] border-sepstrong p-2">
           <p className="text-fliess text-label">
-            Folge-Vorgang anlegen: übernimmt Kunde/Anlage/Standort sowie offene Angebots-
-            Materialpositionen dieses Vorgangs. Dieser Vorgang bleibt dabei unverändert.
+            Weiteren Einsatz anlegen: übernimmt Kunde/Anlage/Standort sowie offene Angebots-
+            Materialpositionen dieses Einsatzes. Dieser Einsatz bleibt dabei unverändert.
           </p>
           <Select
             value={folgeAuftragLeistungstyp}
@@ -185,7 +185,7 @@ export function KopfDialoge({
 
       {folgeVorgangId && (
         <div className="flex items-center justify-between rounded-md bg-st-erledigt-bg px-3 py-2 text-fliess text-st-erledigt">
-          <span>Folge-Vorgang wurde angelegt.</span>
+          <span>Weiterer Einsatz wurde angelegt.</span>
           <button onClick={() => navigate(`/vorgaenge/${folgeVorgangId}`)} className="btn-touch font-medium underline">
             Jetzt ansehen
           </button>

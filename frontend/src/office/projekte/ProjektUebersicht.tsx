@@ -5,7 +5,7 @@ import { projekteApi } from "../../api/endpoints";
 import { AuftraegeUndVorgaenge, ProjektKennzahlen, useProjektInhalt } from "./AuftraegeUndVorgaenge";
 
 /** Ansicht "Übersicht" der Projekte-Seite für ein Projekt: Kennzahlen und der Abschnitt "Aufträge und
- * Vorgänge" (derselbe wie im Detail-Panel). Ersetzt die frühere Gruppierung nach Status, die Aufträge
+ * Einsätze" (derselbe wie im Detail-Panel). Ersetzt die frühere Gruppierung nach Status, die Aufträge
  * nicht kannte. Projektphasen gibt es im Datenmodell nicht (siehe docs/ui-redesign/REVIEW.md). */
 export function ProjektUebersicht({ projektId }: { projektId: string }) {
   const navigate = useNavigate();

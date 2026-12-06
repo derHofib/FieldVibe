@@ -8,8 +8,8 @@ if TYPE_CHECKING:
     from app.api.deps import AuthContext
 
 
-def to_read_model(event: VorgangEvent) -> VorgangEventRead:
-    data = VorgangEventRead.model_validate(event)
+def to_read_model(event: VorgangEvent, modell: type[VorgangEventRead] = VorgangEventRead) -> VorgangEventRead:
+    data = modell.model_validate(event)
     if event.event_type == "foto" and event.payload:
         key = event.payload.get("key")
         thumbnail_key = event.payload.get("thumbnail_key")

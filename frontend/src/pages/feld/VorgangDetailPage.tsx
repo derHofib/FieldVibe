@@ -990,8 +990,8 @@ export function VorgangDetailPage({
           icon={Ban}
           text={
             vorgangFehler instanceof ApiError && vorgangFehler.status === 404
-              ? "Vorgang nicht gefunden oder kein Zugriff."
-              : "Vorgang konnte nicht geladen werden."
+              ? "Einsatz nicht gefunden oder kein Zugriff."
+              : "Einsatz konnte nicht geladen werden."
           }
         />
       </div>
@@ -1073,7 +1073,7 @@ export function VorgangDetailPage({
   const primaerAktion: { label: string; onClick: () => void; disabled?: boolean } | null =
     !vorgang.zugewiesener_user_id && !VORGANG_STATUS_GESCHLOSSEN.includes(vorgang.status)
       ? {
-          label: "Vorgang übernehmen",
+          label: "Einsatz übernehmen",
           onClick: () => uebernehmenMutation.mutate(),
           disabled: uebernehmenMutation.isPending,
         }
@@ -1111,7 +1111,7 @@ export function VorgangDetailPage({
     if (
       vorgang!.zugewiesener_user_id &&
       vorgang!.zugewiesener_user_id !== currentUser?.id &&
-      !(await bestaetigen({ titel: `Dieser Vorgang ist bereits "${vorgang!.zugewiesener_name}" zugewiesen. Trotzdem an mich übernehmen?`, bestaetigenLabel: "Übernehmen", destruktiv: false }))
+      !(await bestaetigen({ titel: `Dieser Einsatz ist bereits "${vorgang!.zugewiesener_name}" zugewiesen. Trotzdem an mich übernehmen?`, bestaetigenLabel: "Übernehmen", destruktiv: false }))
     ) {
       return;
     }
@@ -1129,7 +1129,7 @@ export function VorgangDetailPage({
     setEditingZuordnung(true);
   }
   async function vorgangLoeschen() {
-    if (await bestaetigen({ titel: "Vorgang löschen?", text: "Verknüpfte Daten wandern in den Papierkorb.", bestaetigenLabel: "Löschen" })) {
+    if (await bestaetigen({ titel: "Einsatz löschen?", text: "Verknüpfte Daten wandern in den Papierkorb.", bestaetigenLabel: "Löschen" })) {
       deleteVorgangMutation.mutate();
     }
   }
@@ -1162,7 +1162,7 @@ export function VorgangDetailPage({
     const ok = await bestaetigen(
       an
         ? {
-            titel: "Vorgang eigenständig führen?",
+            titel: "Einsatz eigenständig führen?",
             text: "Projekt und Auftrag werden hier ausgeblendet (auch für Techniker und Nachunternehmer), die Zuordnung ist eingefroren. Zeit, Positionen, Mängel und Status zählen weiter im Auftrag und im Projekt mit.",
             bestaetigenLabel: "Eigenständig führen",
             destruktiv: false,
@@ -1409,8 +1409,8 @@ export function VorgangDetailPage({
       onEntfernen={async (a) => {
         if (
           await bestaetigen({
-            titel: `„${a.bezeichnung}“ aus dem Vorgang entfernen?`,
-            text: "Die Anlage bleibt beim Kunden erhalten, nur die Zuordnung zu diesem Vorgang wird gelöst.",
+            titel: `„${a.bezeichnung}“ aus dem Einsatz entfernen?`,
+            text: "Die Anlage bleibt beim Kunden erhalten, nur die Zuordnung zu diesem Einsatz wird gelöst.",
             bestaetigenLabel: "Entfernen",
           })
         ) {
@@ -1795,7 +1795,7 @@ export function VorgangDetailPage({
       ) : (
         <nav
           ref={tabNavRef}
-          aria-label="Vorgangs-Abschnitte"
+          aria-label="Einsatz-Abschnitte"
           onScroll={tabNavRandAktualisieren}
           className="scrollbar-none -mx-3 flex gap-4 overflow-x-auto border-b border-sep px-3 text-fliess"
           style={{ maskImage: tabNavMaske, WebkitMaskImage: tabNavMaske }}

@@ -160,17 +160,10 @@ export function ProjektDetailPanel({
         <div className="flex flex-wrap items-center gap-1.5 pt-1">
           <button
             type="button"
-            onClick={() => navigate(`/auftraege?neu=1&projekt_id=${projekt.id}`)}
+            onClick={() => navigate(`/neu?projekt_id=${projekt.id}`)}
             className="btn-touch btn-ap-primary inline-flex items-center gap-1.5 px-3 text-sekundaer"
           >
             <Plus size={14} strokeWidth={2.5} aria-hidden="true" /> Auftrag
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate(`/neu?projekt_id=${projekt.id}`)}
-            className="btn-touch btn-ap inline-flex items-center gap-1.5 px-3 text-sekundaer"
-          >
-            <Plus size={14} strokeWidth={2.5} aria-hidden="true" /> Vorgang
           </button>
         </div>
       </div>
@@ -453,7 +446,7 @@ export function ProjektDetailPanel({
                   <tr className="text-left text-label2">
                     <th className="px-2 py-1 text-meta font-medium">Menge</th>
                     <th className="px-2 py-1 text-meta font-medium">Material</th>
-                    <th className="px-2 py-1 text-meta font-medium">Vorgang</th>
+                    <th className="px-2 py-1 text-meta font-medium">Einsatz</th>
                     <th className="px-2 py-1 text-meta font-medium">Zweck</th>
                     <th className="px-2 py-1 text-meta font-medium">Status</th>
                     <th className="px-2 py-1"></th>

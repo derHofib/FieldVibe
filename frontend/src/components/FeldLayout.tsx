@@ -15,7 +15,8 @@ import { SeitenGrenze } from "./ErrorBoundary";
 const TAB_TITEL: { praefix: string; titel: string }[] = [
   { praefix: "/projekte", titel: "Projekte" },
   { praefix: "/mehr", titel: "Mehr" },
-  { praefix: "/feed", titel: "Vorgänge" },
+  { praefix: "/feed", titel: "Heute" },
+  { praefix: "/auftraege", titel: "Aufträge" },
 ];
 
 function useSeitentitel(): string {
