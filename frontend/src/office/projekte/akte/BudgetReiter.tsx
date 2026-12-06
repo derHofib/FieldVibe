@@ -6,7 +6,7 @@ import { useNavigate } from "react-router-dom";
 import { projektAkteApi, type ProjektBudget } from "../../../api/projektAkte";
 import { EckdatenKachel } from "../../../components/apple/EckdatenKachel";
 import { Karte } from "../../../components/apple/Karte";
-import { StatusPille } from "../../../components/apple/StatusPille";
+import { STATUS_KREIS_KLASSE, STATUS_PILLE_KLASSE } from "../../../components/apple/status";
 import { SkeletonList } from "../../../components/Skeleton";
 import { useAuth } from "../../../context/AuthContext";
 import type { Projekt } from "../../../types";
@@ -48,7 +48,7 @@ function PlanZelle({ projektId, zeile, darf }: { projektId: string; zeile: Proje
         if (e.key === "Enter") e.currentTarget.blur();
         if (e.key === "Escape") setWert(null);
       }}
-      className="field-ap h-7 w-24 text-right tabular-nums"
+      className="field-ap h-7 w-[112px] min-w-[110px] text-right tabular-nums"
     />
   );
 }
@@ -63,6 +63,7 @@ export function BudgetReiter({ projekt }: { projekt: Projekt }) {
   const kostenAnteil = Number(k.kosten_plan) > 0 ? Math.min(100, (Number(k.kosten_ist) / Number(k.kosten_plan)) * 100) : 0;
   const ergebnis = Number(k.ergebnis_prognose);
   const nachtragOffen = Number(k.nachtrag_offen);
+  const offeneNachtraege = b.auftraege.filter((a) => a.ist_nachtrag && a.ampel === "angebot").length;
   const anzahl = b.auftraege.filter((a) => !a.ist_nachtrag && a.ampel !== "angebot").length;
   const summe = (feld: "auftragswert" | "kosten_plan" | "kosten_ist" | "abgerechnet") => b.auftraege.reduce((s, a) => s + Number(a[feld] ?? 0), 0);
   const nachtragSumme = b.auftraege.filter((a) => a.ist_nachtrag || a.ampel === "angebot").reduce((s, a) => s + Number(a.auftragswert ?? 0), 0);
@@ -78,7 +79,7 @@ export function BudgetReiter({ projekt }: { projekt: Projekt }) {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
-        <EckdatenKachel icon={HandCoins} label="Beauftragt" wert={geld(k.beauftragt)} zweiteZeile={`${anzahl} ${anzahl === 1 ? "Auftrag" : "Aufträge"}${nachtragOffen > 0 ? ` · + ${geld(k.nachtrag_offen)} Nachtrag offen` : ""}`} />
+        <EckdatenKachel icon={HandCoins} label="Beauftragt" wert={geld(k.beauftragt)} zweiteZeile={`${anzahl} ${anzahl === 1 ? "Auftrag" : "Aufträge"}${nachtragOffen > 0 ? ` · + ${geld(k.nachtrag_offen)} Nachtrag offen${offeneNachtraege > 1 ? ` (${offeneNachtraege} Nachträge)` : ""}` : ""}`} />
         <EckdatenKachel
           icon={Euro}
           label="Kosten bisher"
@@ -99,9 +100,11 @@ export function BudgetReiter({ projekt }: { projekt: Projekt }) {
         />
       </div>
 
-      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(340px,420px)]">
+      {/* Seitenleiste erst ab 2xl neben der Tabelle: darunter braucht die Tabelle die ganze Breite (1280 px ohne Abschneiden). */}
+      <div className="grid grid-cols-1 items-start gap-4 2xl:grid-cols-[minmax(0,1fr)_minmax(340px,420px)]">
+        {/* overflow-x-auto nur als Notnagel für sehr schmale Fenster */}
         <Karte innen={false} className="overflow-x-auto">
-          <table className="w-full border-collapse text-fliess">
+          <table className="w-full border-collapse whitespace-nowrap text-fliess">
             <thead>
               <tr className="border-b-[0.5px] border-sep text-left text-meta font-medium text-label2">
                 <th scope="col" className="px-4 py-2.5">Auftrag</th>
@@ -109,24 +112,28 @@ export function BudgetReiter({ projekt }: { projekt: Projekt }) {
                 <th scope="col" className="px-2 py-2.5 text-right">Kosten Plan</th>
                 <th scope="col" className="px-2 py-2.5 text-right">Kosten Ist</th>
                 <th scope="col" className="px-2 py-2.5 text-right">Abgerechnet</th>
-                <th scope="col" className="px-4 py-2.5 text-right">Stand</th>
+                <th scope="col" className="px-4 py-2.5 text-left">Stand</th>
               </tr>
             </thead>
             <tbody>
               {b.auftraege.map((a) => (
                 <tr key={a.auftrag_id} className="border-b-[0.5px] border-sep">
                   <td className="px-4 py-2">
-                    <button type="button" onClick={() => navigate(`/auftraege/${a.auftrag_id}`)} className="flex max-w-[280px] items-baseline gap-2 text-left">
+                    <button type="button" onClick={() => navigate(`/auftraege/${a.auftrag_id}`)} className="flex max-w-[220px] items-baseline gap-2 text-left">
                       <span className="shrink-0 tabular-nums text-label2">{a.auftragsnummer}</span>
                       <span className="truncate font-medium text-label">{a.titel}</span>
                     </button>
                   </td>
-                  <td className="px-2 py-2 text-right tabular-nums text-label">{a.ist_nachtrag ? <span title="Nachtrag" className="text-label2">{geldKurz(a.auftragswert)} (N)</span> : geldKurz(a.auftragswert)}</td>
+                  <td className="px-2 py-2 text-right tabular-nums text-label">{geldKurz(a.auftragswert)}{a.ist_nachtrag && <span className="block text-meta font-normal text-label2">Nachtrag</span>}</td>
                   <td className="px-2 py-2 text-right tabular-nums text-label"><PlanZelle projektId={projekt.id} zeile={a} darf={hatRecht("projekte", "bearbeiten")} /></td>
                   <td className={`px-2 py-2 text-right tabular-nums ${a.ampel === "ueber_plan" ? "font-semibold text-st-fehlt" : "text-label"}`}>{geldKurz(a.kosten_ist)}</td>
                   <td className="px-2 py-2 text-right tabular-nums text-label">{geldKurz(a.abgerechnet)}</td>
-                  <td className="px-4 py-2 text-right">
-                    <StatusPille status={AMPEL_TOKEN[a.ampel]} label={a.ergebnis_prozent != null && a.ampel === "fertig" ? `${a.ergebnis_prozent > 0 ? "+ " : ""}${Math.round(a.ergebnis_prozent)} %` : AMPEL_LABEL[a.ampel]} />
+                  <td className="px-4 py-2">
+                    {/* Punkt + kurzer Text statt Pille: spart Breite, Farbe allein trägt den Stand nicht */}
+                    <span className={`inline-flex items-center gap-1.5 text-meta font-[550] ${STATUS_PILLE_KLASSE[AMPEL_TOKEN[a.ampel]].replace(/\s?bg-\S+/, "")}`}>
+                      <span className={`h-1.5 w-1.5 shrink-0 rounded-full bg-current ${STATUS_KREIS_KLASSE[AMPEL_TOKEN[a.ampel]]}`} aria-hidden="true" />
+                      {a.ergebnis_prozent != null && a.ampel === "fertig" ? `${a.ergebnis_prozent > 0 ? "+ " : ""}${Math.round(a.ergebnis_prozent)} %` : AMPEL_LABEL[a.ampel]}
+                    </span>
                   </td>
                 </tr>
               ))}
@@ -153,7 +160,7 @@ export function BudgetReiter({ projekt }: { projekt: Projekt }) {
           </p>
         </Karte>
 
-        <div className="space-y-4">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 2xl:grid-cols-1">
           <Karte titel="Kosten kumuliert"><KostenKurve verlauf={b.verlauf} /></Karte>
           <Karte titel="Kosten nach Art">
             <ul className="space-y-3">
