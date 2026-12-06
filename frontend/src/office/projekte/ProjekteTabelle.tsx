@@ -1,9 +1,7 @@
 import {
   createColumnHelper,
   flexRender,
-  getCoreRowModel,
-  getSortedRowModel,
-  useReactTable,
+  useTable,
   type SortingState,
 } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
@@ -12,10 +10,11 @@ import { useState } from "react";
 import { StatusPille } from "../../components/apple/StatusPille";
 import type { Projekt } from "../../types";
 import { Karte } from "../OfficeUi";
+import { tabellenFeatures } from "../tabellenFeatures";
 
-const spalten = createColumnHelper<Projekt>();
+const spalten = createColumnHelper<typeof tabellenFeatures, Projekt>();
 
-const SPALTEN = [
+const SPALTEN = spalten.columns([
   spalten.accessor("name", { header: "Name" }),
   spalten.accessor("archiviert", {
     header: "Status",
@@ -52,13 +51,13 @@ const SPALTEN = [
     header: "Erstellt am",
     cell: (info) => new Date(info.getValue()).toLocaleDateString("de-DE"),
   }),
-];
+]);
 
 /** Sortierbare Tabellen-Ansicht aller Projekte -- neuer Standard-Einstieg
  * in OfficeProjektePage.tsx (siehe dort): zeigt alle Projekte statt nur
  * das eine per Dropdown ausgewaehlte, Zeilenklick oeffnet das rechte
  * Detail-Panel (ProjektDetailPanel.tsx). Gleiches Muster wie
- * VorgaengeTabelle.tsx/AuftraegeTabelle.tsx. */
+ * AuftraegeTabelle.tsx. */
 export function ProjekteTabelle({
   projekte,
   onZeileKlick,
@@ -71,13 +70,12 @@ export function ProjekteTabelle({
 }) {
   const [sorting, setSorting] = useState<SortingState>([]);
 
-  const table = useReactTable({
+  const table = useTable({
+    features: tabellenFeatures,
     data: projekte,
     columns: SPALTEN,
     state: { sorting },
     onSortingChange: setSorting,
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
   });
 
   return (
@@ -119,7 +117,7 @@ export function ProjekteTabelle({
               onClick={() => onZeileKlick(row.original)}
               className="cursor-pointer border-b border-sep last:border-b-0 hover:bg-fill"
             >
-              {row.getVisibleCells().map((cell) => (
+              {row.getAllCells().map((cell) => (
                 <td key={cell.id} className="px-3 py-2 text-label">
                   {flexRender(cell.column.columnDef.cell, cell.getContext())}
                 </td>

@@ -8,9 +8,14 @@ x-logging: &standard-logging
 
 services:
   postgres:
-    # Major 16 fest; Minor-Releases (16.x) sind bei Postgres die Sicherheits-
-    # und Fehlerkorrekturen und bleiben bewusst automatisch.
-    image: postgres:16-alpine
+    # Major 18 fest; Minor-Releases (18.x) sind bei Postgres die Sicherheits-
+    # und Fehlerkorrekturen und bleiben bewusst automatisch. Ein Major-Wechsel
+    # kann das Datenverzeichnis der Vorversion nicht oeffnen: scripts/deploy.sh
+    # zieht Bestandsdaten dabei selbst um (docs/DEPLOYMENT.md, "PostgreSQL 16 -> 18").
+    # POSTGRES_IMAGE/POSTGRES_DATEN_MOUNT (.env) sind der Notausgang bzw. Opt-out:
+    # POSTGRES_IMAGE=postgres:16-alpine
+    # POSTGRES_DATEN_MOUNT=postgres-data:/var/lib/postgresql/data
+    image: ${POSTGRES_IMAGE:-postgres:18-alpine}
     restart: unless-stopped
     logging: *standard-logging
     environment:
@@ -18,7 +23,9 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fieldvibe}
       POSTGRES_DB: ${POSTGRES_DB:-fieldvibe}
     volumes:
-      - postgres-data:/var/lib/postgresql/data
+      # Ab 18 liegt PGDATA unter /var/lib/postgresql/18/docker (Mount auf das
+      # Elternverzeichnis, damit spaetere Major-Updates per pg_upgrade --link moeglich sind).
+      - ${POSTGRES_DATEN_MOUNT:-postgres-data-18:/var/lib/postgresql}
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-fieldvibe}"]
       interval: 5s
@@ -160,5 +167,9 @@ services:
       start_period: 60s
 
 volumes:
+  postgres-data-18:
+  # Altes 16er-Volume: bleibt nach dem Umzug bewusst liegen (Rueckfallweg, wird
+  # nicht mehr eingehaengt). Deklariert, damit Compose es kennt und `down --volumes`
+  # es mit aufraeumt; loeschen nach erfolgreicher Pruefung: docs/DEPLOYMENT.md.
   postgres-data:
   minio-data:

@@ -6,6 +6,9 @@ services:
   # Init-Skript legt die Rolle nur bei frischem Volume an; bei einem
   # bestehenden Volume einmalig nachholen mit:
   #   ./scripts/app_rolle_einrichten.sh --ohne-backup --compose "docker compose"
+  # Seit PostgreSQL 18 nutzt Compose das neue Volume postgres-data-18: ein altes lokales
+  # postgres-data (16) wird nicht mehr geoeffnet, das Init-Skript legt die Rollen in der
+  # frischen Datenbank an. Entwicklungsdaten neu aufsetzen (docker compose down -v).
   postgres:
     environment:
       APP_DB_USER: ${APP_DB_USER:-fieldvibe_app}
