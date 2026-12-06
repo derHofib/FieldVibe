@@ -857,6 +857,7 @@ _AUSGESCHLOSSENE_FELDER = (
     "betrag_brutto",
     "bezahlter_betrag",
     "offener_betrag",
+    "auftragsnummer",
     "ist_ueberfaellig",
     "tage_ueberfaellig",
 )

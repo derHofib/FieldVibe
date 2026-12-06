@@ -18,6 +18,7 @@ from app.api.deps import (
     require_roles,
 )
 from app.models.angebot import Angebot, AngebotPosition
+from app.models.auftrag import Auftrag
 from app.models.leistungsverzeichnis import (
     Leistungsverzeichnis,
     LeistungsverzeichnisKunde,
@@ -251,6 +252,7 @@ async def list_rechnungen(
     nur_offen: bool = Query(default=False),
     nur_ueberfaellig: bool = Query(default=False),
     rechnungsart: Literal["rechnung", "abschlag", "schluss", "gutschrift"] | None = Query(default=None),
+    bezahlt_von: date | None = Query(default=None, description="Bezahlt am ab (Kachel 'Bezahlt im Monat')"),
     sort: str = Query(default="-datum"),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
@@ -272,6 +274,8 @@ async def list_rechnungen(
         nur_ueberfaellig,
         rechnungsart,
     )
+    if bezahlt_von is not None:
+        bedingungen.append(Rechnung.bezahlt_am >= datetime(bezahlt_von.year, bezahlt_von.month, bezahlt_von.day, tzinfo=timezone.utc))
     erlaubte_kunden = await erlaubte_kunde_ids(session, auth)
     if erlaubte_kunden is not None:
         bedingungen.append(Rechnung.kunde_id.in_(erlaubte_kunden))
@@ -313,8 +317,17 @@ async def list_rechnungen(
         )
     ).one()
 
+    eintraege = await to_read_model_bulk(session, rechnungen)
+    auftrag_ids = {r.auftrag_id for r in rechnungen if r.auftrag_id}
+    if auftrag_ids:
+        nummern = dict(
+            (await session.execute(select(Auftrag.id, Auftrag.auftragsnummer).where(Auftrag.id.in_(auftrag_ids)))).tuples().all()
+        )
+        for e in eintraege:
+            e.auftragsnummer = nummern.get(e.auftrag_id) if e.auftrag_id else None
+
     return RechnungListe(
-        eintraege=await to_read_model_bulk(session, rechnungen),
+        eintraege=eintraege,
         gesamt_anzahl=summen[0],
         summe_netto=summen[1],
         summe_brutto=summen[2],

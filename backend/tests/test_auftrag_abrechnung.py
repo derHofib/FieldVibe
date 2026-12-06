@@ -228,6 +228,11 @@ async def test_kennzahlen(client, make_mandant, make_user, make_kunde):
     assert k["ueberfaellig"]["anzahl"] == 1 and k["ueberfaellig_aelteste_tage"] == 5
     assert k["bezahlt_monat"]["anzahl"] == 1 and Decimal(k["bezahlt_monat"]["betrag"]) == Decimal("59.50")
 
+    # Die Kachel "Bezahlt im Monat" filtert die Liste ueber bezahlt_von.
+    monatsanfang = date.today().replace(day=1).isoformat()
+    liste = (await client.get(f"/api/rechnungen?bezahlt_von={monatsanfang}", headers=h)).json()
+    assert [r["id"] for r in liste["eintraege"]] == [bezahlt["id"]]
+
     anderer = await make_mandant(name="Fremdbetrieb")
     fremd_admin = await make_user(mandant=anderer, role="mandant_admin", password=PW)
     hf = auth_headers(await login(client, fremd_admin.email, PW))
@@ -263,3 +268,25 @@ async def test_angebote_seitenweise_und_kennzahlen(client, make_mandant, make_us
     k = (await client.get("/api/angebote/kennzahlen", headers=h)).json()
     assert k["entwuerfe"]["anzahl"] == 2 and Decimal(k["entwuerfe"]["netto"]) == Decimal("3000.00")
     assert k["versendet"]["anzahl"] == 1 and k["ohne_antwort"]["anzahl"] == 1 and k["angenommen"]["anzahl"] == 1
+
+
+@pytest.mark.asyncio
+async def test_rechnungsliste_zeigt_auftragsnummer(client, make_mandant, make_user, make_kunde, make_vorgang):
+    _, _, kunde, va, vb, h = await _setup(client, make_mandant, make_user, make_kunde, make_vorgang)
+    resp = await client.post(
+        "/api/rechnungen/aus-auftrag",
+        headers=h,
+        json={"auftrag_id": str(va.auftrag_id), "vorgang_ids": [str(va.id)], "stundensatz": "60"},
+    )
+    assert resp.status_code == 201, resp.text
+    ohne = await client.post(
+        "/api/rechnungen",
+        headers=h,
+        json={"kunde_id": str(kunde.id), "positionen": [{"beschreibung": "X", "menge": "1", "einzelpreis": "10"}]},
+    )
+    assert ohne.status_code == 201, ohne.text
+    auftrag = (await client.get(f"/api/auftraege/{va.auftrag_id}", headers=h)).json()
+
+    eintraege = {r["id"]: r for r in (await client.get("/api/rechnungen", headers=h)).json()["eintraege"]}
+    assert eintraege[resp.json()["id"]]["auftragsnummer"] == auftrag["auftragsnummer"]
+    assert eintraege[ohne.json()["id"]]["auftragsnummer"] is None

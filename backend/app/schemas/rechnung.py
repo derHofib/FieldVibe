@@ -383,6 +383,8 @@ class RechnungRead(BaseModel):
     kunde_id: UUID
     vorgang_id: UUID | None
     auftrag_id: UUID | None = None
+    # Nur in der Liste gesetzt (Spalte Auftrag der Arbeitsliste), sonst None.
+    auftragsnummer: str | None = None
     rechnungsnummer: str
     betrag_netto: Decimal
     mwst_satz: Decimal
