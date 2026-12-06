@@ -199,7 +199,12 @@ import type {
   RechnungZeilentyp,
   RechnungPruefung,
   PositionsTreffer,
+  AbrechenbarerAuftrag,
   AbrechenbarerVorgang,
+  AngebotKennzahlen,
+  AuftragAbrechnung,
+  RechnungAusAuftragCreate,
+  RechnungKennzahlen,
   RechnungZahlungCreate,
   RechteMatrixEintrag,
   SearchKategorie,
@@ -1635,6 +1640,7 @@ export const angeboteApi = {
     return apiFetch<Angebot[]>(`/api/angebote${qs ? `?${qs}` : ""}`);
   },
   get: (id: string) => apiFetch<Angebot>(`/api/angebote/${id}`),
+  kennzahlen: () => apiFetch<AngebotKennzahlen>("/api/angebote/kennzahlen"),
   create: (body: {
     kunde_id: string;
     vorgang_id?: string | null;
@@ -1773,6 +1779,10 @@ export const rechnungenApi = {
     apiFetch<AbrechenbarerVorgang[]>(`/api/rechnungen/abrechenbare-vorgaenge?kunde_id=${encodeURIComponent(kundeId)}`),
   abrechenbareVorgaengeImAuftrag: (auftragId: string) =>
     apiFetch<AbrechenbarerVorgang[]>(`/api/rechnungen/abrechenbare-vorgaenge?auftrag_id=${encodeURIComponent(auftragId)}`),
+  ausAuftrag: (body: RechnungAusAuftragCreate) =>
+    apiFetch<Rechnung>("/api/rechnungen/aus-auftrag", { method: "POST", body: JSON.stringify(body) }),
+  abrechenbareAuftraege: () => apiFetch<AbrechenbarerAuftrag[]>("/api/rechnungen/abrechenbare-auftraege"),
+  kennzahlen: () => apiFetch<RechnungKennzahlen>("/api/rechnungen/kennzahlen"),
   positionenNeuOrdnen: (id: string, positionIds: string[]) =>
     apiFetch<Rechnung>(`/api/rechnungen/${id}/positionen/neu-ordnen`, {
       method: "POST",
@@ -2441,6 +2451,7 @@ export const auftraegeApi = {
     return apiFetch<Auftrag[]>(`/api/auftraege${qs ? `?${qs}` : ""}`);
   },
   get: (id: string) => apiFetch<AuftragDetail>(`/api/auftraege/${id}`),
+  abrechnung: (id: string) => apiFetch<AuftragAbrechnung>(`/api/auftraege/${id}/abrechnung`),
   anlagen: (id: string) => apiFetch<AuftragAnlage[]>(`/api/auftraege/${id}/anlagen`),
   dokumente: (id: string, filter?: { art?: string; vorgang_id?: string }) => {
     const params = new URLSearchParams();
