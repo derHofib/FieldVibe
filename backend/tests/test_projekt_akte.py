@@ -484,7 +484,7 @@ async def test_aktivitaet_fuehrt_quellen_zusammen_und_sortiert(client, make_mand
 
 @pytest.mark.asyncio
 async def test_einsatzzaehler_projektliste_und_uebersicht_stimmen_ueberein(client, make_mandant, make_user, make_kunde, make_vorgang):
-    """Einsaetze = nicht geloeschte, nicht stornierte Vorgaenge mit Auftrag im Projekt oder direktem projekt_id (distinct)."""
+    """Einsaetze = nicht geloeschte Vorgaenge (stornierte zaehlen als erledigt) mit Auftrag im Projekt oder direktem projekt_id (distinct)."""
     mandant, _, h = await admin_kopf(client, make_mandant, make_user)
     kunde = await make_kunde(mandant=mandant)
     p = await projekt_anlegen(client, h, "Zaehler")
@@ -503,6 +503,6 @@ async def test_einsatzzaehler_projektliste_und_uebersicht_stimmen_ueberein(clien
 
     liste = {x["id"]: x for x in (await client.get("/api/projekte", headers=h)).json()}
     uebersicht = (await client.get(f"/api/projekte/{p['id']}/uebersicht", headers=h)).json()
-    assert liste[p["id"]]["anzahl_vorgaenge"] == uebersicht["einsaetze"]["gesamt"] == 4
-    assert uebersicht["einsaetze"]["erledigt"] == 1
-    assert (await client.get(f"/api/projekte/{p['id']}", headers=h)).json()["anzahl_vorgaenge"] == 4
+    assert liste[p["id"]]["anzahl_vorgaenge"] == uebersicht["einsaetze"]["gesamt"] == 5
+    assert uebersicht["einsaetze"]["erledigt"] == 2
+    assert (await client.get(f"/api/projekte/{p['id']}", headers=h)).json()["anzahl_vorgaenge"] == 5

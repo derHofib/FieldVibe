@@ -34,6 +34,7 @@ from app.schemas.projekt_akte import (
     UebersichtZaehler,
 )
 from app.services import auftrag_service, berechtigung_service, projekt_budget_service, projekt_service, vor_ort_kontakt_service
+from app.services.vorgang_completion_service import VORGANG_STATUS_GESCHLOSSEN
 
 _ERLEDIGT = ("abgeschlossen", "abgerechnet")
 # Verlaufsereignisse, die in der Projekt-Aktivitaet nur Rauschen waeren.
@@ -223,7 +224,7 @@ async def uebersicht(session: AsyncSession, auth: AuthContext, projekt: Projekt)
         await session.execute(
             select(
                 func.count(),
-                func.count().filter(einsaetze.c.status.in_(_ERLEDIGT)),
+                func.count().filter(einsaetze.c.status.in_(sorted(VORGANG_STATUS_GESCHLOSSEN))),
             ).where(or_(einsaetze.c.auftrag_id.is_(None), einsaetze.c.auftrag_id.in_([a.id for a in auftraege])))
         )
     ).one()

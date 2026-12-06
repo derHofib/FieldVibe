@@ -197,11 +197,12 @@ async def require_projekt_lesen(
 
 
 def einsaetze_im_projekt(projekt_ids: list[UUID]):
-    """Eine einzige Definition von "Einsaetze eines Projekts" (Projektliste und Uebersicht): nicht geloeschte,
-    nicht stornierte Vorgaenge, deren Auftrag zum Projekt gehoert ODER die direkt projekt_id tragen. UNION
+    """Eine einzige Definition von "Einsaetze eines Projekts" (Projektliste und Uebersicht): nicht geloeschte
+    Vorgaenge, deren Auftrag zum Projekt gehoert ODER die direkt projekt_id tragen. UNION
     dedupliziert einen Vorgang, der beide Wege erfuellt. Spalten: projekt_id, id, auftrag_id, status, faelligkeit_am."""
     spalten = (Vorgang.id, Vorgang.auftrag_id, Vorgang.status, Vorgang.faelligkeit_am)
-    basis = (Vorgang.geloescht_am.is_(None), Vorgang.status != "storniert")
+    # Stornierte zaehlen mit (als erledigt), wie bei den Einsatz-Zaehlern am Auftrag.
+    basis = (Vorgang.geloescht_am.is_(None),)
     direkt = select(Vorgang.projekt_id.label("projekt_id"), *spalten).where(*basis, Vorgang.projekt_id.in_(projekt_ids))
     ueber_auftrag = (
         select(Auftrag.projekt_id.label("projekt_id"), *spalten)
