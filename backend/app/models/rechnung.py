@@ -39,6 +39,8 @@ RECHNUNG_POSITION_QUELLEN = ("material", "zeit", "fahrzeit", "fahrtkosten", "lei
 RECHNUNG_STEUER_KATEGORIEN = ("S", "Z", "E", "AE")
 # Muss mit den Schluesseln von steuer_service.STEUER_GRUENDE uebereinstimmen.
 RECHNUNG_STEUER_GRUENDE = ("pv_12_3", "reverse_charge_13b", "kleinunternehmer_19", "sonstige_befreiung")
+# Muss mit der CHECK-Constraint aus Migration 0136 uebereinstimmen.
+RECHNUNG_ZEILENTYPEN = ("position", "titel")
 
 
 class Rechnung(SoftDeleteMixin, TimestampMixin, Base):
@@ -184,6 +186,10 @@ class RechnungPosition(Base):
     menge: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False, default=Decimal("1"))
     einheit: Mapped[str] = mapped_column(Text, nullable=False, default="Stk")
     einzelpreis: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
+    # Titel gliedern nur (Menge/Preis 0, per CHECK erzwungen); Ordnungszahl und
+    # Zwischensumme werden berechnet, siehe angebot_gliederung.
+    zeilentyp: Mapped[str] = mapped_column(Text, nullable=False, default="position", server_default="position")
+    ebene: Mapped[int] = mapped_column(SmallInteger, nullable=False, default=1, server_default="1")
     # Steuer je Position (Migration 0104). Die Anlage-Stellen setzen beides
     # bewusst (Vorbelegung aus dem Beleg siehe steuer_service); der ORM-Default
     # spiegelt nur Rechnung.mwst_satz und faengt direkt gebaute Positionen

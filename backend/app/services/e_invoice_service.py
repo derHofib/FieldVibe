@@ -185,6 +185,7 @@ def pruefe_en16931_vollstaendigkeit(
         probleme.append("Rechnungsnummer fehlt")
     if not rechnung.leistungsdatum:
         probleme.append("Leistungsdatum fehlt")
+    positionen = steuer_service.leistungspositionen(positionen)
     if not positionen and rechnung.betrag_netto <= 0:
         probleme.append("Rechnung hat weder Positionen noch einen Betrag")
 
@@ -362,7 +363,7 @@ def baue_cii_dokument(
         terms.due = rechnung.faellig_am
         doc.trade.settlement.terms.add(terms)
 
-    zeilen = positionen or [_synthetische_position(rechnung)]
+    zeilen = steuer_service.leistungspositionen(positionen) or [_synthetische_position(rechnung)]
     # Zeilensummen je Steuergruppe: BR-CO-10/BR-S-08 u. a. verlangen, dass sich die
     # Belegsummen aus den (auf Cent gerundeten) Zeilenbetraegen ergeben, waehrend
     # steuer_service je Gruppe erst die ungerundete Summe rundet (siehe dort).

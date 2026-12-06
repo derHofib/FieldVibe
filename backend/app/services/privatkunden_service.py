@@ -77,6 +77,7 @@ def _eur(betrag: Decimal) -> str:
 
 
 def _arbeitskosten(rechnung: Rechnung, positionen: list[RechnungPosition]) -> Arbeitskosten | None:
+    positionen = steuer_service.leistungspositionen(positionen)
     if rechnung.rechnungsart not in _ARTEN_MIT_ARBEITSKOSTEN or not positionen:
         return None
     if any(p.quelle not in (*ARBEITSKOSTEN_QUELLEN, _MATERIAL_QUELLE) for p in positionen):

@@ -20,6 +20,8 @@ RechnungSteuerGrund = Literal["pv_12_3", "reverse_charge_13b", "kleinunternehmer
 ERLAUBTE_BELEG_MWST_SAETZE = (Decimal("19.00"), Decimal("7.00"), Decimal("0.00"))
 # Muss mit RECHNUNGSARTEN in app/models/rechnung.py uebereinstimmen.
 Rechnungsart = Literal["rechnung", "abschlag", "schluss", "gutschrift"]
+# Muss mit RECHNUNG_ZEILENTYPEN in app/models/rechnung.py uebereinstimmen.
+RechnungZeilentyp = Literal["position", "titel"]
 
 
 def _satz_zu_kategorie_pruefen(kategorie: str | None, satz: Decimal | None) -> None:
@@ -51,9 +53,24 @@ class RechnungPositionCreate(BaseModel):
     # nur bei sonstige_befreiung.
     steuer_grund: RechnungSteuerGrund | None = None
     steuer_grund_text: str | None = Field(default=None, max_length=200)
+    zeilentyp: RechnungZeilentyp = "position"
+    ebene: int = Field(default=1, ge=1, le=2)
 
     @model_validator(mode="after")
     def _steuer_konsistent(self) -> "RechnungPositionCreate":
+        if self.zeilentyp == "titel":
+            # Titel tragen weder Betrag noch Herkunft (CHECK aus Migration 0136);
+            # eine Quelle wuerde sonst Zeiterfassung ohne Gegenwert sperren.
+            self.menge = Decimal("0")
+            self.einzelpreis = Decimal("0")
+            self.einheit = ""
+            self.quelle = None
+            self.lv_position_id = None
+            self.material_id = None
+            self.steuer_kategorie = None
+            self.steuer_satz = None
+            self.steuer_grund = None
+            self.steuer_grund_text = None
         _satz_zu_kategorie_pruefen(self.steuer_kategorie, self.steuer_satz)
         return self
 
@@ -92,6 +109,11 @@ class RechnungPositionRead(BaseModel):
     abschlag_rechnung_id: UUID | None = None
     # Gutschriftsposition: die Originalposition, die sie zuruecknimmt.
     bezug_position_id: UUID | None = None
+    zeilentyp: RechnungZeilentyp = "position"
+    ebene: int = 1
+    # Vom Service gesetzt (berechnet, nicht gespeichert); Abzugszeilen haben "".
+    ordnungszahl: str | None = None
+    zwischensumme: Decimal | None = None
     # Menge dieser Position, die bereits durch (nicht stornierte) Gutschriften
     # zurueckgenommen ist; wird vom Service gesetzt (Obergrenze fuer die
     # naechste Gutschrift = menge - bereits_gutgeschrieben).
@@ -174,10 +196,15 @@ class RechnungVorgangKopf(BaseModel):
 
 
 class RechnungPositionUpdate(BaseModel):
-    # menge/einheit/quelle/vorgang_id bewusst nicht aenderbar: sie haengen an
-    # den gesperrten Zeiterfassung-Eintraegen. Die Steuerfelder haengen nicht
-    # daran und sind -- wie die ganze Position -- nur im Entwurf aenderbar.
-    beschreibung: str | None = None
+    # quelle/vorgang_id bewusst nicht aenderbar, menge/einheit nur an freien
+    # Positionen (quelle NULL): bei uebernommenen haengen sie an den gesperrten
+    # Zeiterfassung-/Material-Eintraegen. Die Steuerfelder haengen nicht daran
+    # und sind -- wie die ganze Position -- nur im Entwurf aenderbar. Titel
+    # kennen nur beschreibung und ebene (prueft die Route).
+    beschreibung: str | None = Field(default=None, min_length=1)
+    menge: Decimal | None = Field(default=None, gt=0)
+    einheit: str | None = Field(default=None, min_length=1)
+    ebene: int | None = Field(default=None, ge=1, le=2)
     einzelpreis: Decimal | None = Field(default=None, ge=0)
     steuer_kategorie: RechnungSteuerKategorie | None = None
     steuer_satz: Decimal | None = Field(default=None, ge=0, le=100)
@@ -188,6 +215,51 @@ class RechnungPositionUpdate(BaseModel):
     def _steuer_konsistent(self) -> "RechnungPositionUpdate":
         _satz_zu_kategorie_pruefen(self.steuer_kategorie, self.steuer_satz)
         return self
+
+
+class PositionsTreffer(BaseModel):
+    """Treffer der Suche beim Tippen im Beleg-Editor. Kein eigenes Objekt in der
+    DB; Preis und Einheit sind die aktuellen Werte der Quelle (beim Uebernehmen
+    kopiert der Client sie in die neue Position)."""
+
+    art: Literal["lv", "material", "zuletzt"]
+    bezeichnung: str
+    einheit: str
+    einzelpreis: Decimal
+    # Artikelnummer bzw. Name des Leistungsverzeichnisses bzw. Belegnummer.
+    kennung: str | None = None
+    lv_position_id: UUID | None = None
+    material_id: UUID | None = None
+    # Nur bei LV-Positionen mit Aufteilung (fuer Angebote, siehe angebote._anteile).
+    einzelpreis_lohn: Decimal | None = None
+    einzelpreis_material: Decimal | None = None
+    ist_stundensatz: bool = False
+
+
+class RechnungPositionenNeuOrdnen(BaseModel):
+    position_ids: list[UUID]
+
+
+class BelegPruefpunkt(BaseModel):
+    # Fester Schluessel, an dem das Frontend Text-Sprungziel und Reihenfolge festmacht.
+    schluessel: Literal["empfaenger", "positionen", "leistungsdatum", "steuer", "abschlaege", "e_rechnung", "leitweg_id"]
+    titel: str
+    ok: bool
+    # Nur Pflichtpunkte sperren den Versand; die uebrigen sind Hinweise.
+    pflicht: bool = True
+    meldungen: list[str] = Field(default_factory=list)
+
+
+class RechnungPruefung(BaseModel):
+    """Prueflist vor dem Versand. bereit spiegelt genau die Versandsperre aus
+    PATCH status=versendet (pruefe_versand + Abzuege), die Punkte ordnen deren
+    Meldungen nur zu."""
+
+    bereit: bool
+    punkte: list[BelegPruefpunkt]
+    # Uebrige Meldungen der Versandpruefung, die keinem Punkt zugeordnet sind.
+    sonstige: list[str] = Field(default_factory=list)
+    e_rechnung_profil: Literal["en16931", "xrechnung"] | None = None
 
 
 class AbrechenbarerVorgang(BaseModel):

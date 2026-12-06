@@ -388,7 +388,7 @@ def _b_position(
     pdf.set_font("Helvetica", "", 9)
     _set_grau(pdf)
     pdf.set_xy(_B_X_POS, yt)
-    pdf.cell(_B_SPALTEN[0], _B_ZEILE, nummer or str(p.position))
+    pdf.cell(_B_SPALTEN[0], _B_ZEILE, str(p.position) if nummer is None else nummer)
 
     pdf.set_font("Helvetica", "", 9.5)
     _set_text(pdf)
