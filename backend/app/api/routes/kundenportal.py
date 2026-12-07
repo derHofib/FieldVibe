@@ -13,6 +13,8 @@ from app.models.anlage import Anlage
 from app.models.kunde import Kunde
 from app.models.kundenportal import KundenportalZugang
 from app.models.mandant import Mandant
+from app.models.projekt import Projekt
+from app.models.projekt_akte import ProjektDatei
 from app.models.rechnung import Rechnung
 from app.models.standort import Standort
 from app.models.user import User
@@ -22,6 +24,8 @@ from app.models.vorgang_event import VorgangEvent
 from app.schemas.kundenportal import (
     AuftragPortalRead,
     PORTAL_EVENT_TYPEN,
+    ProjektDateiPortalRead,
+    ProjektDateiPortalUrl,
     AngebotPortalRead,
     AnlagePortalRead,
     BelehrungPortalRead,
@@ -39,7 +43,7 @@ from app.schemas.kundenportal import (
 )
 from app.schemas.vorgang_anfrage import VorgangAnfrageCreate
 from app.services import angebot_annahme_service as annahme_service
-from app.services import auftrag_portal_service
+from app.services import auftrag_portal_service, projekt_datei_service, storage_service
 from app.services import verbraucherschutz_service as vs
 from app.services.angebot_service import (
     apply_status_transition,
@@ -130,6 +134,56 @@ async def get_eigener_auftrag(
     if auftrag is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Auftrag nicht gefunden")
     return auftrag
+
+
+async def _freigegebene_projektdateien(session: AsyncSession, kunde_id: UUID) -> list[tuple[ProjektDatei, Projekt]]:
+    """Aktuelle Staende der fuer das Portal freigegebenen Dateien der Projekte dieses Kunden (Auftraggeber)."""
+    projekte = {
+        p.id: p
+        for p in (
+            await session.execute(select(Projekt).where(Projekt.kunde_id == kunde_id, Projekt.geloescht_am.is_(None)))
+        ).scalars()
+    }
+    if not projekte:
+        return []
+    dateien = list(
+        (
+            await session.execute(
+                select(ProjektDatei)
+                .where(ProjektDatei.projekt_id.in_(projekte), ProjektDatei.geloescht_am.is_(None))
+                .order_by(ProjektDatei.created_at.desc())
+            )
+        ).scalars()
+    )
+    # Erst auf die aktuellen Staende reduzieren, dann filtern: ein neuerer, nicht freigegebener Stand soll den
+    # freigegebenen alten nicht weiter anbieten.
+    return [(d, projekte[d.projekt_id]) for d in projekt_datei_service.aktuelle(dateien) if d.sichtbar_portal]
+
+
+@router.get("/projektdateien", response_model=list[ProjektDateiPortalRead])
+async def list_eigene_projektdateien(
+    auth: KundenAuthContext = Depends(get_current_kunde),
+    session: AsyncSession = Depends(get_kunden_db),
+) -> list[ProjektDateiPortalRead]:
+    return [
+        ProjektDateiPortalRead(
+            id=d.id, projekt_id=p.id, projektnummer=p.projektnummer, projekt_name=p.name, ordner=d.ordner,
+            dateiname=d.dateiname, mime=d.mime, groesse=d.groesse, stand=d.stand, created_at=d.created_at,
+        )
+        for d, p in await _freigegebene_projektdateien(session, auth.kunde_id)
+    ]
+
+
+@router.get("/projektdateien/{datei_id}/url", response_model=ProjektDateiPortalUrl)
+async def eigene_projektdatei_url(
+    datei_id: UUID,
+    auth: KundenAuthContext = Depends(get_current_kunde),
+    session: AsyncSession = Depends(get_kunden_db),
+) -> ProjektDateiPortalUrl:
+    for datei, _ in await _freigegebene_projektdateien(session, auth.kunde_id):
+        if datei.id == datei_id:
+            return ProjektDateiPortalUrl(url=storage_service.presigned_get_url(datei.object_key))
+    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Datei nicht gefunden")
 
 
 @router.get("/vorgaenge", response_model=list[VorgangPortalRead])

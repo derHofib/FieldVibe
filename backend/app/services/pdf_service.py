@@ -1,3 +1,4 @@
+import base64
 import re
 from datetime import date, datetime, timedelta
 from decimal import Decimal
@@ -2061,4 +2062,137 @@ def generate_zeitplan_pdf(
                     pdf.line(px + 3, py - 2.5, px + 3, py + 2.5),
                 ),
             )
+    return bytes(pdf.output())
+
+
+# --- Bautagebuch ---------------------------------------------------------------------------------------------------
+
+
+def _bt_abschnitt(pdf: FPDF, titel: str) -> None:
+    if pdf.get_y() > pdf.h - 55:
+        pdf.add_page()
+    pdf.ln(3)
+    pdf.set_font("Helvetica", "B", 9)
+    _set_text(pdf)
+    pdf.cell(0, 5, _pdf_safe_text(titel), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+    pdf.set_draw_color(*_LINIE_HELL)
+    pdf.set_line_width(0.2)
+    pdf.line(20, pdf.get_y(), 190, pdf.get_y())
+    pdf.ln(1.5)
+    pdf.set_font("Helvetica", "", 9)
+
+
+def _bt_zeile(pdf: FPDF, text: str, *, grau: bool = False) -> None:
+    if grau:
+        _set_grau(pdf)
+    pdf.multi_cell(0, 4.6, _pdf_safe_text(text), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+    _set_text(pdf)
+
+
+def generate_bautagebuch_pdf(
+    mandant: Mandant,
+    projektnummer: str,
+    projekt_name: str,
+    eintraege: list,
+    *,
+    logo_bytes: bytes | None = None,
+) -> bytes:
+    """Bautagebuch als PDF: ein Eintrag je Seite (laengere Eintraege laufen auf die Folgeseite).
+
+    `eintraege` sind BautagebuchRead (mit behinderungen); Fotos erscheinen nur als Anzahl, die Bilder bleiben im
+    Projekt abrufbar."""
+    pdf = _BelegPDF(mandant, "Bautagebuch", projektnummer, logo_bytes)
+    pdf.set_margins(20, 15, 20)
+    pdf.set_auto_page_break(auto=True, margin=30)
+    if not eintraege:
+        pdf.add_page()
+        pdf.set_y(45)
+        pdf.set_font("Helvetica", "B", 14)
+        pdf.cell(0, 8, _pdf_safe_text(f"Bautagebuch {projektnummer} {projekt_name}"), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+        pdf.set_font("Helvetica", "", 9)
+        _bt_zeile(pdf, "Keine Einträge im gewählten Zeitraum.", grau=True)
+        return bytes(pdf.output())
+
+    for e in eintraege:
+        pdf.add_page()
+        pdf.set_y(40)
+        pdf.set_font("Helvetica", "B", 14)
+        pdf.cell(0, 7, _pdf_safe_text(f"Bautagebuch {projektnummer} · {projekt_name}"), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+        pdf.set_font("Helvetica", "B", 11)
+        pdf.cell(0, 6, _pdf_safe_text(f"Nr. {e.nummer} vom {_fmt_datum(e.datum)}"), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+        pdf.set_font("Helvetica", "", 9)
+        status_text = "abgeschlossen" + (f" am {_fmt_datum(e.abgeschlossen_am)}" if e.abgeschlossen_am else "") if e.status == "abgeschlossen" else "Entwurf"
+        if e.abgeschlossen_von_name:
+            status_text += f" von {e.abgeschlossen_von_name}"
+        _bt_zeile(pdf, f"Status: {status_text}", grau=True)
+
+        w = e.wetter or {}
+        wetter_teile = [str(w["lage"])] if w.get("lage") else []
+        if w.get("temperatur") is not None:
+            wetter_teile.append(f"{w['temperatur']:g} °C")
+        if w.get("niederschlag_mm"):
+            wetter_teile.append(f"{w['niederschlag_mm']:g} mm Niederschlag")
+        _bt_abschnitt(pdf, "Wetter und Arbeitszeit")
+        _bt_zeile(pdf, f"Wetter: {', '.join(wetter_teile) if wetter_teile else 'nicht erfasst'}")
+        zeit = f"{e.beginn.strftime('%H:%M')} bis {e.ende.strftime('%H:%M')} Uhr" if e.beginn and e.ende else "nicht erfasst"
+        _bt_zeile(pdf, f"Arbeitszeit: {zeit}")
+
+        _bt_abschnitt(pdf, "Personal")
+        if e.personal:
+            for p in e.personal:
+                teile = [str(p.get("name", ""))]
+                if p.get("rolle"):
+                    teile.append(str(p["rolle"]))
+                if p.get("anzahl"):
+                    teile.append(f"{p['anzahl']} Personen")
+                if p.get("von") and p.get("bis"):
+                    teile.append(f"{p['von']}-{p['bis']}")
+                _bt_zeile(pdf, "- " + " · ".join(teile))
+        else:
+            _bt_zeile(pdf, "Keine Angaben.", grau=True)
+
+        _bt_abschnitt(pdf, "Ausgeführte Leistungen")
+        if e.leistungen:
+            for lz in e.leistungen:
+                zusatz = []
+                if lz.get("person"):
+                    zusatz.append(str(lz["person"]))
+                if lz.get("dauer_min"):
+                    zusatz.append(f"{int(lz['dauer_min']) // 60}:{int(lz['dauer_min']) % 60:02d} h")
+                _bt_zeile(pdf, f"- {lz.get('text', '')}" + (f" ({', '.join(zusatz)})" if zusatz else ""))
+        else:
+            _bt_zeile(pdf, "Keine Angaben.", grau=True)
+
+        if e.anordnungen:
+            _bt_abschnitt(pdf, "Anordnungen und besondere Vorkommnisse")
+            _bt_zeile(pdf, e.anordnungen)
+
+        if e.behinderungen:
+            _bt_abschnitt(pdf, "Behinderungen")
+            for b in e.behinderungen:
+                ende = f" bis {_fmt_datum(b.ende)}" if b.ende else " (offen)"
+                _bt_zeile(pdf, f"- seit {_fmt_datum(b.beginn)}{ende}: {b.ursache}")
+
+        if e.foto_refs:
+            _bt_abschnitt(pdf, "Fotos")
+            _bt_zeile(pdf, f"{len(e.foto_refs)} Foto(s) im Projekt hinterlegt.")
+
+        if e.nachtraege:
+            _bt_abschnitt(pdf, "Nachträge")
+            for n in e.nachtraege:
+                _bt_zeile(pdf, f"- {n.get('text', '')} ({n.get('am', '')[:10]})")
+
+        if e.unterschrift:
+            _bt_abschnitt(pdf, "Unterschrift")
+            bild = str(e.unterschrift.get("bild_base64", ""))
+            if bild.startswith("data:image/png;base64,"):
+                try:
+                    if pdf.get_y() > pdf.h - 60:
+                        pdf.add_page()
+                    pdf.image(BytesIO(base64.b64decode(bild.split(",", 1)[1])), x=20, y=pdf.get_y() + 1, h=18)
+                    pdf.ln(20)
+                except Exception:
+                    # Ein defektes Bild darf den Export nicht verhindern; der Name steht darunter.
+                    pass
+            _bt_zeile(pdf, f"{e.unterschrift.get('name', '')}, {str(e.unterschrift.get('am', ''))[:10]}")
     return bytes(pdf.output())

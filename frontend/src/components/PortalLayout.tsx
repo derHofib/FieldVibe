@@ -13,6 +13,7 @@ const NAV_ITEMS = [
   { to: "/portal/anfragen", label: "Anfragen" },
   { to: "/portal/angebote", label: "Angebote" },
   { to: "/portal/rechnungen", label: "Rechnungen" },
+  { to: "/portal/dokumente", label: "Dokumente" },
 ];
 
 export function PortalLayout() {

@@ -13,8 +13,10 @@ from app.api.deps import (
     require_recht,
     require_roles,
 )
+from app.models.auftrag import Auftrag
 from app.models.eingangsrechnung import Eingangsrechnung, EingangsrechnungPosition, EingangsrechnungZahlung
 from app.models.lieferant import Lieferant
+from app.models.projekt import Projekt
 from app.models.vorgang import Vorgang
 from app.models.vorgang_event import VorgangEvent
 from app.schemas.eingangsrechnung import (
@@ -48,6 +50,38 @@ router = APIRouter(
 
 _GUELTIGE_UEBERGAENGE = {"entwurf": {"offen"}, "offen": {"bezahlt", "storniert"}}
 _BELEG_MAX_BYTES = 10 * 1024 * 1024
+
+
+async def _kosten_zuordnung(
+    session: AsyncSession,
+    *,
+    auftrag_id: UUID | None,
+    projekt_id: UUID | None,
+    vorgang_auftrag_id: UUID | None,
+    projekt_aus_auftrag: bool = True,
+) -> tuple[UUID | None, UUID | None]:
+    """Prueft Auftrag/Projekt der Kostenzuordnung (Mandant per RLS) und leitet fehlende Teile ab: Auftrag aus dem
+    Vorgang, Projekt aus dem Auftrag."""
+    if auftrag_id is None:
+        auftrag_id = vorgang_auftrag_id
+    auftrag = None
+    if auftrag_id is not None:
+        auftrag = await session.get(Auftrag, auftrag_id)
+        if auftrag is None or auftrag.geloescht_am is not None:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Auftrag nicht gefunden oder gehört nicht zum eigenen Mandanten",
+            )
+    if projekt_id is None and auftrag is not None and projekt_aus_auftrag:
+        projekt_id = auftrag.projekt_id
+    if projekt_id is not None:
+        projekt = await session.get(Projekt, projekt_id)
+        if projekt is None or projekt.geloescht_am is not None:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Projekt nicht gefunden oder gehört nicht zum eigenen Mandanten",
+            )
+    return auftrag_id, projekt_id
 
 
 @router.get("", response_model=list[EingangsrechnungRead])
@@ -201,6 +235,7 @@ async def create_eingangsrechnung(
             detail="lieferant_name ist ohne lieferant_id erforderlich",
         )
 
+    vorgang = None
     if body.vorgang_id is not None:
         vorgang = await session.get(Vorgang, body.vorgang_id)
         if vorgang is None:
@@ -208,12 +243,20 @@ async def create_eingangsrechnung(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Vorgang nicht gefunden oder gehört nicht zum eigenen Mandanten",
             )
+    auftrag_id, projekt_id = await _kosten_zuordnung(
+        session,
+        auftrag_id=body.auftrag_id,
+        projekt_id=body.projekt_id,
+        vorgang_auftrag_id=vorgang.auftrag_id if vorgang is not None else None,
+    )
 
     eingangsrechnung = Eingangsrechnung(
         mandant_id=auth.mandant_id,
         lieferant_id=body.lieferant_id,
         lieferant_name=lieferant_name,
         vorgang_id=body.vorgang_id,
+        auftrag_id=auftrag_id,
+        projekt_id=projekt_id,
         rechnungsnummer_lieferant=body.rechnungsnummer_lieferant,
         rechnungsdatum=body.rechnungsdatum,
         faellig_am=body.faellig_am,
@@ -352,6 +395,16 @@ async def update_eingangsrechnung(
         elif body.lieferant_name is not None:
             eingangsrechnung.lieferant_id = None
             eingangsrechnung.lieferant_name = body.lieferant_name
+    if body.model_fields_set & {"auftrag_id", "projekt_id"}:
+        auftrag_id = body.auftrag_id if "auftrag_id" in body.model_fields_set else eingangsrechnung.auftrag_id
+        projekt_id = body.projekt_id if "projekt_id" in body.model_fields_set else eingangsrechnung.projekt_id
+        eingangsrechnung.auftrag_id, eingangsrechnung.projekt_id = await _kosten_zuordnung(
+            session,
+            auftrag_id=auftrag_id,
+            projekt_id=projekt_id,
+            vorgang_auftrag_id=None,
+            projekt_aus_auftrag="projekt_id" not in body.model_fields_set,
+        )
     if body.rechnungsnummer_lieferant is not None:
         if eingangsrechnung.status != "entwurf":
             raise HTTPException(

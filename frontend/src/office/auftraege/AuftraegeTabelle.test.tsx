@@ -22,7 +22,7 @@ describe("AuftraegeTabelle", () => {
       </MemoryRouter>,
     );
     expect(screen.getByRole("columnheader", { name: /Projekt/ })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Heizungstausch" }).getAttribute("href")).toBe("/projekte?projekt=p1");
+    expect(screen.getByRole("link", { name: "Heizungstausch" }).getAttribute("href")).toBe("/projekte/p1");
     expect(screen.getByText("1 / 4")).toBeTruthy();
     expect(screen.getByText("0 / 1")).toBeTruthy();
   });

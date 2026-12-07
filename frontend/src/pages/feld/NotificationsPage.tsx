@@ -22,7 +22,7 @@ function targetPath(n: NotificationEntry): string | null {
   if (n.ref_entity_type === "vorgang_anfrage" && n.ref_entity_id) return `/anfragen/${n.ref_entity_id}`;
   // Zeitplan-Antraege: Office oeffnet das Projekt im Zeitplan-Tab, die Feld-App die Zeitplan-Liste.
   if (n.ref_entity_type === "projekt" && n.ref_entity_id) {
-    return istOfficeHost() ? `/projekte?projekt=${n.ref_entity_id}&tab=zeitplan` : `/projekte/${n.ref_entity_id}/zeitplan`;
+    return `/projekte/${n.ref_entity_id}/zeitplan`;
   }
   return null;
 }

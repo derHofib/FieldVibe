@@ -28,6 +28,7 @@ from app.services import (
     auftrag_service,
     leistungsort_service,
     papierkorb_service,
+    projekt_service,
     vor_ort_kontakt_service,
     vorgang_anlagen_service,
     vorgang_verknuepfung_service,
@@ -321,6 +322,10 @@ async def update_auftrag(
 ) -> AuftragDetail:
     auftrag = await auftrag_service.require_auftrag(session, auth, auftrag_id)
     changes = body.model_dump(exclude_unset=True)
+    if "ist_nachtrag" in changes and changes["ist_nachtrag"] is None:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="ist_nachtrag darf nicht null sein")
+    if "kosten_plan" in changes:
+        await projekt_service.require_budget_recht(session, auth)
     if changes.get("projekt_id") is not None and await session.get(Projekt, changes["projekt_id"]) is None:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

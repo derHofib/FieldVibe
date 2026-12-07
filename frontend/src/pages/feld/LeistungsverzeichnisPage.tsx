@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlignLeft, ChevronRight, ClipboardList, Copy, FileText, Plus, SearchX, Settings2, Users, X } from "lucide-react";
 import { useId, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { kundenApi, leistungsverzeichnisseApi, mandantEinstellungenApi } from "../../api/endpoints";
 import { ApiError } from "../../api/client";
@@ -254,9 +254,12 @@ function StandardKalkulation({ layout }: { layout: "kompakt" | "dicht" }) {
     // Backend: /api/mandant-einstellungen nur mandant_admin.
     enabled: currentUser?.role === "mandant_admin",
   });
-  const [offen, setOffen] = useState(false);
+  // ?kalkulation=1: Einsprung aus dem Projektbudget ("Kostensatz ändern") mit aufgeklapptem Abschnitt.
+  const [suchParameter] = useSearchParams();
+  const [offen, setOffen] = useState(suchParameter.get("kalkulation") === "1");
   const [gemeinkosten, setGemeinkosten] = useState(einstellungen?.standard_lohn_gemeinkosten_prozent ?? "0");
   const [gewinnWagnis, setGewinnWagnis] = useState(einstellungen?.standard_gewinn_wagnis_prozent ?? "0");
+  const [kostensatz, setKostensatz] = useState(einstellungen?.kostensatz_stunde ?? "");
 
   const speichern = useMutation({
     meta: { erfolg: "Gespeichert" },
@@ -264,6 +267,7 @@ function StandardKalkulation({ layout }: { layout: "kompakt" | "dicht" }) {
       mandantEinstellungenApi.update({
         standard_lohn_gemeinkosten_prozent: gemeinkosten,
         standard_gewinn_wagnis_prozent: gewinnWagnis,
+        kostensatz_stunde: kostensatz.trim() === "" ? null : kostensatz.trim(),
       }),
     onSuccess: (daten) => {
       queryClient.setQueryData(["mandant-einstellungen"], daten);
@@ -279,6 +283,7 @@ function StandardKalkulation({ layout }: { layout: "kompakt" | "dicht" }) {
         onClick={() => {
           setGemeinkosten(einstellungen.standard_lohn_gemeinkosten_prozent);
           setGewinnWagnis(einstellungen.standard_gewinn_wagnis_prozent);
+          setKostensatz(einstellungen.kostensatz_stunde ?? "");
           setOffen((v) => !v);
         }}
         className={`btn-touch flex w-full items-center gap-2 px-3 py-2.5 text-left ${layout === "dicht" ? "" : "flex-wrap"}`}
@@ -296,7 +301,7 @@ function StandardKalkulation({ layout }: { layout: "kompakt" | "dicht" }) {
         <div className="space-y-3 border-t border-sep px-3 py-3">
           <p className="text-sekundaer text-label2">
             Vorbelegung für neu angelegte Positionen im Modus "Berechnet". Gilt nicht rückwirkend für bereits
-            angelegte Positionen.
+            angelegte Positionen. Der Kostensatz je Stunde dient nur der internen Lohnkostenrechnung im Projektbudget.
           </p>
           <div className={layout === "dicht" ? "flex flex-wrap items-end gap-3" : "grid grid-cols-2 gap-2"}>
             <div className={layout === "dicht" ? "w-48" : undefined}>
@@ -318,6 +323,20 @@ function StandardKalkulation({ layout }: { layout: "kompakt" | "dicht" }) {
                 step="0.1"
                 value={gewinnWagnis}
                 onChange={(e) => setGewinnWagnis(e.target.value)}
+                className="w-full border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-2 py-1.5 text-zeile text-label"
+              />
+            </div>
+            <div className={layout === "dicht" ? "w-64" : "col-span-2"}>
+              <label htmlFor={`${uid}-2`} className="mb-1 block text-meta font-medium text-label2">
+                Kostensatz je Stunde (intern, für Projektbudget)
+              </label>
+              <input id={`${uid}-2`}
+                type="number"
+                step="0.01"
+                min="0"
+                value={kostensatz}
+                onChange={(e) => setKostensatz(e.target.value)}
+                placeholder="z. B. 55,00"
                 className="w-full border rounded-[var(--radius-ap-input)] border-sep bg-transparent px-2 py-1.5 text-zeile text-label"
               />
             </div>

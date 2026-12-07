@@ -27,6 +27,7 @@ from app.models.lieferant import Lieferant
 from app.models.partner import Partner
 from app.models.termin import Termin
 from app.models.vorgang import Vorgang
+from app.models.projekt_akte import ProjektBoard
 from app.models.projekt import (
     PROJEKT_ABHAENGIGKEIT_ARTEN,
     Projekt,
@@ -865,6 +866,19 @@ async def _feste_ids(session: AsyncSession, orm: Mapping[UUID, ProjektAufgabe]) 
     return {a.id for a in orm.values() if a.bestellung_id in aktiv}
 
 
+async def _erste_spalte(session: AsyncSession, projekt_id: UUID) -> UUID | None:
+    """Erste Spalte des ersten Boards: dort landen neue Zeitplan-Schritte (sie zeigen sich auch im Kanban)."""
+    return (
+        await session.execute(
+            select(ProjektSpalte.id)
+            .join(ProjektBoard, ProjektBoard.id == ProjektSpalte.board_id)
+            .where(ProjektSpalte.projekt_id == projekt_id)
+            .order_by(ProjektBoard.reihenfolge, ProjektBoard.created_at, ProjektSpalte.reihenfolge)
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+
+
 def _naechste_reihenfolge(orm: Mapping[UUID, ProjektAufgabe], typ: str, phase_id: UUID | None) -> int:
     gruppe = [
         a.plan_reihenfolge
@@ -922,14 +936,7 @@ async def element_anlegen(
 
     spalte_id = None
     if typ == "schritt":
-        spalte_id = (
-            await session.execute(
-                select(ProjektSpalte.id)
-                .where(ProjektSpalte.projekt_id == projekt.id)
-                .order_by(ProjektSpalte.reihenfolge)
-                .limit(1)
-            )
-        ).scalar_one_or_none()
+        spalte_id = await _erste_spalte(session, projekt.id)
 
     session.add(
         ProjektAufgabe(
@@ -1489,14 +1496,7 @@ async def vorlage_anwenden(
         )
     ).scalars().all()
     orm, _ = await _lade(session, projekt.id)
-    spalte_id = (
-        await session.execute(
-            select(ProjektSpalte.id)
-            .where(ProjektSpalte.projekt_id == projekt.id)
-            .order_by(ProjektSpalte.reihenfolge)
-            .limit(1)
-        )
-    ).scalar_one_or_none()
+    spalte_id = await _erste_spalte(session, projekt.id)
 
     ids = {e.ref: uuid.uuid4() for e in elemente}
     phasen_refs = {e.ref for e in elemente if e.typ == "phase"}

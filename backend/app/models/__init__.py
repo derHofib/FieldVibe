@@ -74,6 +74,8 @@ from app.models.projekt import (
     ProjektVorlageAbhaengigkeit,
     ProjektVorlageElement,
 )
+from app.models.projekt_akte import ProjektBoard, ProjektDatei, ProjektKommentar, ProjektOrdner
+from app.models.projekt_team import BautagebuchBehinderung, BautagebuchEintrag, ProjektMitglied
 from app.models.organigramm import OrgEinheit, Position, PositionBesetzung, PositionRecht, UserRecht
 from app.models.pruefmittel import Pruefmittel
 from app.models.pruefzyklus import Pruefzyklus

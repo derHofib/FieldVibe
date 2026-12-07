@@ -52,6 +52,9 @@ class EingangsrechnungCreate(BaseModel):
     # aus dem Lieferanten-Datensatz uebernommen und dieses Feld ignoriert.
     lieferant_name: str | None = None
     vorgang_id: UUID | None = None
+    # Kostenzuordnung fuer die Projekt-Budgetrechnung; fehlt sie, folgt sie dem Vorgang bzw. dessen Auftrag.
+    auftrag_id: UUID | None = None
+    projekt_id: UUID | None = None
     rechnungsnummer_lieferant: str
     rechnungsdatum: date
     faellig_am: date | None = None
@@ -72,6 +75,9 @@ class EingangsrechnungUpdate(BaseModel):
     # noch korrigiert werden muessen.
     lieferant_id: UUID | None = None
     lieferant_name: str | None = None
+    # Explizites null loest die Zuordnung (nur ueber model_fields_set unterscheidbar).
+    auftrag_id: UUID | None = None
+    projekt_id: UUID | None = None
     rechnungsnummer_lieferant: str | None = None
     rechnungsdatum: date | None = None
     betrag_netto: Decimal | None = None
@@ -87,6 +93,8 @@ class EingangsrechnungRead(BaseModel):
     lieferant_id: UUID | None
     lieferant_name: str
     vorgang_id: UUID | None
+    auftrag_id: UUID | None = None
+    projekt_id: UUID | None = None
     rechnungsnummer_lieferant: str
     rechnungsdatum: date
     eingegangen_am: date

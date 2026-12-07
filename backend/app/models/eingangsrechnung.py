@@ -55,6 +55,14 @@ class Eingangsrechnung(SoftDeleteMixin, TimestampMixin, Base):
     vorgang_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("vorgaenge.id"), nullable=True
     )
+    # Kostenzuordnung fuer die Projekt-Budgetrechnung (seit 0134); der Auftrag kommt aus dem Vorgang, das Projekt
+    # aus dem Auftrag, beides ist ueberschreibbar.
+    auftrag_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("auftraege.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    projekt_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("projekte.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     # Vom Aussteller vergebene Nummer -- reine Freitexteingabe, anders als bei
     # Rechnung.rechnungsnummer keine eigene Vergabe durch numbering_service.
     rechnungsnummer_lieferant: Mapped[str] = mapped_column(Text, nullable=False)

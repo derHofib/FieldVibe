@@ -795,6 +795,20 @@ export interface PortalRechnungPosition {
   gesamt: string;
 }
 
+/** Freigegebene Projektunterlage (GET /api/kundenportal/projektdateien), aktueller Stand. */
+export interface PortalProjektDatei {
+  id: string;
+  projekt_id: string;
+  projektnummer: string;
+  projekt_name: string;
+  ordner: string;
+  dateiname: string;
+  mime: string | null;
+  groesse: number;
+  stand: string | null;
+  created_at: string;
+}
+
 export interface PortalRechnung {
   id: string;
   rechnungsnummer: string;
@@ -1967,7 +1981,10 @@ export type RechteAktion =
   | "rechte_verwalten"
   // Nur im Bereich "projekte": Zeitplan lesen bzw. Änderungen daran beantragen.
   | "zeitplan_sehen"
-  | "zeitplan_beantragen";
+  | "zeitplan_beantragen"
+  // Nur im Bereich "projekte": Budget/Kosten sehen, Bautagebuch abschließen und unterschreiben.
+  | "budget_sehen"
+  | "bautagebuch_abschliessen";
 
 export interface RechteMatrixEintrag {
   bereich: RechteBereich;
@@ -2091,6 +2108,8 @@ export interface MandantEinstellungen {
   fahrzeit_abrechnung: FahrzeitAbrechnung;
   // Frist (Monate nach letztem Einsatz), nach der Kontakte vor Ort anonymisiert werden; 3-60, Standard 12.
   vor_ort_kontakte_anonymisieren_monate?: number;
+  // Interner Kostensatz je Stunde fuer das Projektbudget; null = nicht gepflegt.
+  kostensatz_stunde?: string | null;
 }
 
 export type FahrzeitAbrechnung = "keine" | "zeit" | "km" | "zeit_und_km";
@@ -2730,6 +2749,8 @@ export interface Board {
 
 export interface BoardListItem {
   id: string;
+  projekt_id?: string | null;
+  projekt_name?: string | null;
   name: string;
   board_typ: BoardTyp;
   erstellt_von: string | null;
@@ -2796,6 +2817,15 @@ export interface Projekt {
   standort_bezeichnung?: string | null;
   rechnung_an_kunde_id?: string | null;
   rechnung_an?: RechnungAnKurz | null;
+  // Projektakte (Etappe A/B); optional, damit ältere Server-Stände nicht crashen.
+  projektnummer?: string | null;
+  phase?: "planung" | "umsetzung" | "abnahme" | "abgeschlossen";
+  projektleiter_id?: string | null;
+  projektleiter_name?: string | null;
+  start_am?: string | null;
+  ende_am?: string | null;
+  projektart?: string | null;
+  budget_reserve?: string | null;
 }
 
 export type ZeitplanTyp = "phase" | "schritt" | "meilenstein";
@@ -3136,6 +3166,7 @@ export interface PortalAuftrag {
 
 export interface ProjektSpalte {
   id: string;
+  board_id?: string | null;
   projekt_id: string;
   name: string;
   reihenfolge: number;
@@ -3164,6 +3195,10 @@ export interface ProjektAufgabe {
   standort_id: string | null;
   checkliste: ChecklistenPunkt[];
   zusatzfelder: Record<string, string>;
+  // Kanban-Board der Projektakte: Board, Rang in der Spalte, Etikett-IDs des Boards.
+  board_id?: string | null;
+  position?: number;
+  etiketten?: string[];
   erstellt_von: string;
   created_at: string;
   updated_at: string;

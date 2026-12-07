@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Compass, LayoutGrid, Plus, StickyNote, Trash2, Workflow } from "lucide-react";
+import { Compass, Folder, LayoutGrid, Plus, StickyNote, Trash2, Workflow } from "lucide-react";
 import { useId, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -13,6 +13,7 @@ import { Karte, SeitenKopf } from "../OfficeUi";
 import { FehlerZustand } from "../../components/FehlerZustand";
 import { useBestaetigung } from "../../components/ConfirmDialog";
 import { Select } from "../../components/apple/Select";
+import { VerknuepfungsLink } from "../../components/apple/VerknuepfungsLink";
 import { SkeletonList } from "../../components/Skeleton";
 
 const TYP_ICON: Record<BoardTyp, typeof LayoutGrid> = {
@@ -149,7 +150,7 @@ export function OfficeBoardsPage() {
                         <Icon size={20} strokeWidth={2} aria-hidden="true" />
                       </span>
                     </div>
-                    <div className="p-3.5">
+                    <div className={`p-3.5 ${b.projekt_id ? "pb-9" : ""}`}>
                       <p className="truncate text-fliess font-bold text-label">{b.name}</p>
                       <div className="mt-1 flex items-center justify-between gap-2">
                         <span className="text-meta font-medium text-label2">{TYP_LABEL[b.board_typ]}</span>
@@ -158,6 +159,12 @@ export function OfficeBoardsPage() {
                     </div>
                   </Karte>
                 </button>
+                {b.projekt_id && (
+                  <VerknuepfungsLink to={`/projekte/${b.projekt_id}/boards?board=${b.id}`} className="absolute bottom-3 left-3.5 z-10 max-w-[calc(100%-1.75rem)] truncate text-sekundaer text-label2">
+                    <Folder size={13} strokeWidth={1.75} aria-hidden="true" />
+                    {b.projekt_name ?? "Projekt"}
+                  </VerknuepfungsLink>
+                )}
                 <div className="absolute top-2 right-2">
                   <AktionsMenue
                     label={`Aktionen für Board ${b.name}`}

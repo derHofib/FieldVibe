@@ -1,6 +1,8 @@
 import uuid
 
-from sqlalchemy import CheckConstraint, FetchedValue, ForeignKey, Text, UniqueConstraint
+from decimal import Decimal
+
+from sqlalchemy import Boolean, CheckConstraint, FetchedValue, ForeignKey, Numeric, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -61,3 +63,6 @@ class Auftrag(SoftDeleteMixin, TimestampMixin, Base):
     erstellt_via: Mapped[str] = erstellt_via_spalte()
     # NULL bei Anlage ueber Portal/System (Vorgang ohne Mitarbeiter als Ersteller).
     erstellt_von: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)
+    # Projektbudget (seit 0134): geplante Kosten (Eingabe mit projekte.budget_sehen) und Kennzeichen Nachtrag.
+    kosten_plan: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    ist_nachtrag: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")

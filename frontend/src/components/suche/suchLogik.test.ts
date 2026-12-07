@@ -104,16 +104,17 @@ describe("Ziele und Anzeige", () => {
     expect(zielPfad("rechnung", "1", "x", "office")).toBe("/rechnungen/1");
     expect(zielPfad("angebot", "1", "x", "office")).toBe("/angebote/1");
     expect(zielPfad("auftrag", "1", "x", "office")).toBe("/auftraege/1");
-    expect(zielPfad("projekt", "1", "x", "office")).toBe("/projekte?projekt=1");
+    expect(zielPfad("projekt", "1", "x", "office")).toBe("/projekte/1");
     expect(zielPfad("telefonat", "1", "Frau Weber", "office")).toBe("/telefonate?q=Frau%20Weber");
     expect(zielPfad("tag", "1", "ems", "office")).toBeNull();
   });
 
   it("Feld-App verlinkt nur, was es dort gibt", () => {
     expect(kategorieErreichbar("auftrag", "feld")).toBe(true);
-    expect(kategorieErreichbar("projekt", "feld")).toBe(false);
+    expect(kategorieErreichbar("projekt", "feld")).toBe(true);
+    expect(kategorieErreichbar("telefonat", "feld")).toBe(false);
     expect(zielPfad("auftrag", "1", "x", "feld")).toBe("/auftraege/1");
-    expect(zielPfad("projekt", "1", "x", "feld")).toBeNull();
+    expect(zielPfad("projekt", "1", "x", "feld")).toBe("/projekte/1");
     expect(zielPfad("rechnung", "1", "x", "feld")).toBe("/rechnungen/1");
   });
 

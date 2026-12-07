@@ -51,6 +51,7 @@ SEED_ACCOUNT_TYPEN = {
             "abrechnung": {"sehen", "erstellen", "bearbeiten", "loeschen"},
             "statistik": {"sehen"},
             "mitarbeiterverwaltung": {"sehen", "bearbeiten"},
+            "projekte": {"sehen", "erstellen", "bearbeiten", "budget_sehen", "bautagebuch_abschliessen"},
         },
     },
     "Techniker": {

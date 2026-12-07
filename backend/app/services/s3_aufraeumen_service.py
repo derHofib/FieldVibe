@@ -37,6 +37,7 @@ _PFAD_JE_ENTITAET = {
     "rechnung": "rechnungen",
     "eingangsrechnung": "eingangsrechnungen",
     "kunde": "kunden",
+    "projekt": "projekte",
 }
 
 
@@ -50,11 +51,17 @@ def prefixe_fuer(entity_typ: str, entity_id: UUID, mandant_id: UUID) -> list[str
 
 
 async def vormerken(
-    session: AsyncSession, *, mandant_id: UUID, entity_typ: str, entity_id: UUID
+    session: AsyncSession,
+    *,
+    mandant_id: UUID,
+    entity_typ: str,
+    entity_id: UUID,
+    zusatz_prefixe: list[str] | None = None,
 ) -> list[S3Loeschauftrag]:
+    """zusatz_prefixe: einzelne Objektschluessel, die nicht aus der Entitaets-ID folgen (Projektdateien)."""
     auftraege = [
         S3Loeschauftrag(mandant_id=mandant_id, prefix=prefix, anlass=f"{entity_typ}:{entity_id}")
-        for prefix in prefixe_fuer(entity_typ, entity_id, mandant_id)
+        for prefix in [*prefixe_fuer(entity_typ, entity_id, mandant_id), *(zusatz_prefixe or [])]
     ]
     for a in auftraege:
         session.add(a)

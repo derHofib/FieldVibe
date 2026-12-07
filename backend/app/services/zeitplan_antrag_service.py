@@ -294,9 +294,20 @@ async def _mitarbeit_bedingung(session: AsyncSession, user_id: UUID):
     """Eine einzige Definition von "arbeitet im Projekt mit" (Bezug: Projekt):
     Zustaendiger eines Elements, zugewiesener Techniker/Termin eines
     verknuepften Vorgangs oder ein dem Nutzer zugewiesener Kunde am Projekt
-    (Auftrag, Vorgang oder Vertrag)."""
+    (Auftrag, Vorgang oder Vertrag). Dazu ein eigener Einsatz im Projekt, also ein dem Nutzer zugewiesener Vorgang
+    (oder einer mit seinem Termin) in einem Auftrag des Projekts oder mit direktem projekt_id -- auch ohne
+    Zeitplan-Element."""
     kunden = await assigned_kunde_ids(session, user_id)
     pa = ProjektAufgabe
+    eigener_einsatz = and_(
+        Vorgang.geloescht_am.is_(None),
+        or_(
+            Vorgang.zugewiesener_user_id == user_id,
+            exists().where(
+                Termin.vorgang_id == Vorgang.id, Termin.techniker_id == user_id, Termin.geloescht_am.is_(None)
+            ),
+        ),
+    )
     mitarbeit = [
         exists().where(
             pa.projekt_id == Projekt.id,
@@ -319,6 +330,15 @@ async def _mitarbeit_bedingung(session: AsyncSession, user_id: UUID):
                     ),
                 ),
             )
+        ),
+        exists().where(
+            eigener_einsatz,
+            or_(
+                Vorgang.projekt_id == Projekt.id,
+                exists().where(
+                    Auftrag.id == Vorgang.auftrag_id, Auftrag.projekt_id == Projekt.id, Auftrag.geloescht_am.is_(None)
+                ),
+            ),
         ),
     ]
     if kunden:

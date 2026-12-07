@@ -43,6 +43,11 @@ FELD_LABELS: dict[str, dict[str, str]] = {
         "beschreibung": "Beschreibung",
         "kunde_id": "Kunde",
         "standort_id": "Standort",
+        "phase": "Phase",
+        "projektleiter_id": "Projektleitung",
+        "start_am": "Start",
+        "ende_am": "Ende",
+        "projektart": "Projektart",
     },
     "aufgabe": {
         "titel": "Titel",
@@ -55,6 +60,15 @@ FELD_LABELS: dict[str, dict[str, str]] = {
         "erledigt": "Erledigt",
         "vorgang_id": "Vorgang",
         "auftrag_id": "Auftrag",
+        "etiketten": "Etiketten",
+    },
+    "bautagebuch": {
+        "personal": "Personal",
+        "leistungen": "Leistungen",
+        "foto_refs": "Fotos",
+        "beginn": "Beginn",
+        "ende": "Ende",
+        "wetter": "Wetter",
     },
     "termin": {
         "vorgang_id": "Vorgang",
@@ -106,6 +120,7 @@ ID_ARTEN = {
     "zugewiesener_user_id": "user",
     "techniker_id": "user",
     "zugewiesen_an": "user",
+    "projektleiter_id": "user",
 }
 
 # Name steht schon in der Antwort der Fachroute (kein zusaetzlicher Abruf noetig).
@@ -115,6 +130,7 @@ EINGEBETTET = {
     "projekt_id": "projekt_name",
     "kunde_id": "kunde_name",
     "zugewiesen_an": "zugewiesener_name",
+    "projektleiter_id": "projektleiter_name",
 }
 
 _ENUM_ANZEIGE = {
@@ -261,9 +277,11 @@ def app_pfad(typ: str, id_: Any, objekt: dict[str, Any] | None = None) -> str:
     if typ == "auftrag":
         return f"/auftraege/{id_}"
     if typ == "projekt":
-        return f"/projekte?projekt={id_}"
+        return f"/projekte/{id_}"
     if typ == "aufgabe":
-        return f"/projekte?projekt={objekt['projekt_id']}" if objekt.get("projekt_id") else f"/meine-aufgaben/{id_}"
+        return f"/projekte/{objekt['projekt_id']}/boards" if objekt.get("projekt_id") else f"/meine-aufgaben/{id_}"
+    if typ == "bautagebuch":
+        return f"/projekte/{objekt['projekt_id']}/bautagebuch" if objekt.get("projekt_id") else "/projekte"
     if typ == "kunde":
         return f"/kunden/{id_}"
     if typ == "kontakt_vor_ort":

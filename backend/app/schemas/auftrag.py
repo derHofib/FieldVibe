@@ -1,4 +1,5 @@
 from datetime import datetime
+from decimal import Decimal
 from typing import Literal
 from uuid import UUID
 
@@ -65,6 +66,9 @@ class AuftragUpdate(BaseModel):
     titel: str | None = None
     beschreibung: str | None = None
     status: AuftragStatusSetzbar | None = None
+    ist_nachtrag: bool | None = None
+    # Nur mit projekte.budget_sehen setzbar (sonst 403).
+    kosten_plan: Decimal | None = Field(default=None, ge=0)
 
     _trimmen = field_validator("einheit", "kunden_referenz")(_text_oder_none)
 
@@ -123,6 +127,8 @@ class AuftragRead(BaseModel):
     beschreibung: str | None
     status: AuftragStatus
     erstellt_von: UUID | None = None
+    # Nachtrag zu einem Hauptauftrag (Projektbudget, seit 0134); die Plankosten stehen nur im Budget.
+    ist_nachtrag: bool = False
     created_at: datetime
     updated_at: datetime
     # Nicht persistiert, sondern in den Routen transient gesetzt (gleiches
@@ -206,6 +212,8 @@ class AuftragDokument(BaseModel):
     betrag_netto: str | None = None
     vorgang_id: UUID | None = None
     vorgangsnummer: str | None = None
+    # Nur in der Projekt-Dateiliste "aus Auftraegen" gesetzt.
+    auftragsnummer: str | None = None
     # Frontend-Pfad, wo es eine Seite gibt (z. B. /rechnungen/{id}), sonst null.
     link: str | None = None
     download_url: str | None = None

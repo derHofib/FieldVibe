@@ -43,6 +43,8 @@ class BoardListItem(BaseModel):
     erstellt_von: UUID | None
     created_at: datetime
     updated_at: datetime
+    projekt_id: UUID | None = None
+    projekt_name: str | None = None
 
 
 class BoardHintergrundUrl(BaseModel):

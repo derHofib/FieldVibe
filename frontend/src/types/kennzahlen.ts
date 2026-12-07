@@ -4,7 +4,7 @@
 export type KennzahlEinheit = "anzahl" | "eur" | "tage" | "prozent" | "minuten";
 // stand = Momentaufnahme heute, unabhaengig vom Dashboard-Zeitraum.
 export type KennzahlArt = "zeitraum" | "stand";
-export type KennzahlBereich = "vorgaenge" | "finanzen" | "sales" | "telefonate";
+export type KennzahlBereich = "vorgaenge" | "finanzen" | "sales" | "telefonate" | "projekte";
 export type Darstellung = "zahl" | "zahl_verlauf" | "saeulen" | "linie" | "balken" | "ring" | "tabelle";
 export type WidgetGroesse = "s" | "m" | "l" | "xl";
 export type DashboardZeitraum = "woche" | "monat" | "quartal" | "jahr" | "12_monate";

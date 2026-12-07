@@ -22,7 +22,7 @@ class KennzahlDef(BaseModel):
     schluessel: str
     titel: str
     beschreibung: str
-    bereich: Literal["vorgaenge", "finanzen", "sales", "telefonate"]
+    bereich: Literal["vorgaenge", "finanzen", "sales", "telefonate", "projekte"]
     einheit: KennzahlEinheit
     art: KennzahlArt
     summierbar: bool

@@ -55,8 +55,8 @@ async def test_katalog_admin_sieht_alle(client, make_mandant, make_user):
     assert resp.status_code == 200
     schluessel = [k["schluessel"] for k in resp.json()]
     assert schluessel[:3] == ["vorgaenge.erstellt", "vorgaenge.abgeschlossen", "vorgaenge.durchlaufzeit"]
-    assert len(schluessel) == 15
-    assert {"finanzen.umsatz_netto", "sales.angebotsquote", "telefonate.dauer"} <= set(schluessel)
+    assert len(schluessel) == 18
+    assert {"finanzen.umsatz_netto", "sales.angebotsquote", "telefonate.dauer", "projekte.kosten_ist"} <= set(schluessel)
     erstellt = resp.json()[0]
     assert erstellt["art"] == "zeitraum" and erstellt["summierbar"] is True and erstellt["bereich"] == "vorgaenge"
     assert {"schluessel": "monat", "label": "Monat", "zeit": True} in erstellt["gruppierungen"]

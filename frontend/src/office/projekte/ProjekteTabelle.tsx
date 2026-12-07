@@ -7,15 +7,35 @@ import {
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { useState } from "react";
 
+import { PROJEKT_PHASEN } from "../../api/projektAkte";
 import { StatusPille } from "../../components/apple/StatusPille";
 import type { Projekt } from "../../types";
 import { Karte } from "../OfficeUi";
 import { tabellenFeatures } from "../tabellenFeatures";
+import { PHASE_TOKEN } from "./akte/akteDarstellung";
 
 const spalten = createColumnHelper<typeof tabellenFeatures, Projekt>();
 
 const SPALTEN = spalten.columns([
+  spalten.accessor((p) => p.projektnummer ?? "", {
+    id: "projektnummer",
+    header: "Nr.",
+    cell: (info) => <span className="tabular-nums text-label2">{info.getValue() || "–"}</span>,
+  }),
   spalten.accessor("name", { header: "Name" }),
+  spalten.accessor((p) => p.phase ?? "", {
+    id: "phase",
+    header: "Phase",
+    cell: (info) => {
+      const phase = PROJEKT_PHASEN.find((x) => x.wert === info.getValue());
+      return phase ? <StatusPille status={PHASE_TOKEN[phase.wert]} label={phase.label} /> : <span className="text-label2">–</span>;
+    },
+  }),
+  spalten.accessor((p) => p.projektleiter_name ?? "", {
+    id: "projektleitung",
+    header: "Projektleitung",
+    cell: (info) => info.getValue() || <span className="text-label2">–</span>,
+  }),
   spalten.accessor("archiviert", {
     header: "Status",
     cell: (info) =>
@@ -54,9 +74,8 @@ const SPALTEN = spalten.columns([
 ]);
 
 /** Sortierbare Tabellen-Ansicht aller Projekte -- neuer Standard-Einstieg
- * in OfficeProjektePage.tsx (siehe dort): zeigt alle Projekte statt nur
- * das eine per Dropdown ausgewaehlte, Zeilenklick oeffnet das rechte
- * Detail-Panel (ProjektDetailPanel.tsx). Gleiches Muster wie
+ * in OfficeProjektePage.tsx (siehe dort): Zeilenklick oeffnet die
+ * Projektakte (akte/ProjektAktePage.tsx). Gleiches Muster wie
  * AuftraegeTabelle.tsx. */
 export function ProjekteTabelle({
   projekte,

@@ -29,6 +29,8 @@ export function useOutboxSync(): number {
       queryClient.invalidateQueries({ queryKey: ["kontaktverlauf"] });
       queryClient.invalidateQueries({ queryKey: ["zeiterfassung"] });
       queryClient.invalidateQueries({ queryKey: ["feed"] });
+      queryClient.invalidateQueries({ queryKey: ["projekt-bautagebuch"] });
+      queryClient.invalidateQueries({ queryKey: ["projekt-behinderungen"] });
     };
 
     refreshCount();

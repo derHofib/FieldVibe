@@ -37,7 +37,7 @@ AUSNAHMEN_PRAEFIX: dict[str, str] = {
 }
 # Nicht-UUID-Pfadparameter, fuer die der Test selbst einen B-Wert einsetzt.
 # Wert: (Tabelle, Spalte).
-STRING_PARAMETER: dict[str, tuple[str, str]] = {"qr_code": ("anlagen", "qr_code")}
+STRING_PARAMETER: dict[str, tuple[str, str]] = {"qr_code": ("anlagen", "qr_code"), "nummer": ("projekte", "projektnummer")}
 
 # Bekannte, bewusst gemeldete Leaks: Pfad -> Begruendung/Beleg (xfail statt Fehler).
 BEKANNTE_LECKS: dict[str, str] = {}
@@ -127,7 +127,8 @@ async def _b_daten_anlegen(mandant_b, user_b, kunde, vorgang, anlage) -> None:
         await _insert(s, "rechnung_positionen", mandant_id=m, rechnung_id=rechnung, position=1, beschreibung=MARKER, einzelpreis=100, steuer_satz=19)
         await _insert(s, "zeiterfassung", mandant_id=m, techniker_id=u, start_at=_ts("2026-01-15T08:00:00"))
         projekt = await _insert(s, "projekte", mandant_id=m, name=f"Projekt {MARKER}", erstellt_von=u)
-        await _insert(s, "projekt_aufgaben", mandant_id=m, projekt_id=projekt, titel=f"Aufgabe {MARKER}", erstellt_von=u)
+        board = await _insert(s, "projekt_boards", mandant_id=m, projekt_id=projekt, name=f"Board {MARKER}", erstellt_von=u)
+        await _insert(s, "projekt_aufgaben", mandant_id=m, projekt_id=projekt, board_id=board, titel=f"Aufgabe {MARKER}", erstellt_von=u)
         await _insert(s, "termine", mandant_id=m, vorgang_id=vorgang.id, techniker_id=u, erstellt_von=u, titel=f"Termin {MARKER}",
                       start_at=_ts("2026-02-01T08:00:00"), ende_at=_ts("2026-02-01T10:00:00"))
         await _insert(s, "maengel", mandant_id=m, vorgang_id=vorgang.id, beschreibung=f"Mangel {MARKER}", gemeldet_von=u)

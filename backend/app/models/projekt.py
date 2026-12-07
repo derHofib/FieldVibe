@@ -1,18 +1,21 @@
 import uuid
 from datetime import date, datetime
+from decimal import Decimal
 
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
     DateTime,
+    FetchedValue,
     ForeignKey,
     Integer,
+    Numeric,
     SmallInteger,
     Text,
     UniqueConstraint,
     func,
 )
-from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.erstellt_via import erstellt_via_check, erstellt_via_spalte
@@ -23,6 +26,7 @@ PROJEKT_AUFGABE_PRIORITAETEN = ("niedrig", "mittel", "hoch")
 # Typen bilden den Gantt-Zeitplan (siehe app/services/zeitplan_service.py).
 PROJEKT_AUFGABE_TYPEN = ("aufgabe", "phase", "schritt", "meilenstein")
 PROJEKT_VERSCHIEBE_MODI = ("bei_konflikt", "immer")
+PROJEKT_PHASEN = ("planung", "umsetzung", "abnahme", "abgeschlossen")
 PROJEKT_ABHAENGIGKEIT_ARTEN = ("ende_anfang", "anfang_anfang", "ende_ende")
 
 
@@ -42,7 +46,11 @@ class Projekt(SoftDeleteMixin, TimestampMixin, Base):
     nicht aus, sind aber unabhaengig voneinander nutzbar."""
 
     __tablename__ = "projekte"
-    __table_args__ = (erstellt_via_check(),)
+    __table_args__ = (
+        erstellt_via_check(),
+        CheckConstraint(f"phase IN {PROJEKT_PHASEN}", name="phase_valid"),
+        UniqueConstraint("mandant_id", "projektnummer", name="uq_projekte_mandant_projektnummer"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     mandant_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("mandanten.id"), nullable=False)
@@ -59,9 +67,21 @@ class Projekt(SoftDeleteMixin, TimestampMixin, Base):
     rechnung_an_kunde_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("kunden.id"), nullable=True
     )
+    # Vom Trigger projekte_nummer_vergeben gesetzt ('P-0001'), wie auftraege.auftragsnummer.
+    projektnummer: Mapped[str] = mapped_column(Text, nullable=False, server_default=FetchedValue())
     name: Mapped[str] = mapped_column(Text, nullable=False)
     beschreibung: Mapped[str | None] = mapped_column(Text, nullable=True)
     archiviert: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    phase: Mapped[str] = mapped_column(Text, nullable=False, default="umsetzung", server_default="umsetzung")
+    projektleiter_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id"), nullable=True
+    )
+    start_am: Mapped[date | None] = mapped_column(nullable=True)
+    ende_am: Mapped[date | None] = mapped_column(nullable=True)
+    # Freitext-Tag (z. B. "Sanierung"), keine feste Liste.
+    projektart: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Reserve im Projektbudget (seit 0134), nur mit projekte.budget_sehen les-/schreibbar.
+    budget_reserve: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
     # Zeitplan: ob Nachfolger nur bei Konflikt oder immer mitgezogen werden.
     verschiebe_modus: Mapped[str] = mapped_column(
         Text, nullable=False, default="bei_konflikt", server_default="bei_konflikt"
@@ -82,6 +102,9 @@ class ProjektSpalte(Base):
     mandant_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("mandanten.id"), nullable=False)
     projekt_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("projekte.id", ondelete="CASCADE"), nullable=False
+    )
+    board_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("projekt_boards.id", ondelete="CASCADE"), nullable=False, index=True
     )
     name: Mapped[str] = mapped_column(Text, nullable=False)
     reihenfolge: Mapped[int] = mapped_column(Integer, nullable=False)
@@ -107,10 +130,8 @@ class ProjektAufgabe(SoftDeleteMixin, TimestampMixin, Base):
     Schnellzugriffe, kein Status-Sync. erledigt_am ist der Abhak-Status fuer
     private Aufgaben/Unteraufgaben, die keine Kanban-Spalte haben.
 
-    Reihenfolge innerhalb einer Spalte kommt bewusst ohne eigenes
-    position-Feld aus -- Sortierung nach created_at, analog zum bestehenden
-    Vorgaenge-Kanban (das ebenfalls nicht manuell umsortierbar ist, nur
-    zwischen Spalten verschiebbar). checkliste/zusatzfelder sind JSONB und
+    Die Reihenfolge innerhalb einer Spalte steht in position (seit 0133,
+    Sortierung dann nach created_at). checkliste/zusatzfelder sind JSONB und
     werden komplett ersetzt statt einzeln bearbeitet (gleiches Prinzip wie
     Board.inhalt_json oder MandantIntegration.config)."""
 
@@ -135,6 +156,9 @@ class ProjektAufgabe(SoftDeleteMixin, TimestampMixin, Base):
         CheckConstraint(
             "auftrag_id IS NULL OR vorgang_id IS NULL", name="ck_projekt_aufgaben_auftrag_oder_vorgang"
         ),
+        CheckConstraint(
+            "typ <> 'aufgabe' OR projekt_id IS NULL OR board_id IS NOT NULL", name="ck_projekt_aufgaben_karte_hat_board"
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -144,6 +168,15 @@ class ProjektAufgabe(SoftDeleteMixin, TimestampMixin, Base):
     )
     spalte_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("projekt_spalten.id", ondelete="RESTRICT"), nullable=True
+    )
+    # Board der Karte (typ 'aufgabe' mit Projekt); Zeitplan-Elemente und private Aufgaben haben keins.
+    board_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("projekt_boards.id", ondelete="CASCADE"), nullable=True, index=True
+    )
+    position: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    # Etikett-IDs aus projekt_boards.etiketten des Boards.
+    etiketten: Mapped[list[str]] = mapped_column(
+        ARRAY(Text), nullable=False, default=list, server_default="{}"
     )
     eltern_aufgabe_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("projekt_aufgaben.id", ondelete="CASCADE"), nullable=True

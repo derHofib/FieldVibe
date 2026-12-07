@@ -43,6 +43,7 @@ ALLE_SCHREIB_TOOLS = {
     "rueckgaengig",
     "protokoll_entwurf",
     "vorlage_entwurf",
+    "bautagebuch_entwurf",
 }
 
 

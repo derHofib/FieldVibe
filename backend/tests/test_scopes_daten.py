@@ -13,6 +13,7 @@ from app.models.account_typ import AccountTyp, AccountTypRecht
 from app.models.kunde_zuweisung import KundeZuweisung
 from app.models.organigramm import OrgEinheit, Position, PositionBesetzung, PositionRecht
 from app.models.projekt import Projekt, ProjektAufgabe
+from app.models.projekt_akte import ProjektBoard
 from app.models.termin import Termin
 from app.models.user import User
 from app.services import zuweisung_service as zs
@@ -126,7 +127,11 @@ async def org(make_mandant, make_kunde, make_vorgang, client):
         projekt = Projekt(mandant_id=mandant_id, name="Projekt", erstellt_von=user_ids["gf"])
         session.add(projekt)
         await session.flush()
+        board = ProjektBoard(mandant_id=mandant_id, projekt_id=projekt.id, name="Aufgaben")
+        session.add(board)
+        await session.flush()
         daten["projekt_id"] = projekt.id
+        daten["board_id"] = board.id
     for key in ("a1", "a2", "b1"):
         kunde = await make_kunde(mandant=mandant, name=f"Kunde {key}")
         vorgang = await make_vorgang(
@@ -146,6 +151,7 @@ async def org(make_mandant, make_kunde, make_vorgang, client):
             aufgabe = ProjektAufgabe(
                 mandant_id=mandant_id,
                 projekt_id=projekt.id,
+                board_id=daten["board_id"],
                 titel=f"Aufgabe {key}",
                 zugewiesen_an=user_ids[key],
                 erstellt_von=user_ids["gf"],

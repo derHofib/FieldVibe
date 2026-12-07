@@ -15,7 +15,8 @@ from app.schemas.board import (
     BoardRead,
     BoardUpdate,
 )
-from app.services import storage_service
+from app.models.projekt import Projekt
+from app.services import berechtigung_service, projekt_service, storage_service
 
 router = APIRouter(
     prefix="/api/boards",
@@ -41,20 +42,44 @@ def _anhang_key_pruefen(board: Board, key: str) -> None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Anhang nicht gefunden")
 
 
-async def _get_board(session: AsyncSession, board_id: UUID) -> Board:
+async def _get_board(session: AsyncSession, board_id: UUID, auth: AuthContext, aktion: str = "sehen") -> Board:
     board = await session.get(Board, board_id)
     if board is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Board nicht gefunden")
+    if board.projekt_id is not None:
+        # Whiteboards eines Projekts folgen dem Projektrecht und dem Projekt-Scope; 404 statt 403 wie bei Projekten.
+        if not await berechtigung_service.hat_recht(session, auth, "projekte", aktion):
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Board nicht gefunden")
+        try:
+            await projekt_service.require_projekt(session, auth, board.projekt_id, aktion)
+        except HTTPException:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Board nicht gefunden") from None
     return board
 
 
 @router.get("", response_model=list[BoardListItem])
 async def list_boards(
+    auth: AuthContext = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
-) -> list[Board]:
-    stmt = select(Board).order_by(Board.updated_at.desc())
-    result = await session.execute(stmt)
-    return list(result.scalars().all())
+) -> list[BoardListItem]:
+    boards = list((await session.execute(select(Board).order_by(Board.updated_at.desc()))).scalars().all())
+    projekt_ids = {b.projekt_id for b in boards if b.projekt_id}
+    sichtbar: dict = {}
+    if projekt_ids and await berechtigung_service.hat_recht(session, auth, "projekte", "sehen"):
+        klausel = await projekt_service.zugriffs_klausel(session, auth, "sehen")
+        stmt = select(Projekt.id, Projekt.name).where(Projekt.id.in_(projekt_ids), Projekt.geloescht_am.is_(None))
+        if klausel is not None:
+            stmt = stmt.where(klausel)
+        sichtbar = {z[0]: z[1] for z in await session.execute(stmt)}
+    ergebnis = []
+    for b in boards:
+        if b.projekt_id is not None and b.projekt_id not in sichtbar:
+            continue
+        item = BoardListItem.model_validate(b)
+        item.projekt_id = b.projekt_id
+        item.projekt_name = sichtbar.get(b.projekt_id) if b.projekt_id else None
+        ergebnis.append(item)
+    return ergebnis
 
 
 @router.post("", response_model=BoardRead, status_code=status.HTTP_201_CREATED)
@@ -78,18 +103,20 @@ async def create_board(
 @router.get("/{board_id}", response_model=BoardRead)
 async def get_board(
     board_id: UUID,
+    auth: AuthContext = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
 ) -> Board:
-    return await _get_board(session, board_id)
+    return await _get_board(session, board_id, auth, "sehen")
 
 
 @router.patch("/{board_id}", response_model=BoardRead)
 async def update_board(
     board_id: UUID,
     body: BoardUpdate,
+    auth: AuthContext = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
 ) -> Board:
-    board = await _get_board(session, board_id)
+    board = await _get_board(session, board_id, auth, "bearbeiten")
     changes = body.model_dump(exclude_unset=True)
     for field, value in changes.items():
         setattr(board, field, value)
@@ -102,9 +129,10 @@ async def update_board(
 @router.delete("/{board_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_board(
     board_id: UUID,
+    auth: AuthContext = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
 ) -> None:
-    board = await _get_board(session, board_id)
+    board = await _get_board(session, board_id, auth, "bearbeiten")
     if board.hintergrund_object_key is not None:
         await storage_service.delete_object(board.hintergrund_object_key)
     await session.delete(board)
@@ -115,9 +143,10 @@ async def delete_board(
 async def upload_board_hintergrund(
     board_id: UUID,
     file: UploadFile,
+    auth: AuthContext = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
 ) -> Board:
-    board = await _get_board(session, board_id)
+    board = await _get_board(session, board_id, auth, "bearbeiten")
     if not file.content_type or not file.content_type.startswith("image/"):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail="Nur Bilddateien werden unterstützt"
@@ -144,9 +173,10 @@ async def upload_board_hintergrund(
 @router.delete("/{board_id}/hintergrund", response_model=BoardRead)
 async def remove_board_hintergrund(
     board_id: UUID,
+    auth: AuthContext = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
 ) -> Board:
-    board = await _get_board(session, board_id)
+    board = await _get_board(session, board_id, auth, "bearbeiten")
     alter_key = board.hintergrund_object_key
     board.hintergrund_object_key = None
     await session.flush()
@@ -160,9 +190,10 @@ async def remove_board_hintergrund(
 @router.get("/{board_id}/hintergrund-url", response_model=BoardHintergrundUrl)
 async def get_board_hintergrund_url(
     board_id: UUID,
+    auth: AuthContext = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
 ) -> BoardHintergrundUrl:
-    board = await _get_board(session, board_id)
+    board = await _get_board(session, board_id, auth, "sehen")
     if board.hintergrund_object_key is None:
         return BoardHintergrundUrl(url=None)
     return BoardHintergrundUrl(url=storage_service.presigned_get_url(board.hintergrund_object_key))
@@ -172,9 +203,10 @@ async def get_board_hintergrund_url(
 async def upload_board_anhang(
     board_id: UUID,
     file: UploadFile,
+    auth: AuthContext = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
 ) -> BoardAnhangUpload:
-    board = await _get_board(session, board_id)
+    board = await _get_board(session, board_id, auth, "bearbeiten")
     data = await file.read()
     if len(data) > _ANHANG_MAX_BYTES:
         raise HTTPException(
@@ -191,9 +223,10 @@ async def upload_board_anhang(
 async def get_board_anhang_url(
     board_id: UUID,
     key: str,
+    auth: AuthContext = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
 ) -> BoardAnhangUrl:
-    board = await _get_board(session, board_id)
+    board = await _get_board(session, board_id, auth, "sehen")
     _anhang_key_pruefen(board, key)
     return BoardAnhangUrl(url=storage_service.presigned_get_url(key))
 
@@ -202,8 +235,9 @@ async def get_board_anhang_url(
 async def delete_board_anhang(
     board_id: UUID,
     key: str,
+    auth: AuthContext = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
 ) -> None:
-    board = await _get_board(session, board_id)
+    board = await _get_board(session, board_id, auth, "bearbeiten")
     _anhang_key_pruefen(board, key)
     await storage_service.delete_object(key)

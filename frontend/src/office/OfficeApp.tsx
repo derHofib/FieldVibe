@@ -57,6 +57,7 @@ import { OfficeExportPage } from "./export/OfficeExportPage";
 import { OfficeKiAktivitaetPage } from "./ki/OfficeKiAktivitaetPage";
 import { OfficeProtokollPage } from "./protokoll/OfficeProtokollPage";
 import { OfficeProjektePage } from "./projekte/OfficeProjektePage";
+import { ProjektAktePage } from "./projekte/akte/ProjektAktePage";
 import { OfficeProjektVorlagenPage } from "./projekte/OfficeProjektVorlagenPage";
 import { OfficeRechnungenPage } from "./rechnungen/OfficeRechnungenPage";
 import { OfficeAnfragenPage } from "./anfragen/OfficeAnfragenPage";
@@ -131,6 +132,9 @@ export function OfficeApp() {
           <Route path="/boards/:id" element={<OfficeBoardPage />} />
           <Route path="/projekte" element={<OfficeProjektePage />} />
           <Route path="/projekte/vorlagen" element={<OfficeProjektVorlagenPage />} />
+          {/* Projektakte (Seitentyp 3); Nummer (P-0012) oder UUID, optional mit Reiter */}
+          <Route path="/projekte/:nummerOderId" element={<div className="max-w-[1780px]"><ProjektAktePage /></div>} />
+          <Route path="/projekte/:nummerOderId/:reiter" element={<div className="max-w-[1780px]"><ProjektAktePage /></div>} />
           <Route path="/datenimport" element={<OfficeDatenimportPage />} />
           <Route path="/protokoll" element={<OfficeProtokollPage />} />
           <Route path="/ki-aktivitaet" element={<OfficeKiAktivitaetPage />} />

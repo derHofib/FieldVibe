@@ -1,8 +1,8 @@
 import type { StatusKey } from "../components/apple/status";
 import type { Auftrag, AuftragStatus, Vorgang, VorgangStatus } from "../types";
 
-/** Office-Link in das Projekt-Panel: die Seite liest den Query-Parameter beim Laden (OfficeProjektePage). */
-export const projektLink = (id: string) => `/projekte?projekt=${id}`;
+/** Projektseite (Akte); Office und Feld-App haben dieselbe Route, die Seite löst UUID und Nummer auf. */
+export const projektLink = (id: string) => `/projekte/${id}`;
 /** Auftrag = eigene Detailseite (Seitentyp 3), kein Panel mehr. */
 export const auftragLink = (id: string) => `/auftraege/${id}`;
 /** Einsatz (bisheriger Vorgang) im Auftrag. */

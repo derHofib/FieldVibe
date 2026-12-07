@@ -57,7 +57,10 @@ AKTIONEN: tuple[Route, ...] = (
     # Ansichten (Erfassung/Druck) nur anlegen, nie aendern oder loeschen: ohne Druckansicht scheitert das PDF
     # eines Protokolls. Wie die Felder-Routen nur auf Entwuerfen, die das Tool selbst entwirft/ueberarbeitet.
     _r("POST", "/api/form-schemas/{id}/views", "vorlage.aendern", 1),
+    # Bautagebuch: nur Entwuerfe anlegen/vorbefuellen; Abschliessen und Unterschreiben bleiben beim Menschen.
+    _r("POST", "/api/projekte/{id}/bautagebuch", "bautagebuch.anlegen", 1),
     # --- Aendern (Stufe 2) ---
+    _r("POST", "/api/projekte/{id}/bautagebuch/{id}/vorbefuellen", "bautagebuch.aendern", 2),
     _r("PATCH", "/api/vorgaenge/{id}", "vorgang.aendern", 2),
     _r("PATCH", "/api/auftraege/{id}", "auftrag.aendern", 2),
     _r("PATCH", "/api/projekte/{id}", "projekt.aendern", 2),
@@ -97,6 +100,8 @@ RUECKWEG_ROUTEN: tuple[Route, ...] = (
     # Nur nach dem Loesen der Zuordnung (Papierkorb kaskadiert sonst auf Vorgaenge, die die Anlage als Haupt-Anlage haben).
     _r("DELETE", "/api/anlagen/{id}", "anlage.rueckgaengig", 1),
     _r("DELETE", "/api/form-submissions/{id}", "protokoll.rueckgaengig", 1),
+    _r("DELETE", "/api/projekte/{id}/bautagebuch/{id}", "bautagebuch.rueckgaengig", 1),
+    _r("PATCH", "/api/projekte/{id}/bautagebuch/{id}", "bautagebuch.rueckgaengig", 2),
     _r("DELETE", "/api/vorgaenge/{id}/anlagen/{id}", "vorgang.verknuepfen_rueckgaengig", 2),
     _r("DELETE", "/api/vorgaenge/{id}/abhaengigkeiten/{id}", "vorgang.verknuepfen_rueckgaengig", 2),
     _r("DELETE", "/api/vor-ort-kontakt-zuordnungen/{id}", "kontakt_vor_ort.verknuepfen_rueckgaengig", 2),
