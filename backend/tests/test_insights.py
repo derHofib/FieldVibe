@@ -11,6 +11,13 @@ from app.models.zeiterfassung import Zeiterfassung
 from tests.conftest import auth_headers, login
 
 
+def _start_in_dieser_woche(jetzt: datetime) -> datetime:
+    # Die Wochensumme der Insights zaehlt ab Montag 0 Uhr UTC. In den ersten
+    # Stunden des Montags laege "vor zwei Stunden" noch in der Vorwoche.
+    montag = datetime.combine(jetzt.date() - timedelta(days=jetzt.weekday()), datetime.min.time(), tzinfo=timezone.utc)
+    return max(jetzt - timedelta(hours=2), montag)
+
+
 @pytest.mark.asyncio
 async def test_non_admin_roles_cannot_access_insights(client, make_mandant, make_user):
     mandant = await make_mandant()
@@ -71,8 +78,8 @@ async def test_insights_aggregation_correctness(
                 mandant_id=mandant.id,
                 vorgang_id=vorgang_fuer_zeit.id,
                 techniker_id=techniker.id,
-                start_at=jetzt - timedelta(hours=2),
-                ende_at=jetzt,
+                start_at=_start_in_dieser_woche(jetzt),
+                ende_at=_start_in_dieser_woche(jetzt) + timedelta(hours=2),
             )
         )
         await session.commit()
@@ -274,8 +281,8 @@ async def test_insights_ignoriert_geloeschte_datensaetze(client, make_mandant, m
                     mandant_id=mandant.id,
                     vorgang_id=vorgang_fuer_zeit.id,
                     techniker_id=techniker.id,
-                    start_at=jetzt - timedelta(hours=2),
-                    ende_at=jetzt - timedelta(hours=1),
+                    start_at=_start_in_dieser_woche(jetzt),
+                    ende_at=_start_in_dieser_woche(jetzt) + timedelta(hours=1),
                     geloescht_am=geloescht,
                 )
             )
