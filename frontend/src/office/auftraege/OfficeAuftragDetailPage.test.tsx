@@ -5,10 +5,10 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { AuftragDetail, AuftragDokument, EinsatzKurz } from "../../types";
+import type { AuftragAbrechnung, AuftragDetail, AuftragDokument, EinsatzKurz } from "../../types";
 import { OfficeAuftragDetailPage } from "./OfficeAuftragDetailPage";
 
-const mocks = vi.hoisted(() => ({ get: vi.fn(), dokumente: vi.fn(), verlauf: vi.fn(), kommentar: vi.fn() }));
+const mocks = vi.hoisted(() => ({ get: vi.fn(), dokumente: vi.fn(), verlauf: vi.fn(), kommentar: vi.fn(), abrechnung: vi.fn(), hatRecht: vi.fn() }));
 
 vi.mock("../../api/endpoints", () => ({
   auftraegeApi: {
@@ -16,17 +16,20 @@ vi.mock("../../api/endpoints", () => ({
     dokumente: (...a: unknown[]) => mocks.dokumente(...a),
     verlauf: (...a: unknown[]) => mocks.verlauf(...a),
     kommentar: (...a: unknown[]) => mocks.kommentar(...a),
+    abrechnung: (...a: unknown[]) => mocks.abrechnung(...a),
     reihenfolge: vi.fn(),
     update: vi.fn(),
   },
   angeboteApi: { create: vi.fn() },
-  rechnungenApi: { create: vi.fn() },
+  rechnungenApi: { create: vi.fn(), ausAuftrag: vi.fn(), vorgangUebernehmen: vi.fn() },
+  zeiterfassungApi: { list: () => Promise.resolve([]) },
   usersApi: { auswahl: () => Promise.resolve([]) },
   vorgangEventsApi: { uploadDokument: vi.fn() },
   materialApi: { verwendungen: () => Promise.resolve([]) },
   leistungsverzeichnisApi: { verwendungen: () => Promise.resolve([]) },
 }));
-vi.mock("../../context/AuthContext", () => ({ useAuth: () => ({ currentUser: { id: "u1" }, hatRecht: () => true }) }));
+vi.mock("../../context/AuthContext", () => ({ useAuth: () => ({ currentUser: { id: "u1" }, hatRecht: (...a: unknown[]) => mocks.hatRecht(...a) }) }));
+vi.mock("../../utils/module", () => ({ istModulAktiv: () => true }));
 vi.mock("../../pages/feld/VorgangDetailPage", () => ({
   VorgangDetailPage: ({ id, layout }: { id: string; layout: string }) => <div data-testid="einsatz-detail">{`Einsatz ${id} (${layout})`}</div>,
 }));
@@ -84,6 +87,27 @@ const MEHRERE = [
   einsatz("v4", "V-1015", 4, "neu"),
 ];
 
+const ABRECHNUNG: AuftragAbrechnung = {
+  angebot_id: "an1",
+  angebot_nummer: "AN-2026-0088",
+  angebot_status: "angenommen",
+  auftragswert_netto: "9840.00",
+  abgerechnet_netto: "4920.00",
+  entwurf_netto: "0",
+  bezahlt_netto: "4920.00",
+  offen_brutto: "0",
+  noch_abzurechnen_netto: "4920.00",
+  offene_posten_netto: "0",
+  offene_stunden_ohne_satz: "0",
+  belege: [
+    { art: "angebot", id: "an1", nummer: "AN-2026-0088", rechnungsart: null, status: "angenommen", created_at: "2026-11-01T00:00:00Z", versendet_am: "2026-11-02T00:00:00Z", erledigt_am: "2026-11-05T00:00:00Z", netto: "9840.00", brutto: "11709.60", offen: null, ist_ueberfaellig: false, ist_storno: false },
+    { art: "rechnung", id: "re1", nummer: "AR-2026-0031", rechnungsart: "abschlag", status: "bezahlt", created_at: "2026-11-20T00:00:00Z", versendet_am: "2026-11-20T00:00:00Z", erledigt_am: "2026-11-28T00:00:00Z", netto: "4920.00", brutto: "5854.80", offen: "0", ist_ueberfaellig: false, ist_storno: false },
+  ],
+  einsaetze: [],
+  schluss_entwurf_id: null,
+  ergebnis: null,
+};
+
 const doku = (art: AuftragDokument["art"], id: string, titel: string, extra: Partial<AuftragDokument> = {}): AuftragDokument => ({
   art, id, titel, untertitel: null, datum: "2026-11-20T00:00:00Z", status: null, betrag_netto: null,
   vorgang_id: null, vorgangsnummer: null, link: null, download_url: null, vorschau_url: null, ...extra,
@@ -134,46 +158,51 @@ beforeEach(() => {
   ]);
   mocks.verlauf.mockReset().mockResolvedValue([]);
   mocks.kommentar.mockReset().mockResolvedValue({});
+  mocks.hatRecht.mockReset().mockReturnValue(true);
+  mocks.abrechnung.mockReset().mockResolvedValue(ABRECHNUNG);
 });
 afterEach(cleanup);
 
 describe("OfficeAuftragDetailPage", () => {
-  it("Kopf: Pfad, Titel, Status mit Läuft-Hinweis, Aktionen und Reiter mit Zählern", async () => {
+  it("Kopf: Pfad, Titel, Status mit Läuft-Hinweis, Aktionen und fünf Reiter", async () => {
     rendern("/auftraege/a1");
     expect(await screen.findByRole("heading", { level: 1, name: "Ladeinfrastruktur Tiefgarage" })).toBeInTheDocument();
     expect(screen.getByText("A-00051")).toBeInTheDocument();
-    expect(screen.getByText("E-Mobilität Rheinblick")).toBeInTheDocument();
+    expect(screen.getAllByText("E-Mobilität Rheinblick").length).toBeGreaterThan(0);
     expect(screen.getAllByText("In Arbeit").length).toBeGreaterThan(0);
     expect(screen.getByText("Ali Yildiz vor Ort")).toBeInTheDocument();
     expect(screen.getByText(/Ihr Zeichen HV-2211/)).toBeInTheDocument();
-    for (const name of [/Dokument/, /Rechnung/, /Einsatz$/]) expect(screen.getAllByRole("button", { name }).length).toBeGreaterThan(0);
+    for (const name of [/Dokument/, /Rechnung erstellen/, /Einsatz$/]) expect(screen.getAllByRole("button", { name }).length).toBeGreaterThan(0);
     const reiter = within(screen.getByRole("tablist", { name: "Auftrag" }));
-    expect(reiter.getByRole("tab", { name: /Einsätze.*1\/4/ })).toBeInTheDocument();
+    expect(reiter.getAllByRole("tab").map((t) => /^[A-Za-zÜü]+/.exec(t.textContent ?? "")?.[0])).toEqual([
+      "Übersicht", "Arbeit", "Abrechnung", "Dokumente", "Verlauf",
+    ]);
+    expect(reiter.getByRole("tab", { name: /Arbeit.*1 \/ 4/ })).toBeInTheDocument();
     expect(reiter.getByRole("tab", { name: /Dokumente.*11/ })).toBeInTheDocument();
-    expect(reiter.getByRole("tab", { name: /Zeit.*11:55/ })).toBeInTheDocument();
-    expect(reiter.getByRole("tab", { name: /Anlagen.*4/ })).toBeInTheDocument();
     expect(reiter.getByRole("tab", { name: /Verlauf.*23/ })).toBeInTheDocument();
   });
 
-  it("Statusleiste mit Angebot hat fünf Schritte, ohne Angebot vier", async () => {
+  it("Ohne Abrechnungsrecht fehlen Reiter Abrechnung und die Hauptaktion", async () => {
+    mocks.hatRecht.mockImplementation((bereich: string) => bereich !== "abrechnung");
     rendern("/auftraege/a1");
-    const mit = await screen.findByRole("list", { name: "Auftragsstatus" });
-    expect(within(mit).getAllByRole("listitem").map((l) => l.textContent?.replace(/\s*\(.*\)/, "").trim())).toEqual([
-      "Angebot", "Beauftragt", "In Arbeit", "Fertig", "Abgerechnet",
-    ]);
-    cleanup();
-    mocks.get.mockResolvedValue({ ...DETAIL(MEHRERE), summen: { ...DETAIL(MEHRERE).summen, angebot_netto: null } });
-    mocks.dokumente.mockResolvedValue([]);
-    rendern("/auftraege/a1");
-    const ohne = await screen.findByRole("list", { name: "Auftragsstatus" });
-    expect(within(ohne).getAllByRole("listitem")).toHaveLength(4);
+    const reiter = within(await screen.findByRole("tablist", { name: "Auftrag" }));
+    expect(reiter.queryByRole("tab", { name: /Abrechnung/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Rechnung erstellen/ })).not.toBeInTheDocument();
+    expect(mocks.abrechnung).not.toHaveBeenCalled();
   });
 
-  it("Mehrere Einsätze: Übersicht zeigt Eckdaten, Einsatzkarte und Dokumente, Klick öffnet den Einsatz im Auftrag", async () => {
+  it("Nächster Schritt: offene Einsätze ohne Termin führen zur Dispo", async () => {
+    rendern("/auftraege/a1");
+    const streifen = within(await screen.findByRole("region", { name: "Nächster Schritt" }));
+    expect(streifen.getByText("Einsatz planen: V-1014 Einsatz V-1014")).toBeInTheDocument();
+    fireEvent.click(streifen.getByRole("button", { name: "In Dispo öffnen" }));
+    expect(await screen.findByTestId("ort")).toHaveTextContent("/dispo");
+  });
+
+  it("Mehrere Einsätze: Übersicht zeigt Einsatzkarte und Ort, Klick öffnet den Einsatz im Auftrag", async () => {
     rendern("/auftraege/a1");
     expect(await screen.findByText("Einsatz V-1011")).toBeInTheDocument();
-    expect(screen.getByText("von 4 erledigt")).toBeInTheDocument();
-    expect(screen.getByText("Angebot AN-2026-0088")).toBeInTheDocument();
+    expect(screen.getByText("Ort und Kontakt")).toBeInTheDocument();
     expect(screen.queryByTestId("einsatz-detail")).not.toBeInTheDocument();
     fireEvent.click(screen.getByText("Einsatz V-1011"));
     expect(await screen.findByTestId("ort")).toHaveTextContent("/auftraege/a1/einsaetze/v2");
@@ -184,15 +213,37 @@ describe("OfficeAuftragDetailPage", () => {
     rendern("/auftraege/a1");
     expect(await screen.findByTestId("einsatz-detail")).toHaveTextContent("Einsatz v1 (dicht)");
     expect(screen.getByRole("button", { name: /Weiterer Einsatz/ })).toBeInTheDocument();
-    expect(screen.queryByText("In Dispo planen")).not.toBeInTheDocument();
   });
 
-  it("Route /einsaetze/:vorgangId wählt den Einsatz im Reiter Einsätze", async () => {
+  it("Route /einsaetze/:vorgangId zeigt den Einsatz im Reiter Arbeit", async () => {
     rendern("/auftraege/a1/einsaetze/v3");
     expect(await screen.findByTestId("einsatz-detail")).toHaveTextContent("Einsatz v3 (dicht)");
-    expect(screen.getByRole("tab", { name: /Einsätze/ })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("button", { name: "Einsatz hinzufügen" })).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: /verschieben/ })).toHaveLength(4);
+    expect(screen.getByRole("tab", { name: /Arbeit/ })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("button", { name: /Alle Einsätze/ })).toBeInTheDocument();
+  });
+
+  it.each([
+    ["einsaetze", "arbeit"],
+    ["zeit", "arbeit"],
+    ["anlagen", "arbeit"],
+    ["positionen", "abrechnung"],
+  ])("alte Reiter-URL ?reiter=%s leitet auf %s um", async (alt, neu) => {
+    rendern(`/auftraege/a1?reiter=${alt}`);
+    expect(await screen.findByTestId("ort")).toHaveTextContent(`/auftraege/a1?reiter=${neu}`);
+  });
+
+  it("Reiter Arbeit listet die Einsätze aufklappbar mit Filter", async () => {
+    rendern("/auftraege/a1?reiter=arbeit");
+    expect(await screen.findByText("Einsatz V-1014")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Ohne Termin/ })).toBeInTheDocument();
+    expect(screen.getByText("Anlagenkarte")).toBeInTheDocument();
+  });
+
+  it("Reiter Abrechnung zeigt Belege und öffnet den Assistenten", async () => {
+    rendern("/auftraege/a1?reiter=abrechnung");
+    expect(await screen.findByText("AR-2026-0031")).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole("button", { name: /Rechnung erstellen/ })[0]);
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
   });
 
   it("Reiter Dokumente gruppiert nach Art mit Zählern", async () => {
@@ -207,7 +258,7 @@ describe("OfficeAuftragDetailPage", () => {
   });
 
   it("Verlauf: Kommentar zum Auftrag wird über die Auftrags-API gesendet", async () => {
-    rendern("/auftraege/a1");
+    rendern("/auftraege/a1?reiter=verlauf");
     const feld = await screen.findByPlaceholderText("Kommentar zum Auftrag …");
     fireEvent.change(feld, { target: { value: "Hallo Team" } });
     fireEvent.click(screen.getByRole("button", { name: "Senden" }));

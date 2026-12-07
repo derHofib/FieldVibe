@@ -6,6 +6,7 @@ import pytest
 from sqlalchemy import text
 
 from app.db.session import system_session
+from app.services.projekt_akte_service import heute as heute_lokal
 from tests.conftest import auth_headers, login
 
 PW = "pw-123456"
@@ -171,7 +172,7 @@ async def test_uebersicht_felder_filter_und_sortierung(client, make_mandant, mak
     assert {e["id"] for e in (await abfrage(status="offen"))["eintraege"]} == {s1["id"], s2["id"]}
     assert (await abfrage(status="abgeschlossen"))["gesamt"] == 1
     assert {e["id"] for e in (await abfrage(schema_id=pruef["id"]))["eintraege"]} == {s2["id"]}
-    heute = date.today()
+    heute = heute_lokal()
     assert {e["id"] for e in (await abfrage(von=(heute - timedelta(days=7)).isoformat()))["eintraege"]} == {s2["id"], s3["id"]}
     assert {e["id"] for e in (await abfrage(bis=(heute - timedelta(days=7)).isoformat()))["eintraege"]} == {s1["id"]}
     assert (await abfrage(von=heute.isoformat(), bis=heute.isoformat()))["gesamt"] == 1

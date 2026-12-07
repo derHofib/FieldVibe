@@ -6,6 +6,7 @@ import {
   CalendarRange,
   ClipboardList,
   Clock,
+  FileCheck2,
   FileUp,
   Gauge,
   HardHat,
@@ -233,11 +234,23 @@ export const NAV_SEITEN: NavSeite[] = [
   },
   {
     key: "rechnungen",
-    label: "Rechnungen & Angebote",
+    label: "Rechnungen",
     icon: Receipt,
     tone: "cyan",
     route: "/rechnungen",
     kategorie: "Finanzen",
+    sichtbar: ({ currentUser, hatRecht }) =>
+      hatRecht("abrechnung", "sehen") && istModulAktiv(currentUser, "abrechnung"),
+  },
+  {
+    key: "angebote",
+    label: "Angebote",
+    icon: FileCheck2,
+    tone: "cyan",
+    route: "/angebote",
+    kategorie: "Finanzen",
+    // Die Feld-App hat keine Angebotsliste (nur /angebote/:id); dort bleibt alles beim Alten.
+    nurOffice: true,
     sichtbar: ({ currentUser, hatRecht }) =>
       hatRecht("abrechnung", "sehen") && istModulAktiv(currentUser, "abrechnung"),
   },
@@ -549,14 +562,14 @@ export const WORKSPACES: Workspace[] = [
     label: "Sales",
     icon: TrendingUp,
     start: ["anfragen", "kunden"],
-    seiten: ["anfragen", "kunden", "telefonate", "highlights", "leistungsverzeichnis", "kennzahlen"],
+    seiten: ["anfragen", "kunden", "angebote", "telefonate", "highlights", "leistungsverzeichnis", "kennzahlen"],
   },
   {
     key: "finanzen",
     label: "Finanzen",
     icon: Receipt,
     start: ["rechnungen", "buchhaltung"],
-    seiten: ["rechnungen", "rechnungseingang", "buchhaltung", "leistungsverzeichnis", "kennzahlen"],
+    seiten: ["rechnungen", "angebote", "rechnungseingang", "buchhaltung", "leistungsverzeichnis", "kennzahlen"],
   },
   {
     key: "verwaltung",

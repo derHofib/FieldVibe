@@ -184,7 +184,20 @@ async def kosten_je_auftrag(
     session: AsyncSession, projekt_id: UUID, auftrag_ids: list[UUID], kostensatz: Decimal | None
 ) -> tuple[dict[UUID | None, _Kosten], list[tuple[date, Decimal]]]:
     """Kosten je Auftrag (None = nur Projekt) und die Einzelposten (Datum, Betrag) fuer den Verlauf."""
-    kosten: dict[UUID | None, _Kosten] = defaultdict(_Kosten)
+    je_auftrag, je_projekt, posten = await _kosten(session, [projekt_id], auftrag_ids, kostensatz)
+    kosten: dict[UUID | None, _Kosten] = defaultdict(_Kosten, je_auftrag)
+    if projekt_id in je_projekt:
+        kosten[None] = je_projekt[projekt_id]
+    return kosten, posten
+
+
+async def _kosten(
+    session: AsyncSession, projekt_ids: list[UUID], auftrag_ids: list[UUID], kostensatz: Decimal | None
+) -> tuple[dict[UUID, _Kosten], dict[UUID, _Kosten], list[tuple[date, Decimal]]]:
+    """Kosten je Auftrag, Kosten nur am Projekt (Eingangsrechnungen ohne Auftrag des Projekts) und Einzelposten.
+    Nimmt mehrere Projekte auf einmal, damit die Projektliste nicht je Projekt rechnen muss."""
+    kosten: dict[UUID, _Kosten] = defaultdict(_Kosten)
+    nur_projekt: dict[UUID, _Kosten] = defaultdict(_Kosten)
     posten: list[tuple[date, Decimal]] = []
     satz = kostensatz or _NULL
     if auftrag_ids:
@@ -217,7 +230,7 @@ async def kosten_je_auftrag(
             posten.append((in_lokal(erstellt).date(), betrag))
 
     # Eingangsrechnungen: am Auftrag oder nur am Projekt.
-    bedingung = Eingangsrechnung.projekt_id == projekt_id
+    bedingung = Eingangsrechnung.projekt_id.in_(projekt_ids)
     if auftrag_ids:
         bedingung = bedingung | Eingangsrechnung.auftrag_id.in_(auftrag_ids)
     rechnungen = (
@@ -243,7 +256,7 @@ async def kosten_je_auftrag(
             positionen[p.eingangsrechnung_id].append(p)
         for r in rechnungen:
             netto = netto_betrag(r, positionen[r.id])
-            k = kosten[r.auftrag_id if r.auftrag_id in auftrag_ids else None]
+            k = kosten[r.auftrag_id] if r.auftrag_id in auftrag_ids else nur_projekt[r.projekt_id]
             if r.kategorie == "wareneinkauf":
                 k.material += netto
                 k.material_anzahl += 1
@@ -252,7 +265,7 @@ async def kosten_je_auftrag(
             else:
                 k.fremd += netto
             posten.append((r.rechnungsdatum, netto))
-    return kosten, posten
+    return kosten, nur_projekt, posten
 
 
 def _ampel(auftrag: Auftrag, plan: Decimal, ist: Decimal, fortschritt: float) -> str:
@@ -395,3 +408,67 @@ async def berechnen(session: AsyncSession, projekt: Projekt) -> BudgetRead:
         kostensatz_fehlt=kostensatz is None,
         budget_reserve=_s(reserve) if projekt.budget_reserve is not None else None,
     )
+
+
+class ProjektSumme:
+    """Budget-Eckwerte eines Projekts fuer die Projektliste (gleiche Regeln wie berechnen, ohne Verlauf)."""
+
+    def __init__(self) -> None:
+        self.kosten_plan = _NULL
+        self.kosten_ist = _NULL
+        self.auftragswert = _NULL
+        self.abgerechnet = _NULL
+        self.erledigt = 0
+        self.einsaetze = 0
+        self.auftraege_ueber_plan = 0
+
+    @property
+    def ueber_plan(self) -> bool:
+        fortschritt = self.erledigt / self.einsaetze if self.einsaetze else 0.0
+        return self.kosten_plan > 0 and float(self.kosten_ist / self.kosten_plan) > fortschritt + AMPEL_TOLERANZ
+
+
+async def summen_je_projekt(session: AsyncSession, projekte: list[Projekt]) -> dict[UUID, ProjektSumme]:
+    if not projekte:
+        return {}
+    ids = [p.id for p in projekte]
+    mandant = await session.get(Mandant, projekte[0].mandant_id)
+    kostensatz = mandant.kostensatz_stunde if mandant is not None else None
+    auftraege = list(
+        (
+            await session.execute(
+                select(Auftrag).where(
+                    Auftrag.projekt_id.in_(ids), Auftrag.geloescht_am.is_(None), Auftrag.status != "storniert"
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    aids = [a.id for a in auftraege]
+    werte = await _auftragswerte(session, aids)
+    abgerechnet = await _abgerechnet(session, aids)
+    fortschritt = await _fortschritt(session, aids)
+    kosten, nur_projekt, _ = await _kosten(session, ids, aids, kostensatz)
+
+    summen = {p.id: ProjektSumme() for p in projekte}
+    for p in projekte:
+        summen[p.id].kosten_plan += p.budget_reserve or _NULL
+        if p.id in nur_projekt:
+            summen[p.id].kosten_ist += nur_projekt[p.id].summe
+    for a in auftraege:
+        s = summen[a.projekt_id]
+        k = kosten.get(a.id) or _Kosten()
+        plan = a.kosten_plan or _NULL
+        erledigt, gesamt = fortschritt.get(a.id, (0, 0))
+        s.kosten_plan += plan
+        s.kosten_ist += k.summe
+        s.abgerechnet += abgerechnet.get(a.id, _NULL)
+        if a.status != "angebot":
+            s.auftragswert += werte[a.id]
+            s.erledigt += erledigt
+            s.einsaetze += gesamt
+        fort = (erledigt / gesamt) if gesamt else (1.0 if a.status in _ERLEDIGT else 0.0)
+        if _ampel(a, plan, k.summe, fort) == "ueber_plan":
+            s.auftraege_ueber_plan += 1
+    return summen

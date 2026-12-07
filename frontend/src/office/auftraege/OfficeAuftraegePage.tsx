@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { auftraegeApi, kundenApi, projekteApi } from "../../api/endpoints";
+import { SeitenPanel } from "../../components/apple/SeitenPanel";
 import { EmptyState } from "../../components/EmptyState";
 import { FehlerZustand } from "../../components/FehlerZustand";
 import { filterAnwenden } from "../../components/filter/auswerten";
@@ -16,11 +17,13 @@ import { PERSON_ICH } from "../../config/vorgaengeFilter";
 import { useAuth } from "../../context/AuthContext";
 import { useAlleSeitenLaden } from "../../hooks/useVorgangsListe";
 import type { Auftrag } from "../../types";
-import { AUFTRAG_STATUS_LABEL, auftragLink } from "../../utils/verknuepfung";
+import { AUFTRAG_STATUS_LABEL } from "../../utils/verknuepfung";
 import { AnsichtUmschalter, SeitenKopf } from "../OfficeUi";
+import { usePfeilBlaettern } from "../Schnellansicht";
 import { AuftraegeFeed } from "./AuftraegeFeed";
 import { AuftraegeKanban } from "./AuftraegeKanban";
 import { AuftraegeRaster } from "./AuftraegeRaster";
+import { AuftragSchnellansicht, SchnellansichtNavigation } from "./AuftragSchnellansicht";
 import { AuftraegeTabelle } from "./AuftraegeTabelle";
 import {
   AUFTRAG_GRUPPIERUNGEN,
@@ -63,6 +66,7 @@ export function OfficeAuftraegePage() {
   const darfAnlegen = hatRecht("vorgaenge", "erstellen");
   const [ansicht, setAnsicht] = useState<Ansicht>(gespeicherteAnsicht);
   const [gruppierung, setGruppierung] = useState<AuftragGruppierung>("faelligkeit");
+  const [schnellId, setSchnellId] = useState<string | null>(null);
 
   const wechsleAnsicht = (neu: Ansicht) => {
     setAnsicht(neu);
@@ -226,6 +230,13 @@ export function OfficeAuftraegePage() {
 
   const neuerAuftrag = () => navigate("/neu");
 
+  const schnellIndex = schnellId ? auftraege.findIndex((a) => a.id === schnellId) : -1;
+  const schnellBlaettern = (richtung: -1 | 1) => {
+    const ziel = auftraege[schnellIndex + richtung];
+    if (ziel) setSchnellId(ziel.id);
+  };
+  usePfeilBlaettern(!!schnellId && ansicht === "tabelle", schnellBlaettern);
+
   return (
     <div>
       <SeitenKopf titel="Aufträge" zusatz={`${auftraege.length} ${zustand.bedingungen.length === 0 && !suchtext ? "offen" : "Treffer"}`}>
@@ -278,12 +289,27 @@ export function OfficeAuftraegePage() {
       ) : ansicht === "tabelle" ? (
         <AuftraegeTabelle
           auftraege={auftraege}
-          onZeileKlick={(a) => navigate(auftragLink(a.id))}
+          onZeileKlick={(a) => setSchnellId(a.id)}
           hervorgehoben={zustand.bedingungen.map((b) => b.feld)}
           projektNamen={projektNamen}
         />
       ) : (
         <AuftraegeRaster auftraege={auftraege} />
+      )}
+
+      {schnellId && ansicht === "tabelle" && (
+        <SeitenPanel
+          offen
+          onClose={() => setSchnellId(null)}
+          titel={auftraege[schnellIndex]?.auftragsnummer ?? "Auftrag"}
+          minBreite={560}
+          nebenListe
+          aktionen={<SchnellansichtNavigation auftragId={schnellId} index={schnellIndex} anzahl={auftraege.length} onBlaettern={schnellBlaettern} />}
+        >
+          <div className="flex min-h-full flex-col px-5 pt-4">
+            <AuftragSchnellansicht auftragId={schnellId} />
+          </div>
+        </SeitenPanel>
       )}
     </div>
   );

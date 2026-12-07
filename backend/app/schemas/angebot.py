@@ -219,3 +219,16 @@ class AngebotRead(BaseModel):
     schlussrechnung_id: UUID | None = None
     # Rechnung ohne Abschlaege (aus dem Angebot erstellt).
     rechnung_id: UUID | None = None
+
+
+class AngebotKennzahl(BaseModel):
+    anzahl: int = 0
+    netto: Decimal = Decimal("0")
+
+
+class AngebotKennzahlen(BaseModel):
+    entwuerfe: AngebotKennzahl
+    versendet: AngebotKennzahl
+    # Versendet und seit OHNE_ANTWORT_TAGE weder angenommen noch nachgefasst (Zeilenaktion "Nachfassen").
+    ohne_antwort: AngebotKennzahl
+    angenommen: AngebotKennzahl

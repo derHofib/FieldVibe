@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pencil, Plus, Upload, NotebookPen } from "lucide-react";
 import { useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Navigate, useNavigate, useParams } from "react-router-dom";
 
 import { projekteApi } from "../../../api/endpoints";
 import { projektAkteApi, type ProjektPhase } from "../../../api/projektAkte";
@@ -24,7 +24,7 @@ import { PHASE_TOKEN, REITER_WERTE, zeitraumText, type AkteReiter } from "./akte
 import { PhasenSchritte } from "./PhasenSchritte";
 import { ProjektBearbeitenPanel } from "./ProjektBearbeitenPanel";
 import { UebersichtReiter } from "./UebersichtReiter";
-import { ZeitplanTab } from "../zeitplan/ZeitplanTab";
+import { PlanReiter } from "./PlanReiter";
 
 const NUMMER = /^P-\d+$/i;
 
@@ -84,6 +84,8 @@ export function ProjektAktePage() {
     },
   });
 
+  // Der Reiter hieß bis Etappe C "Zeitplan"; Lesezeichen und Benachrichtigungen verlinken ihn noch so.
+  if (reiterParam === "zeitplan") return <Navigate to={`/projekte/${nummerOderId}/plan`} replace />;
   if (isLoading) return <DetailSkeleton />;
   if (error || !projekt) return <FehlerZustand fehler={error} was="Das Projekt" onErneut={() => void refetch()} />;
 
@@ -184,9 +186,9 @@ export function ProjektAktePage() {
         onWaehle={waehle}
         reiter={[
           { wert: "uebersicht", label: "Übersicht" },
+          { wert: "plan", label: "Plan" },
           { wert: "auftraege", label: "Aufträge", zaehler: uebersicht?.auftraege.gesamt },
           { wert: "boards", label: "Boards", zaehler: uebersicht?.aufgaben.boards },
-          { wert: "zeitplan", label: "Zeitplan" },
           { wert: "dateien", label: "Dateien", zaehler: dateienAnzahl },
           ...(darfBudget ? [{ wert: "budget" as const, label: "Budget" }] : []),
           { wert: "bautagebuch", label: "Bautagebuch", zaehler: tagebuch?.length },
@@ -197,7 +199,7 @@ export function ProjektAktePage() {
         {reiter === "uebersicht" && <UebersichtReiter projekt={projekt} onReiter={waehle} />}
         {reiter === "auftraege" && <AuftraegeReiter projekt={projekt} />}
         {reiter === "boards" && <BoardsReiter projekt={projekt} />}
-        {reiter === "zeitplan" && <ZeitplanTab projektId={projekt.id} />}
+        {reiter === "plan" && <PlanReiter projekt={projekt} />}
         {reiter === "dateien" && <DateienReiter projekt={projekt} />}
         {reiter === "budget" && darfBudget && <BudgetReiter projekt={projekt} />}
         {reiter === "bautagebuch" && <BautagebuchReiter projekt={projekt} />}

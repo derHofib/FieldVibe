@@ -17,7 +17,13 @@ from app.api.deps import (
     require_recht,
     require_roles,
 )
-from app.models.angebot import Angebot
+from app.models.angebot import Angebot, AngebotPosition
+from app.models.auftrag import Auftrag
+from app.models.leistungsverzeichnis import (
+    Leistungsverzeichnis,
+    LeistungsverzeichnisKunde,
+    LeistungsverzeichnisPosition,
+)
 from app.models.email_log import EmailLog
 from app.models.kunde import Kunde
 from app.models.mandant import Mandant
@@ -25,6 +31,12 @@ from app.models.material import Material, MaterialVerwendung
 from app.models.rechnung import RECHNUNG_ZAHLUNGSARTEN, Rechnung, RechnungPosition, RechnungZahlung
 from app.models.vorgang import Vorgang
 from app.models.vorgang_event import VorgangEvent
+from app.schemas.auftrag_abrechnung import (
+    AbrechenbarerAuftrag,
+    RechnungAusAuftragCreate,
+    RechnungKennzahl,
+    RechnungKennzahlen,
+)
 from app.schemas.email import EmailLogRead, EmailMitAnhangSenden
 from app.models.zeiterfassung import Zeiterfassung
 from app.schemas.rechnung import (
@@ -35,17 +47,25 @@ from app.schemas.rechnung import (
     RechnungAusAngebotCreate,
     RechnungCreate,
     RechnungListe,
+    BelegPruefpunkt,
+    PositionsTreffer,
     RechnungPositionCreate,
+    RechnungPositionenNeuOrdnen,
     RechnungPositionUpdate,
     RechnungPositionVorschlag,
+    RechnungPruefung,
     RechnungRead,
     RechnungUpdate,
+    RechnungVorgangAuswahlPosten,
     RechnungVorgangUebernahme,
     RechnungZahlungCreate,
 )
 from app.schemas.leistungsort import kunden_referenz_bereinigen
 from app.services import (
+    auftrag_abrechnung_service,
     auftrag_service,
+    berechtigung_service,
+    e_invoice_service,
     leistungsort_service,
     papierkorb_service,
     rechnungsart_service,
@@ -232,6 +252,7 @@ async def list_rechnungen(
     nur_offen: bool = Query(default=False),
     nur_ueberfaellig: bool = Query(default=False),
     rechnungsart: Literal["rechnung", "abschlag", "schluss", "gutschrift"] | None = Query(default=None),
+    bezahlt_von: date | None = Query(default=None, description="Bezahlt am ab (Kachel 'Bezahlt im Monat')"),
     sort: str = Query(default="-datum"),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
@@ -253,6 +274,8 @@ async def list_rechnungen(
         nur_ueberfaellig,
         rechnungsart,
     )
+    if bezahlt_von is not None:
+        bedingungen.append(Rechnung.bezahlt_am >= datetime(bezahlt_von.year, bezahlt_von.month, bezahlt_von.day, tzinfo=timezone.utc))
     erlaubte_kunden = await erlaubte_kunde_ids(session, auth)
     if erlaubte_kunden is not None:
         bedingungen.append(Rechnung.kunde_id.in_(erlaubte_kunden))
@@ -294,8 +317,17 @@ async def list_rechnungen(
         )
     ).one()
 
+    eintraege = await to_read_model_bulk(session, rechnungen)
+    auftrag_ids = {r.auftrag_id for r in rechnungen if r.auftrag_id}
+    if auftrag_ids:
+        nummern = dict(
+            (await session.execute(select(Auftrag.id, Auftrag.auftragsnummer).where(Auftrag.id.in_(auftrag_ids)))).tuples().all()
+        )
+        for e in eintraege:
+            e.auftragsnummer = nummern.get(e.auftrag_id) if e.auftrag_id else None
+
     return RechnungListe(
-        eintraege=await to_read_model_bulk(session, rechnungen),
+        eintraege=eintraege,
         gesamt_anzahl=summen[0],
         summe_netto=summen[1],
         summe_brutto=summen[2],
@@ -386,6 +418,135 @@ async def export_rechnungen_csv(
 
 
 # Muss VOR "/{rechnung_id}" stehen (siehe export/csv).
+@router.get("/positionssuche", response_model=list[PositionsTreffer])
+async def positionssuche(
+    q: str = Query(min_length=2, max_length=100),
+    kunde_id: UUID | None = Query(default=None),
+    limit: int = Query(default=6, ge=1, le=20),
+    auth: AuthContext = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db),
+) -> list[PositionsTreffer]:
+    """Suche beim Tippen im Beleg-Editor (Rechnung und Angebot): Leistungsverzeichnis,
+    Material und zuletzt verwendete freie Positionen in einem Aufruf. Jede Quelle nur
+    mit dem Recht, das ihre eigene Liste verlangt; fehlt es, bleibt sie leer statt 403."""
+    if kunde_id is not None:
+        await require_kunde_zugriff(session, auth, kunde_id, "Kunde nicht gefunden")
+    muster = "%" + q.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+    mandant = await session.get(Mandant, auth.mandant_id)
+    deaktiviert = set(mandant.deaktivierte_module or []) if mandant else set()
+    treffer: list[PositionsTreffer] = []
+
+    if await berechtigung_service.hat_recht(session, auth, "kunden", "sehen"):
+        lv_stmt = (
+            select(LeistungsverzeichnisPosition, Leistungsverzeichnis.name)
+            .join(Leistungsverzeichnis, Leistungsverzeichnis.id == LeistungsverzeichnisPosition.leistungsverzeichnis_id)
+            .where(
+                LeistungsverzeichnisPosition.geloescht_am.is_(None),
+                Leistungsverzeichnis.geloescht_am.is_(None),
+                LeistungsverzeichnisPosition.bezeichnung.ilike(muster, escape="\\"),
+            )
+            .order_by(LeistungsverzeichnisPosition.bezeichnung)
+            .limit(limit)
+        )
+        if kunde_id is not None:
+            # Wie list_positionen(kunde_id=...): allgemeine LVs plus die dem Kunden zugewiesenen.
+            zugeordnet = select(LeistungsverzeichnisKunde.leistungsverzeichnis_id).where(
+                LeistungsverzeichnisKunde.kunde_id == kunde_id
+            )
+            irgendwo = select(LeistungsverzeichnisKunde.leistungsverzeichnis_id)
+            lv_stmt = lv_stmt.where(
+                LeistungsverzeichnisPosition.leistungsverzeichnis_id.in_(zugeordnet)
+                | LeistungsverzeichnisPosition.leistungsverzeichnis_id.not_in(irgendwo)
+            )
+        for pos, lv_name in (await session.execute(lv_stmt)).all():
+            lohn, material = pos.lohn_gesamt, pos.material_gesamt
+            aufgeteilt = (lohn > 0 or material > 0) and abs(lohn + material - pos.einzelpreis) <= Decimal("0.01")
+            treffer.append(
+                PositionsTreffer(
+                    art="lv",
+                    bezeichnung=pos.bezeichnung,
+                    einheit=pos.einheit,
+                    einzelpreis=pos.einzelpreis,
+                    kennung=lv_name,
+                    lv_position_id=pos.id,
+                    einzelpreis_lohn=steuer_service.runde_cent(lohn) if aufgeteilt else None,
+                    einzelpreis_material=pos.einzelpreis - steuer_service.runde_cent(lohn) if aufgeteilt else None,
+                    ist_stundensatz=pos.ist_stundensatz,
+                )
+            )
+
+    if "material" not in deaktiviert and await berechtigung_service.hat_recht(session, auth, "material", "sehen"):
+        material_stmt = (
+            select(Material)
+            .where(
+                Material.geloescht_am.is_(None),
+                or_(
+                    Material.bezeichnung.ilike(muster, escape="\\"),
+                    Material.artikelnummer.ilike(muster, escape="\\"),
+                ),
+            )
+            .order_by(Material.bezeichnung)
+            .limit(limit)
+        )
+        for m in (await session.execute(material_stmt)).scalars():
+            treffer.append(
+                PositionsTreffer(
+                    art="material",
+                    bezeichnung=m.bezeichnung,
+                    einheit=m.einheit,
+                    einzelpreis=m.einzelpreis or Decimal("0"),
+                    kennung=m.artikelnummer,
+                    material_id=m.id,
+                )
+            )
+
+    # Zuletzt verwendet: freie Positionen aus eigenen Rechnungen und Angeboten,
+    # nur von Kunden, die der Nutzer sehen darf.
+    erlaubte_kunden = await erlaubte_kunde_ids(session, auth)
+    r_stmt = (
+        select(RechnungPosition.beschreibung, RechnungPosition.einheit, RechnungPosition.einzelpreis, Rechnung.rechnungsnummer, Rechnung.created_at)
+        .join(Rechnung, Rechnung.id == RechnungPosition.rechnung_id)
+        .where(
+            Rechnung.geloescht_am.is_(None),
+            Rechnung.ist_storno.is_(False),
+            Rechnung.rechnungsart.in_(("rechnung", "schluss")),
+            RechnungPosition.zeilentyp == "position",
+            RechnungPosition.quelle.is_(None),
+            RechnungPosition.abschlag_rechnung_id.is_(None),
+            RechnungPosition.beschreibung.ilike(muster, escape="\\"),
+        )
+        .order_by(Rechnung.created_at.desc())
+        .limit(limit * 3)
+    )
+    a_stmt = (
+        select(AngebotPosition.beschreibung, AngebotPosition.einheit, AngebotPosition.einzelpreis, Angebot.angebotsnummer, Angebot.created_at)
+        .join(Angebot, Angebot.id == AngebotPosition.angebot_id)
+        .where(
+            Angebot.geloescht_am.is_(None),
+            AngebotPosition.zeilentyp == "position",
+            AngebotPosition.beschreibung.ilike(muster, escape="\\"),
+        )
+        .order_by(Angebot.created_at.desc())
+        .limit(limit * 3)
+    )
+    if erlaubte_kunden is not None:
+        r_stmt = r_stmt.where(Rechnung.kunde_id.in_(erlaubte_kunden))
+        a_stmt = a_stmt.where(Angebot.kunde_id.in_(erlaubte_kunden))
+    zuletzt = [*(await session.execute(r_stmt)).all(), *(await session.execute(a_stmt)).all()]
+    zuletzt.sort(key=lambda z: z[4], reverse=True)
+    gesehen = {t.bezeichnung.casefold() for t in treffer}
+    anzahl = 0
+    for beschreibung, einheit, einzelpreis, nummer, _ in zuletzt:
+        if anzahl >= min(limit, 3) or beschreibung.casefold() in gesehen:
+            continue
+        gesehen.add(beschreibung.casefold())
+        treffer.append(
+            PositionsTreffer(art="zuletzt", bezeichnung=beschreibung, einheit=einheit, einzelpreis=einzelpreis, kennung=nummer)
+        )
+        anzahl += 1
+    return treffer
+
+
 @router.get(
     "/abrechenbare-vorgaenge",
     response_model=list[AbrechenbarerVorgang],
@@ -473,6 +634,51 @@ async def list_abrechenbare_vorgaenge(
     return sorted(eintraege.values(), key=lambda e: e.vorgangsnummer, reverse=True)
 
 
+@router.get("/kennzahlen", response_model=RechnungKennzahlen)
+async def rechnungen_kennzahlen(
+    auth: AuthContext = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db),
+) -> RechnungKennzahlen:
+    """Kacheln der Rechnungsliste ueber alle Rechnungen (nicht nur die geladenen Seiten). Offen und Ueberfaellig
+    zaehlen wie die gleichnamigen Filter, Entwuerfe stehen getrennt."""
+    basis = [Rechnung.geloescht_am.is_(None)]
+    erlaubte_kunden = await erlaubte_kunde_ids(session, auth)
+    if erlaubte_kunden is not None:
+        basis.append(Rechnung.kunde_id.in_(erlaubte_kunden))
+
+    async def kennzahl(*bedingungen, betrag) -> RechnungKennzahl:
+        anzahl, summe = (
+            await session.execute(
+                select(func.count(Rechnung.id), func.coalesce(func.sum(betrag), Decimal("0"))).where(*basis, *bedingungen)
+            )
+        ).one()
+        return RechnungKennzahl(anzahl=anzahl, betrag=summe)
+
+    heute = date.today()
+    ueberfaellig_bed = [Rechnung.status == "versendet", Rechnung.faellig_am.is_not(None), Rechnung.faellig_am < heute]
+    aelteste = await session.scalar(select(func.min(Rechnung.faellig_am)).where(*basis, *ueberfaellig_bed))
+    return RechnungKennzahlen(
+        entwuerfe=await kennzahl(Rechnung.status == "entwurf", betrag=brutto_sql()),
+        offen=await kennzahl(Rechnung.status.in_(("versendet", "teilweise_bezahlt")), offen_sql() > 0, betrag=offen_sql()),
+        ueberfaellig=await kennzahl(*ueberfaellig_bed, betrag=offen_sql()),
+        ueberfaellig_aelteste_tage=(heute - aelteste).days if aelteste else 0,
+        bezahlt_monat=await kennzahl(
+            Rechnung.status == "bezahlt",
+            Rechnung.bezahlt_am >= datetime(heute.year, heute.month, 1, tzinfo=timezone.utc),
+            betrag=brutto_sql(),
+        ),
+    )
+
+
+@router.get("/abrechenbare-auftraege", response_model=list[AbrechenbarerAuftrag])
+async def list_abrechenbare_auftraege(
+    auth: AuthContext = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db),
+) -> list[AbrechenbarerAuftrag]:
+    """Arbeitsliste "Fertig und noch nicht abgerechnet": Auftraege mit fertigen Einsaetzen und offenen Posten."""
+    return await auftrag_abrechnung_service.abrechenbare_auftraege(session, auth)
+
+
 @router.get("/{rechnung_id}", response_model=RechnungRead)
 async def get_rechnung(
     rechnung_id: UUID,
@@ -555,6 +761,8 @@ def _neue_positionen(
                 menge=e.menge,
                 einheit=e.einheit,
                 einzelpreis=e.einzelpreis,
+                zeilentyp=e.zeilentyp,
+                ebene=e.ebene,
                 steuer_kategorie=steuer.kategorie,
                 steuer_satz=steuer.satz,
                 steuer_grund=steuer.grund,
@@ -579,6 +787,10 @@ async def create_rechnung(
     auth: AuthContext = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
 ) -> RechnungRead:
+    return await to_read_model(session, await _rechnung_anlegen(session, auth, body))
+
+
+async def _rechnung_anlegen(session: AsyncSession, auth: AuthContext, body: RechnungCreate) -> Rechnung:
     kunde = await session.get(Kunde, body.kunde_id)
     if kunde is None:
         raise HTTPException(
@@ -677,7 +889,7 @@ async def create_rechnung(
         )
     await _audit(session, auth, "rechnung_erstellt", rechnung)
     await session.flush()
-    return await to_read_model(session, rechnung)
+    return rechnung
 
 
 _ERSTELLEN = [
@@ -704,6 +916,93 @@ async def create_rechnung_aus_angebot(
         session, body, mandant=mandant, actor_user_id=auth.user_id, erstellt_via=erstellt_via_aus(auth)
     )
     await _audit(session, auth, "rechnung_erstellt", rechnung, angebot_id=str(angebot.id))
+    return await to_read_model(session, rechnung)
+
+
+@router.post("/aus-auftrag", response_model=RechnungRead, status_code=status.HTTP_201_CREATED, dependencies=_ERSTELLEN)
+async def create_rechnung_aus_auftrag(
+    body: RechnungAusAuftragCreate,
+    auth: AuthContext = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db),
+) -> RechnungRead:
+    """Assistent "Rechnung aus Auftrag": legt in einem Schritt den Entwurf an und uebernimmt die gewaehlten Posten.
+    Teilrechnung nach Aufwand = neue Rechnung an den Rechnungsempfaenger des Auftrags; nach Angebot, Abschlag und
+    Schlussrechnung laufen ueber das angenommene Angebot (dieselben Regeln wie /aus-angebot)."""
+    auftrag = await auftrag_service.require_auftrag(session, auth, body.auftrag_id)
+    einsaetze = {v.id for v in await auftrag_abrechnung_service.sichtbare_einsaetze(session, auth, auftrag)}
+    je_vorgang: dict[UUID, list[RechnungVorgangAuswahlPosten] | None] = {}
+    if body.auswahl is not None:
+        for p in body.auswahl:
+            je_vorgang.setdefault(p.vorgang_id, []).append(
+                RechnungVorgangAuswahlPosten(quelle=p.quelle, lv_position_id=p.lv_position_id, material_id=p.material_id)
+            )
+    else:
+        je_vorgang = {vid: None for vid in body.vorgang_ids}
+    if any(vid not in einsaetze for vid in je_vorgang):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Einsatz gehört nicht zum Auftrag")
+    mandant = await session.get(Mandant, auth.mandant_id)
+
+    if body.rechnungsart != "rechnung" or body.grundlage == "angebot":
+        angebot = auftrag_abrechnung_service.massgebliches_angebot(
+            await auftrag_abrechnung_service.angebote_des_auftrags(session, auth, auftrag.id)
+        )
+        if angebot is None or angebot.status != "angenommen":
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail="Zum Auftrag gibt es kein angenommenes Angebot"
+            )
+        await require_kunde_zugewiesen(session, auth, angebot.kunde_id)
+        rechnung = await rechnungsart_service.rechnung_aus_angebot(
+            session,
+            RechnungAusAngebotCreate(
+                angebot_id=angebot.id,
+                rechnungsart=body.rechnungsart,
+                abschlag_prozent=body.abschlag_prozent,
+                abschlag_netto=body.abschlag_netto,
+            ),
+            mandant=mandant,
+            actor_user_id=auth.user_id,
+            erstellt_via=erstellt_via_aus(auth),
+        )
+        # Angebote ohne Einsatz tragen den Auftrag nicht ueber den Vorgang-Trigger weiter.
+        if rechnung.auftrag_id is None:
+            rechnung.auftrag_id = auftrag.id
+        await _audit(session, auth, "rechnung_erstellt", rechnung, angebot_id=str(angebot.id))
+    else:
+        if not je_vorgang:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Keine Einsätze ausgewählt")
+        if auftrag.kunde_id is None:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Der Auftrag hat keinen Auftraggeber")
+        rechnung = await _rechnung_anlegen(
+            session,
+            auth,
+            RechnungCreate(kunde_id=auftrag.rechnung_an_kunde_id or auftrag.kunde_id, auftrag_id=auftrag.id),
+        )
+
+    for vorgang_id, auswahl in je_vorgang.items():
+        vorgang = await _vorgang_des_kunden(session, vorgang_id, rechnung.kunde_id)
+        if auswahl is None:
+            auswahl = [
+                RechnungVorgangAuswahlPosten(quelle=v.quelle, lv_position_id=v.lv_position_id, material_id=v.material_id)
+                for v in await positionen_vorschlaege_fuer_vorgang(session, vorgang.id, mandant)
+            ]
+        if not auswahl:
+            continue
+        if rechnung.kunden_referenz is None and rechnung.leistungsort is None:
+            empfaenger = await session.get(Kunde, rechnung.kunde_id)
+            rechnung.kunden_referenz, rechnung.leistungsort = await leistungsort_service.kunden_referenz_und_leistungsort(
+                session, vorgang, empfaenger
+            )
+        await vorgang_uebernehmen(
+            session,
+            rechnung=rechnung,
+            vorgang=vorgang,
+            mandant=mandant,
+            stundensatz=body.stundensatz,
+            auswahl=auswahl,
+            actor_user_id=auth.user_id,
+        )
+    await session.flush()
+    await session.refresh(rechnung)
     return await to_read_model(session, rechnung)
 
 
@@ -895,6 +1194,8 @@ async def add_position(
             menge=body.menge,
             einheit=body.einheit,
             einzelpreis=body.einzelpreis,
+            zeilentyp=body.zeilentyp,
+            ebene=body.ebene,
             steuer_kategorie=steuer.kategorie,
             steuer_satz=steuer.satz,
             steuer_grund=steuer.grund,
@@ -1038,8 +1339,31 @@ async def update_position(
             "(hebt die Anrechnung auf) und den Abschlag erneut anrechnen",
         )
 
+    gesetzt = {feld for feld in body.model_fields_set if getattr(body, feld) is not None}
+    if position.zeilentyp == "titel":
+        if gesetzt - {"beschreibung", "ebene"}:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Titel haben nur Bezeichnung und Ebene"
+            )
+    elif "ebene" in gesetzt:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Nur Titel haben eine Gliederungsebene"
+        )
+    if gesetzt & {"menge", "einheit"} and position.quelle is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Menge und Einheit übernommener Positionen hängen an der Zeiterfassung bzw. am Material "
+            "und sind nicht änderbar – bitte Position entfernen und neu übernehmen",
+        )
+
     if body.beschreibung is not None:
         position.beschreibung = body.beschreibung
+    if body.menge is not None:
+        position.menge = body.menge
+    if body.einheit is not None:
+        position.einheit = body.einheit
+    if body.ebene is not None:
+        position.ebene = body.ebene
     if body.einzelpreis is not None:
         position.einzelpreis = body.einzelpreis
     if any(
@@ -1069,6 +1393,163 @@ async def update_position(
     await session.refresh(position)
     await session.refresh(rechnung)
     return await to_read_model(session, rechnung)
+
+
+@router.post(
+    "/{rechnung_id}/positionen/neu-ordnen",
+    response_model=RechnungRead,
+    dependencies=[
+        Depends(require_roles("mandant_admin", "custom")),
+        Depends(require_recht("abrechnung", "bearbeiten")),
+    ],
+)
+async def positionen_neu_ordnen(
+    rechnung_id: UUID,
+    body: RechnungPositionenNeuOrdnen,
+    auth: AuthContext = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db),
+) -> RechnungRead:
+    rechnung = await _rechnung_laden(session, auth, rechnung_id)
+    if rechnung.status != "entwurf":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="Positionen können nur im Entwurf umsortiert werden"
+        )
+    bestehende = {p.id: p for p in await positionen_fuer(session, rechnung_id)}
+    if len(body.position_ids) != len(set(body.position_ids)) or set(body.position_ids) != set(bestehende):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Die Liste muss genau die vorhandenen Positionen je einmal enthalten",
+        )
+    for nummer, position_id in enumerate(body.position_ids, start=1):
+        bestehende[position_id].position = nummer
+    await session.flush()
+    await session.refresh(rechnung)
+    return await to_read_model(session, rechnung)
+
+
+_PRUEF_TITEL = {
+    "empfaenger": "Empfänger und Adresse",
+    "positionen": "Positionen",
+    "leistungsdatum": "Leistungsdatum",
+    "steuer": "Steuerangaben",
+    "abschlaege": "Abschlag angerechnet",
+    "e_rechnung": "E-Rechnung gültig",
+    "leitweg_id": "Leitweg-ID",
+}
+
+
+def _pruef_schluessel(meldung: str) -> str | None:
+    """Ordnet eine Meldung aus pruefe_versand einem Pruefpunkt zu. Grob ueber den
+    Wortlaut: die Meldungen sind feste Texte aus steuer_service/e_invoice_service."""
+    if "Leitweg-ID" in meldung:
+        return "leitweg_id"
+    if "des Kunden" in meldung and ("Anschrift" in meldung or "Name" in meldung):
+        return "empfaenger"
+    if "Leistungsdatum" in meldung:
+        return "leistungsdatum"
+    if "Positionen noch einen Betrag" in meldung:
+        return "positionen"
+    if "Position " in meldung or "13b" in meldung or "Steuer" in meldung or "USt-IdNr" in meldung:
+        return "steuer"
+    return None
+
+
+@router.get("/{rechnung_id}/pruefung", response_model=RechnungPruefung)
+async def rechnung_pruefung(
+    rechnung_id: UUID,
+    auth: AuthContext = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db),
+) -> RechnungPruefung:
+    """Sammelpruefung fuer den Dialog „Prüfen und senden“: dieselben Regeln wie die
+    Versandsperre, dazu Empfaengeradresse und Positionen auch ohne E-Rechnung."""
+    rechnung = await _rechnung_laden(session, auth, rechnung_id)
+    kunde = await session.get(Kunde, rechnung.kunde_id)
+    mandant = await session.get(Mandant, auth.mandant_id)
+    positionen = await positionen_fuer(session, rechnung_id)
+    versand = pruefe_versand(mandant, rechnung, kunde, positionen)
+    abzuege = await rechnungsart_service.pruefe_abzuege_fuer_versand(session, rechnung)
+    e_rechnung = e_invoice_service.e_rechnung_gilt(mandant, kunde)
+    profil = e_invoice_service.profil_fuer(kunde) if e_rechnung else None
+
+    zugeordnet: dict[str, list[str]] = {k: [] for k in _PRUEF_TITEL}
+    sonstige: list[str] = []
+    for meldung in versand:
+        schluessel = _pruef_schluessel(meldung)
+        if schluessel is None and e_rechnung:
+            schluessel = "e_rechnung"
+        (zugeordnet[schluessel] if schluessel else sonstige).append(meldung)
+    zugeordnet["abschlaege"].extend(abzuege)
+
+    # Ohne E-Rechnung sperren Adresse und leere Positionen den Versand nicht,
+    # stehen aber trotzdem als Hinweis in der Liste.
+    adresse = kunde.adresse or {}
+    if not e_rechnung and not (kunde.name and adresse.get("strasse") and adresse.get("plz") and adresse.get("ort")):
+        zugeordnet["empfaenger"].append("Anschrift des Kunden unvollständig (Straße/PLZ/Ort)")
+    leistung = steuer_service.leistungspositionen(positionen)
+    if not e_rechnung and not leistung and rechnung.betrag_netto <= 0:
+        zugeordnet["positionen"].append("Rechnung hat weder Positionen noch einen Betrag")
+
+    punkte = [
+        BelegPruefpunkt(
+            schluessel="empfaenger",
+            titel=_PRUEF_TITEL["empfaenger"],
+            ok=not zugeordnet["empfaenger"],
+            pflicht=e_rechnung,
+            meldungen=zugeordnet["empfaenger"],
+        ),
+        BelegPruefpunkt(
+            schluessel="positionen",
+            titel=_PRUEF_TITEL["positionen"],
+            ok=not zugeordnet["positionen"],
+            pflicht=e_rechnung,
+            meldungen=zugeordnet["positionen"],
+        ),
+        BelegPruefpunkt(
+            schluessel="leistungsdatum",
+            titel=_PRUEF_TITEL["leistungsdatum"],
+            ok=not zugeordnet["leistungsdatum"] and (e_rechnung or rechnung.leistungsdatum is not None),
+            pflicht=e_rechnung,
+            meldungen=zugeordnet["leistungsdatum"]
+            or ([] if e_rechnung or rechnung.leistungsdatum else ["Ohne Angabe gilt das Rechnungsdatum"]),
+        ),
+    ]
+    if zugeordnet["steuer"]:
+        punkte.append(
+            BelegPruefpunkt(schluessel="steuer", titel=_PRUEF_TITEL["steuer"], ok=False, meldungen=zugeordnet["steuer"])
+        )
+    if rechnung.rechnungsart == "schluss" or any(p.abschlag_rechnung_id for p in positionen) or abzuege:
+        punkte.append(
+            BelegPruefpunkt(
+                schluessel="abschlaege",
+                titel=_PRUEF_TITEL["abschlaege"],
+                ok=not zugeordnet["abschlaege"],
+                meldungen=zugeordnet["abschlaege"],
+            )
+        )
+    if e_rechnung:
+        punkte.append(
+            BelegPruefpunkt(
+                schluessel="e_rechnung",
+                titel="E-Rechnung (XRechnung) gültig" if profil == "xrechnung" else "E-Rechnung (ZUGFeRD) gültig",
+                ok=not zugeordnet["e_rechnung"],
+                meldungen=zugeordnet["e_rechnung"],
+            )
+        )
+    if profil == "xrechnung":
+        punkte.append(
+            BelegPruefpunkt(
+                schluessel="leitweg_id",
+                titel=_PRUEF_TITEL["leitweg_id"] + (" fehlt" if zugeordnet["leitweg_id"] else ""),
+                ok=not zugeordnet["leitweg_id"],
+                meldungen=zugeordnet["leitweg_id"],
+            )
+        )
+    return RechnungPruefung(
+        bereit=not versand and not abzuege,
+        punkte=punkte,
+        sonstige=sonstige,
+        e_rechnung_profil=profil,
+    )
 
 
 @router.get("/{rechnung_id}/positionsvorschlaege", response_model=list[RechnungPositionVorschlag])

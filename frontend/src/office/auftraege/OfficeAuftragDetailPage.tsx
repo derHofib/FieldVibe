@@ -1,58 +1,61 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { CalendarClock, CheckCheck, ChevronDown, Clock, FileText, Folder, Euro, Pencil, Plus, Receipt } from "lucide-react";
-import { useState } from "react";
+import { ArrowLeft, ChevronDown, FileText, Folder, Pencil, Plus, Receipt } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 
-import { angeboteApi, auftraegeApi, rechnungenApi } from "../../api/endpoints";
+import { angeboteApi, auftraegeApi } from "../../api/endpoints";
 import { AktionsMenue } from "../../components/AktionsMenue";
-import { EckdatenKachel } from "../../components/apple/EckdatenKachel";
-import { Karte } from "../../components/apple/Karte";
 import { PulldownMenu } from "../../components/apple/PulldownMenu";
 import { ReiterLeiste } from "../../components/apple/ReiterLeiste";
-import { StatusSchritte } from "../../components/apple/StatusSchritte";
 import { VerknuepfungsLink } from "../../components/apple/VerknuepfungsLink";
 import { FehlerZustand } from "../../components/FehlerZustand";
 import { DetailSkeleton } from "../../components/Skeleton";
-import { ZeitSummenBlock } from "../../components/ZeitSummenBlock";
-import { useAuth } from "../../context/AuthContext";
-import { VorgangDetailPage } from "../../pages/feld/VorgangDetailPage";
 import { LEISTUNGSTYP_LABEL } from "../../config/vorgangDarstellung";
+import { useAuth } from "../../context/AuthContext";
 import type { AuftragDetail } from "../../types";
-import { formatEuro } from "../../utils/format";
-import { auftragStatusZuToken, istVorgangErledigt, projektLink } from "../../utils/verknuepfung";
-import { AuftragAnlagenKarte } from "./AuftragAnlagenKarte";
+import { istModulAktiv } from "../../utils/module";
+import { istVorgangErledigt, projektLink } from "../../utils/verknuepfung";
+import { RechnungAusAuftragDialog } from "../rechnungen/RechnungAusAuftragDialog";
+import { AuftragAbrechnungReiter } from "./AuftragAbrechnungReiter";
+import { AuftragArbeitReiter } from "./AuftragArbeitReiter";
+import { AuftragStatusZeile } from "./AuftragBausteine";
 import { AuftragDetailPanel } from "./AuftragDetailPanel";
 import { AuftragDokumenteReiter } from "./AuftragDokumenteReiter";
 import { AuftragEinsaetzeReiter } from "./AuftragEinsaetzeReiter";
-import { AuftragOrtKarte } from "./AuftragOrtKarte";
-import { AuftragPositionenReiter } from "./AuftragPositionenReiter";
+import { AuftragUebersichtReiter, NaechsterSchrittStreifen, abrechnungsartText } from "./AuftragUebersicht";
 import { AuftragVerlauf } from "./AuftragVerlauf";
-import { AuftragStatusZeile, DokumenteKarte, EinsaetzeKarte } from "./AuftragBausteine";
-import { abgerechnetAnteil, formatMinuten, formatTermin, statusSchritte } from "./auftragDarstellung";
+import {
+  type AssistentArt,
+  type AuftragReiter,
+  type NaechsterSchritt,
+  abrechnungZaehler,
+  naechsterSchritt,
+  reiterAusParam,
+} from "./auftragAbrechnung";
 
-type Reiter = "uebersicht" | "einsaetze" | "dokumente" | "zeit" | "positionen" | "anlagen" | "verlauf";
-const REITER_WERTE: Reiter[] = ["uebersicht", "einsaetze", "dokumente", "zeit", "positionen", "anlagen", "verlauf"];
+const PILLE = "inline-flex h-[22px] items-center rounded-[var(--radius-ap-pill)] bg-fill px-2.5 text-meta font-medium text-label2";
 
-function Balken({ anteil, klasse = "bg-chart" }: { anteil: number; klasse?: string }) {
-  return (
-    <div aria-hidden="true" className="mt-2 h-[5px] overflow-hidden rounded-[9px] bg-fill2">
-      <div className={`h-full rounded-[9px] ${klasse}`} style={{ width: `${anteil}%` }} />
-    </div>
-  );
-}
-
-/** Auftrag-Detail (Seitentyp 3): Kopf mit Status und Aktionen, Reiter, Übersicht mit Verlauf. `/auftraege/:id` und
- * `/auftraege/:id/einsaetze/:vorgangId` (= Reiter "Einsätze" mit gewähltem Einsatz). */
+/** Auftrag-Detail (Seitentyp 3, Konzept 5.0): Kopf mit Hauptaktion "Rechnung erstellen", Streifen "Nächster
+ * Schritt", fünf Reiter Übersicht · Arbeit · Abrechnung · Dokumente · Verlauf. `/auftraege/:id/einsaetze/:vorgangId`
+ * zeigt im Reiter Arbeit die volle Einsatzansicht. */
 export function OfficeAuftragDetailPage() {
   const { id, vorgangId } = useParams<{ id: string; vorgangId?: string }>();
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const { hatRecht } = useAuth();
+  const { currentUser, hatRecht } = useAuth();
   const [bearbeiten, setBearbeiten] = useState(false);
+  const [assistent, setAssistent] = useState<AssistentArt | null>(null);
 
   const darfAnlegen = hatRecht("vorgaenge", "erstellen");
   const darfBearbeiten = hatRecht("vorgaenge", "bearbeiten");
-  const darfAbrechnen = hatRecht("abrechnung", "erstellen");
+  const darfAbrechnungSehen = hatRecht("abrechnung", "sehen") && istModulAktiv(currentUser, "abrechnung");
+  const darfAbrechnen = darfAbrechnungSehen && hatRecht("abrechnung", "erstellen");
+
+  const { reiter: paramReiter, umleiten } = reiterAusParam(params.get("reiter"));
+  const reiter: AuftragReiter = vorgangId ? "arbeit" : paramReiter;
+  useEffect(() => {
+    if (umleiten && id) navigate(`/auftraege/${id}?reiter=${paramReiter}`, { replace: true });
+  }, [umleiten, id, paramReiter, navigate]);
 
   const { data: auftrag, error, isLoading, refetch } = useQuery({
     queryKey: ["auftraege", id],
@@ -64,16 +67,15 @@ export function OfficeAuftragDetailPage() {
     queryFn: () => auftraegeApi.dokumente(id!),
     enabled: !!id,
   });
+  const abrechnung = useQuery({
+    queryKey: ["auftraege", id, "abrechnung"],
+    queryFn: () => auftraegeApi.abrechnung(id!),
+    enabled: !!id && darfAbrechnungSehen,
+  });
 
   const angebotAnlegen = useMutation({
     mutationFn: (a: AuftragDetail) => angeboteApi.create({ kunde_id: a.kunde_id!, vorgang_id: a.erster_einsatz_id ?? a.einsaetze[0]?.id ?? null }),
     onSuccess: (angebot) => navigate(`/angebote/${angebot.id}`),
-  });
-  const rechnungAnlegen = useMutation({
-    mutationFn: (a: AuftragDetail) => {
-      return rechnungenApi.create({ kunde_id: a.rechnung_an_kunde_id ?? a.kunde_id!, auftrag_id: a.id });
-    },
-    onSuccess: (rechnung) => navigate(`/rechnungen/${rechnung.id}`),
   });
 
   if (isLoading) return <DetailSkeleton />;
@@ -83,20 +85,18 @@ export function OfficeAuftragDetailPage() {
   const gesamt = auftrag.einsaetze_gesamt ?? einsaetze.length;
   const erledigt = auftrag.einsaetze_erledigt ?? einsaetze.filter((e) => istVorgangErledigt(e.status)).length;
   const summen = auftrag.summen;
-  const reiter: Reiter = vorgangId ? "einsaetze" : (REITER_WERTE.find((r) => r === params.get("reiter")) ?? "uebersicht");
-  const waehle = (r: Reiter) => {
-    if (r === "uebersicht") navigate(`/auftraege/${auftrag.id}`);
-    else navigate(`/auftraege/${auftrag.id}?reiter=${r}`);
-  };
-
-  const mitAngebot = summen?.angebot_netto != null || auftrag.status === "angebot" || (dokumente ?? []).some((d) => d.art === "angebot");
-  const { schritte, aktuell } = statusSchritte(auftrag.status, mitAngebot);
-  const ort = [auftrag.standort?.bezeichnung, auftrag.einheit].filter(Boolean).join(", ");
-  const projektName = auftrag.projekt_name;
-  const einEinsatz = einsaetze.length === 1;
-  const anteil = abgerechnetAnteil(summen);
-  const fortschritt = gesamt > 0 ? Math.round((erledigt / gesamt) * 100) : 0;
   const hatKunde = !!auftrag.kunde_id;
+  const waehle = (r: AuftragReiter) => navigate(r === "uebersicht" ? `/auftraege/${auftrag.id}` : `/auftraege/${auftrag.id}?reiter=${r}`);
+  const schritt = naechsterSchritt(auftrag, abrechnung.data);
+
+  const schrittAusfuehren = (s: NaechsterSchritt) => {
+    const aktion = s.aktion;
+    if (aktion.art === "angebot_anlegen") angebotAnlegen.mutate(auftrag);
+    else if (aktion.art === "beleg_oeffnen") navigate(aktion.pfad);
+    else if (aktion.art === "dispo") navigate("/dispo");
+    else if (aktion.art === "einsatz_anlegen") navigate(`/neu?auftrag_id=${auftrag.id}`);
+    else setAssistent("rechnung");
+  };
 
   const dokumentMenue = [
     ...(darfAbrechnen && hatKunde
@@ -118,38 +118,30 @@ export function OfficeAuftragDetailPage() {
       <div className="mb-4">
         <div className="mb-1.5 flex flex-wrap items-center gap-x-2 text-sekundaer text-label2">
           <button type="button" onClick={() => navigate("/auftraege")} className="inline-flex items-center gap-1.5 hover:text-label">
-            ← Aufträge
+            <ArrowLeft size={14} strokeWidth={1.75} aria-hidden="true" />
+            Aufträge
           </button>
           <span className="text-label3" aria-hidden="true">
             /
           </span>
           <span className="font-medium tabular-nums">{auftrag.auftragsnummer ?? "Auftrag"}</span>
         </div>
-        {projektName && auftrag.projekt_id && (
-          <VerknuepfungsLink to={projektLink(auftrag.projekt_id)} className="mb-1.5 text-sekundaer text-label2">
-            <Folder size={13} strokeWidth={1.75} aria-hidden="true" />
-            {projektName}
-          </VerknuepfungsLink>
-        )}
-        <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
             <div className="mb-2 flex flex-wrap items-center gap-1.5">
               <AuftragStatusZeile auftrag={auftrag} />
-              {auftrag.leistungstyp && (
-                <span className="inline-flex h-[22px] items-center rounded-[var(--radius-ap-pill)] bg-fill px-2.5 text-meta font-medium text-label2">
-                  {LEISTUNGSTYP_LABEL[auftrag.leistungstyp] ?? auftrag.leistungstyp}
-                </span>
-              )}
-              {auftrag.abrechnungsart && (
-                <span className="inline-flex h-[22px] items-center rounded-[var(--radius-ap-pill)] bg-fill px-2.5 text-meta font-medium text-label2">
-                  {auftrag.abrechnungsart.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase())}
-                </span>
+              {auftrag.leistungstyp && <span className={PILLE}>{LEISTUNGSTYP_LABEL[auftrag.leistungstyp] ?? auftrag.leistungstyp}</span>}
+              {auftrag.abrechnungsart && <span className={PILLE}>{abrechnungsartText(auftrag.abrechnungsart)}</span>}
+              {auftrag.projekt_name && auftrag.projekt_id && (
+                <VerknuepfungsLink to={projektLink(auftrag.projekt_id)} className="ml-1 text-sekundaer text-label2">
+                  <Folder size={13} strokeWidth={1.75} aria-hidden="true" />
+                  {auftrag.projekt_name}
+                </VerknuepfungsLink>
               )}
             </div>
             <h1 className="ap-heading text-titel-desktop font-semibold text-label">{auftrag.titel}</h1>
             <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-fliess text-label2">
               {auftrag.kunde_id && auftrag.kunde_name && <VerknuepfungsLink to={`/kunden/${auftrag.kunde_id}`}>{auftrag.kunde_name}</VerknuepfungsLink>}
-              {ort && <span>· {ort}</span>}
               {auftrag.kunden_referenz && <span>· Ihr Zeichen {auftrag.kunden_referenz}</span>}
             </div>
           </div>
@@ -166,16 +158,16 @@ export function OfficeAuftragDetailPage() {
                 </button>
               )}
             />
-            {darfAbrechnen && hatKunde && (
-              <button type="button" disabled={rechnungAnlegen.isPending} onClick={() => rechnungAnlegen.mutate(auftrag)} className="btn-ap">
-                <Receipt size={14} strokeWidth={1.75} aria-hidden="true" />
-                Rechnung
-              </button>
-            )}
             {darfAnlegen && (
-              <button type="button" onClick={() => navigate(`/neu?auftrag_id=${auftrag.id}`)} className="btn-ap-primary">
+              <button type="button" onClick={() => navigate(`/neu?auftrag_id=${auftrag.id}`)} className={darfAbrechnen && hatKunde ? "btn-ap" : "btn-ap-primary"}>
                 <Plus size={14} strokeWidth={2.5} aria-hidden="true" />
                 Einsatz
+              </button>
+            )}
+            {darfAbrechnen && hatKunde && (
+              <button type="button" onClick={() => setAssistent("rechnung")} className="btn-ap-primary">
+                <Receipt size={14} strokeWidth={1.75} aria-hidden="true" />
+                Rechnung erstellen
               </button>
             )}
             {darfBearbeiten && (
@@ -183,20 +175,16 @@ export function OfficeAuftragDetailPage() {
             )}
           </div>
         </div>
-        {(angebotAnlegen.isError || rechnungAnlegen.isError) && (
+        {angebotAnlegen.isError && (
           <p role="alert" className="mt-2 text-sekundaer text-st-fehlt">
-            Das Dokument konnte nicht angelegt werden.
+            Das Angebot konnte nicht angelegt werden.
           </p>
         )}
       </div>
 
-      <StatusSchritte
-        schritte={schritte}
-        aktuell={aktuell}
-        status={auftragStatusZuToken(auftrag.status)}
-        ariaLabel="Auftragsstatus"
-        className="mb-4"
-      />
+      <div className="mb-4">
+        <NaechsterSchrittStreifen schritt={schritt} onAktion={() => schritt && schrittAusfuehren(schritt)} />
+      </div>
 
       <ReiterLeiste
         ariaLabel="Auftrag"
@@ -205,109 +193,51 @@ export function OfficeAuftragDetailPage() {
         onWaehle={waehle}
         reiter={[
           { wert: "uebersicht", label: "Übersicht" },
-          { wert: "einsaetze", label: "Einsätze", zaehler: `${erledigt}/${gesamt}` },
+          { wert: "arbeit", label: "Arbeit", zaehler: `${erledigt} / ${gesamt}` },
+          ...(darfAbrechnungSehen ? [{ wert: "abrechnung" as const, label: "Abrechnung", zaehler: abrechnungZaehler(abrechnung.data) }] : []),
           { wert: "dokumente", label: "Dokumente", zaehler: summen?.dokumente },
-          { wert: "zeit", label: "Zeit", zaehler: summen ? formatMinuten(summen.zeit_minuten) : undefined },
-          { wert: "positionen", label: "Positionen" },
-          { wert: "anlagen", label: "Anlagen", zaehler: summen?.anlagen },
           { wert: "verlauf", label: "Verlauf", zaehler: summen?.verlauf },
         ]}
       />
 
       {reiter === "uebersicht" && (
-        <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(340px,400px)]">
-          <div className="min-w-0 space-y-4">
-            {einEinsatz ? (
-              <>
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-ap-md)] bg-fill px-4 py-2.5 text-fliess text-label2">
-                  <span>Dieser Auftrag hat einen Einsatz, er wird hier direkt angezeigt.</span>
-                  {darfAnlegen && (
-                    <button type="button" onClick={() => navigate(`/neu?auftrag_id=${auftrag.id}`)} className="btn-ap">
-                      <Plus size={14} strokeWidth={2} aria-hidden="true" />
-                      Weiterer Einsatz
-                    </button>
-                  )}
-                </div>
-                <VorgangDetailPage id={einsaetze[0].id} layout="dicht" />
-              </>
-            ) : (
-              <>
-                <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
-                  <EckdatenKachel
-                    icon={CheckCheck}
-                    label="Einsätze"
-                    wert={
-                      <span>
-                        {erledigt} <span className="text-sekundaer font-normal text-label2">von {gesamt} erledigt</span>
-                      </span>
-                    }
-                    extra={<Balken anteil={fortschritt} klasse="bg-st-erledigt-dot" />}
-                  />
-                  <EckdatenKachel
-                    icon={CalendarClock}
-                    label="Nächster Termin"
-                    wert={auftrag.naechster_termin ? formatTermin(auftrag.naechster_termin.start_at) : "–"}
-                    zweiteZeile={
-                      auftrag.naechster_termin
-                        ? [auftrag.naechster_termin.einsatz_titel, auftrag.naechster_termin.user_name].filter(Boolean).join(" · ")
-                        : "kein Termin geplant"
-                    }
-                  />
-                  <EckdatenKachel
-                    icon={Clock}
-                    label="Zeit"
-                    wert={summen ? formatMinuten(summen.zeit_minuten) : "–"}
-                    zweiteZeile="Std. erfasst"
-                  />
-                  <EckdatenKachel
-                    icon={Euro}
-                    label="Abgerechnet"
-                    wert={summen ? formatEuro(summen.abgerechnet_netto) : "–"}
-                    zweiteZeile={summen?.angebot_netto != null ? `von ${formatEuro(summen.angebot_netto)} Angebot` : "kein Angebot"}
-                    extra={
-                      anteil != null ? (
-                        <>
-                          <Balken anteil={anteil} klasse="bg-tint-solid" />
-                          <div className="mt-1 text-meta text-label3">
-                            {formatEuro(summen!.abgerechnet_netto)} von {formatEuro(summen!.angebot_netto!)}
-                          </div>
-                        </>
-                      ) : undefined
-                    }
-                  />
-                </div>
-                <EinsaetzeKarte auftragId={auftrag.id} einsaetze={einsaetze} darfAnlegen={darfAnlegen} />
-                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                  <DokumenteKarte dokumente={dokumente} gesamt={summen?.dokumente ?? dokumente?.length ?? 0} onAlle={() => waehle("dokumente")} />
-                  <AuftragOrtKarte auftrag={auftrag} />
-                </div>
-              </>
-            )}
-          </div>
-          <div className="min-w-0 xl:sticky xl:top-5">
-            <AuftragVerlauf auftragId={auftrag.id} einsaetze={einsaetze} />
-          </div>
-        </div>
+        <AuftragUebersichtReiter
+          auftrag={auftrag}
+          dokumente={dokumente}
+          darfAnlegen={darfAnlegen}
+          onReiter={waehle}
+          onBearbeiten={darfBearbeiten ? () => setBearbeiten(true) : undefined}
+        />
       )}
-
-      {reiter === "einsaetze" && (
-        <AuftragEinsaetzeReiter auftrag={auftrag} vorgangId={vorgangId} darfAnlegen={darfAnlegen} darfSortieren={darfBearbeiten} />
-      )}
+      {reiter === "arbeit" &&
+        (vorgangId ? (
+          <div>
+            <button type="button" onClick={() => waehle("arbeit")} className="btn-ap-ghost mb-3 -ml-2">
+              <ArrowLeft size={14} strokeWidth={1.75} aria-hidden="true" />
+              Alle Einsätze
+            </button>
+            <AuftragEinsaetzeReiter auftrag={auftrag} vorgangId={vorgangId} darfAnlegen={darfAnlegen} darfSortieren={darfBearbeiten} />
+          </div>
+        ) : (
+          <AuftragArbeitReiter auftrag={auftrag} darfAnlegen={darfAnlegen} />
+        ))}
+      {reiter === "abrechnung" &&
+        (darfAbrechnungSehen ? (
+          <AuftragAbrechnungReiter
+            auftrag={auftrag}
+            abrechnung={abrechnung.data}
+            fehler={abrechnung.error}
+            onErneut={() => void abrechnung.refetch()}
+            onAssistent={setAssistent}
+          />
+        ) : (
+          <p className="py-10 text-center text-fliess text-label2">Für die Abrechnung fehlt dir die Berechtigung.</p>
+        ))}
       {reiter === "dokumente" && <AuftragDokumenteReiter auftragId={auftrag.id} einsaetze={einsaetze} darfBearbeiten={darfBearbeiten} />}
-      {reiter === "zeit" && (
-        <Karte className="max-w-3xl">
-          <ZeitSummenBlock filter={{ auftrag_id: auftrag.id }} />
-        </Karte>
-      )}
-      {reiter === "positionen" && <AuftragPositionenReiter auftragId={auftrag.id} einsaetze={einsaetze} summen={summen} />}
-      {reiter === "anlagen" && (
-        <Karte className="max-w-3xl">
-          <AuftragAnlagenKarte auftragId={auftrag.id} />
-        </Karte>
-      )}
       {reiter === "verlauf" && <AuftragVerlauf auftragId={auftrag.id} einsaetze={einsaetze} voll />}
 
       {bearbeiten && <AuftragDetailPanel auftrag={auftrag} onClose={() => setBearbeiten(false)} onGeloescht={() => navigate("/auftraege")} />}
+      {assistent && <RechnungAusAuftragDialog auftragId={auftrag.id} vorwahl={assistent} onClose={() => setAssistent(null)} />}
     </div>
   );
 }

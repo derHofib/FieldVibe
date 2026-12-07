@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { partnerApi, usersApi } from "../../../api/endpoints";
-import { projektAkteApi, type AktivitaetEintrag, type BrauchtDichEintrag, type ProjektMitglied } from "../../../api/projektAkte";
+import { projektAkteApi, type AktivitaetEintrag, type BrauchtDichEintrag, type ProjektMitglied, type ProjektUebersicht } from "../../../api/projektAkte";
 import { EckdatenKachel } from "../../../components/apple/EckdatenKachel";
 import { SymbolKachel } from "../../../components/apple/SymbolKachel";
 import { Karte } from "../../../components/apple/Karte";
@@ -179,7 +179,18 @@ function TeamKarte({ team, projektId, darfBearbeiten }: { team: ProjektMitglied[
   );
 }
 
-function AktivitaetKarte({ projektId, darfKommentieren }: { projektId: string; darfKommentieren: boolean }) {
+/** Projektverlauf mit Kommentarfeld; in der Schnellansicht ohne Filter und mit Sprung in die Akte (`onAlle`). */
+export function AktivitaetKarte({
+  projektId,
+  darfKommentieren,
+  kommentarFokus = false,
+  onAlle,
+}: {
+  projektId: string;
+  darfKommentieren: boolean;
+  kommentarFokus?: boolean;
+  onAlle?: () => void;
+}) {
   const queryClient = useQueryClient();
   const { currentUser, hatRecht } = useAuth();
   const darfAlleLoeschen = hatRecht("projekte", "bearbeiten");
@@ -204,6 +215,9 @@ function AktivitaetKarte({ projektId, darfKommentieren }: { projektId: string; d
     <Karte
       titel="Aktuell im Projekt"
       aktion={
+        onAlle ? (
+          <button type="button" onClick={onAlle} className="btn-ap-ghost">Projekt öffnen</button>
+        ) : (
         <>
           <label htmlFor={`${uid}-filter`} className="sr-only">Aktivität filtern</label>
           <Select id={`${uid}-filter`} groesse="kompakt" className="w-auto" value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)}>
@@ -212,6 +226,7 @@ function AktivitaetKarte({ projektId, darfKommentieren }: { projektId: string; d
             ))}
           </Select>
         </>
+        )
       }
     >
       {isLoading ? (
@@ -261,13 +276,129 @@ function AktivitaetKarte({ projektId, darfKommentieren }: { projektId: string; d
           }}
         >
           <label htmlFor={`${uid}-kommentar`} className="sr-only">Kommentar zum Projekt</label>
-          <input id={`${uid}-kommentar`} value={text} onChange={(e) => setText(e.target.value)} placeholder="Kommentar zum Projekt…" className="field-ap flex-1" />
+          <input id={`${uid}-kommentar`} autoFocus={kommentarFokus} value={text} onChange={(e) => setText(e.target.value)} placeholder="Kommentar zum Projekt…" className="field-ap flex-1" />
           <button type="submit" aria-label="Kommentar senden" disabled={!text.trim() || senden.isPending} className="btn-ap-toolbar">
             <Send size={15} strokeWidth={1.75} aria-hidden="true" />
           </button>
         </form>
       )}
     </Karte>
+  );
+}
+
+/** Vier Eckdaten der Übersicht; kompakt (Schnellansicht) zweispaltig und mit Fortschritt statt Aufträgen. */
+export function ProjektEckdaten({ u, kompakt = false }: { u: ProjektUebersicht; kompakt?: boolean }) {
+  const einsatzAnteil = u.einsaetze.gesamt > 0 ? Math.round((u.einsaetze.erledigt / u.einsaetze.gesamt) * 100) : 0;
+  const budgetProzent = u.budget?.prozent ?? null;
+  // Wie in der Projektliste bleibt ein überfälliger Meilenstein der nächste, bis er erreicht ist.
+  const ueberfaellig = u.naechster_meilenstein ? null : u.meilensteine.find((m) => m.status === "ueberfaellig" && m.datum);
+  return (
+    <div className={`grid grid-cols-2 gap-2.5 ${kompakt ? "" : "xl:grid-cols-4"}`}>
+      {kompakt ? (
+        <EckdatenKachel
+          icon={Layers}
+          label="Fortschritt"
+          wert={`${einsatzAnteil} %`}
+          extra={<ZeileMitBalken text={`${u.einsaetze.erledigt} von ${u.einsaetze.gesamt} Einsätzen erledigt`} anteil={einsatzAnteil} klasse="bg-tint-solid" />}
+        />
+      ) : (
+        <EckdatenKachel
+          icon={Layers}
+          label="Aufträge"
+          wert={<span>{u.auftraege.fertig} <span className="text-sekundaer font-normal text-label2">von {u.auftraege.gesamt} fertig</span></span>}
+          extra={<ZeileMitBalken text={`${u.einsaetze.erledigt} von ${u.einsaetze.gesamt} Einsätzen erledigt`} anteil={einsatzAnteil} klasse="bg-st-erledigt-dot" />}
+        />
+      )}
+      {u.budget && (
+        <EckdatenKachel
+          icon={Euro}
+          label={kompakt ? "Kosten / Plan" : "Budget"}
+          wert={<span>{geld(u.budget.kosten_ist)} {!kompakt && <span className="text-sekundaer font-normal text-label2">Kosten</span>}</span>}
+          extra={<ZeileMitBalken text={`von ${geld(u.budget.kosten_plan)}${kompakt ? "" : " Plan"}${budgetProzent != null ? ` (${Math.round(budgetProzent)} %)` : ""}`} anteil={budgetProzent != null ? Math.min(100, budgetProzent) : null} klasse="bg-tint-solid" />}
+        />
+      )}
+      <EckdatenKachel
+        icon={Flag}
+        label="Nächster Meilenstein"
+        wert={
+          u.naechster_meilenstein ? (
+            datumLang(u.naechster_meilenstein.datum).slice(0, 6)
+          ) : ueberfaellig?.datum ? (
+            <span className="text-st-fehlt">{datumLang(ueberfaellig.datum).slice(0, 6)}</span>
+          ) : (
+            "–"
+          )
+        }
+        zweiteZeile={
+          u.naechster_meilenstein
+            ? `${u.naechster_meilenstein.titel} · in ${u.naechster_meilenstein.tage_bis} Tagen`
+            : ueberfaellig
+              ? `${ueberfaellig.titel} · überfällig`
+              : "kein Meilenstein geplant"
+        }
+      />
+      <EckdatenKachel
+        icon={CheckSquare}
+        label="Offene Aufgaben"
+        wert={
+          <span>
+            {u.aufgaben.offen}
+            {u.aufgaben.ueberfaellig > 0 && <span className="text-sekundaer font-semibold text-st-fehlt"> · {u.aufgaben.ueberfaellig} überfällig</span>}
+          </span>
+        }
+        zweiteZeile={`auf ${u.aufgaben.boards} ${u.aufgaben.boards === 1 ? "Board" : "Boards"}`}
+      />
+    </div>
+  );
+}
+
+export function BrauchtDichKarte({ eintraege }: { eintraege: BrauchtDichEintrag[] }) {
+  const navigate = useNavigate();
+  return (
+    <Karte titel="Braucht dich" aktion={<span className="rounded-[var(--radius-ap-pill)] bg-fill px-2 text-meta font-medium text-label2">{eintraege.length}</span>}>
+      {eintraege.length === 0 ? (
+        <p className="text-fliess text-label2">Nichts offen, das dich braucht.</p>
+      ) : (
+        <ul className="space-y-3">
+          {eintraege.map((b, i) => {
+            const inhalt = (
+              <>
+                <SymbolKachel icon={brauchtIcon(b)} groesse={32} />
+                <span className="min-w-0">
+                  <span className="block text-fliess font-medium text-label">{b.titel}</span>
+                  {b.untertitel && <span className="block text-sekundaer text-label2">{b.untertitel}</span>}
+                </span>
+              </>
+            );
+            return (
+              <li key={i}>
+                {b.link ? (
+                  <button type="button" onClick={() => navigate(b.link!)} className="flex w-full items-start gap-2.5 rounded-[10px] text-left hover:bg-fill">{inhalt}</button>
+                ) : (
+                  <div className="flex items-start gap-2.5">{inhalt}</div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Karte>
+  );
+}
+
+export function MeilensteinListe({ meilensteine }: { meilensteine: ProjektUebersicht["meilensteine"] }) {
+  if (meilensteine.length === 0) return <p className="text-fliess text-label2">Keine Meilensteine im Zeitplan.</p>;
+  return (
+    <ul className="space-y-2">
+      {meilensteine.map((m) => (
+        <li key={m.id} className="flex items-center gap-2.5 text-fliess">
+          <span aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 rotate-45 ${MEILENSTEIN_PUNKT[m.status]}`} />
+          <span className="min-w-0 flex-1 truncate text-label">{m.titel}</span>
+          <span className="tabular-nums text-label2">{datumKurz(m.datum)}</span>
+          <span className={`w-16 shrink-0 text-right text-sekundaer ${m.status === "ueberfaellig" ? "text-st-fehlt" : "text-label2"}`}>{MEILENSTEIN_TEXT[m.status]}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -279,47 +410,13 @@ export function UebersichtReiter({ projekt, onReiter }: { projekt: Projekt; onRe
 
   if (isLoading || !u) return <SkeletonList count={4} />;
 
-  const einsatzAnteil = u.einsaetze.gesamt > 0 ? Math.round((u.einsaetze.erledigt / u.einsaetze.gesamt) * 100) : 0;
-  const budgetProzent = u.budget?.prozent ?? null;
   const darfBearbeiten = hatRecht("projekte", "bearbeiten");
 
   return (
     <div>
       <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(340px,400px)]">
         <div className="min-w-0 space-y-4">
-          <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
-            <EckdatenKachel
-              icon={Layers}
-              label="Aufträge"
-              wert={<span>{u.auftraege.fertig} <span className="text-sekundaer font-normal text-label2">von {u.auftraege.gesamt} fertig</span></span>}
-              extra={<ZeileMitBalken text={`${u.einsaetze.erledigt} von ${u.einsaetze.gesamt} Einsätzen erledigt`} anteil={einsatzAnteil} klasse="bg-st-erledigt-dot" />}
-            />
-            {u.budget && (
-              <EckdatenKachel
-                icon={Euro}
-                label="Budget"
-                wert={<span>{geld(u.budget.kosten_ist)} <span className="text-sekundaer font-normal text-label2">Kosten</span></span>}
-                extra={<ZeileMitBalken text={`von ${geld(u.budget.kosten_plan)} Plan${budgetProzent != null ? ` (${Math.round(budgetProzent)} %)` : ""}`} anteil={budgetProzent != null ? Math.min(100, budgetProzent) : null} klasse="bg-tint-solid" />}
-              />
-            )}
-            <EckdatenKachel
-              icon={Flag}
-              label="Nächster Meilenstein"
-              wert={u.naechster_meilenstein ? datumLang(u.naechster_meilenstein.datum).slice(0, 6) : "–"}
-              zweiteZeile={u.naechster_meilenstein ? `${u.naechster_meilenstein.titel} · in ${u.naechster_meilenstein.tage_bis} Tagen` : "kein Meilenstein geplant"}
-            />
-            <EckdatenKachel
-              icon={CheckSquare}
-              label="Offene Aufgaben"
-              wert={
-                <span>
-                  {u.aufgaben.offen}
-                  {u.aufgaben.ueberfaellig > 0 && <span className="text-sekundaer font-semibold text-st-fehlt"> · {u.aufgaben.ueberfaellig} überfällig</span>}
-                </span>
-              }
-              zweiteZeile={`auf ${u.aufgaben.boards} ${u.aufgaben.boards === 1 ? "Board" : "Boards"}`}
-            />
-          </div>
+          <ProjektEckdaten u={u} />
 
           <Karte titel="Aufträge" aktion={<button type="button" onClick={() => onReiter("auftraege")} className="btn-ap-ghost">Alle {u.auftraege.gesamt}</button>}>
             {!auftraege ? (
@@ -348,55 +445,15 @@ export function UebersichtReiter({ projekt, onReiter }: { projekt: Projekt; onRe
           </Karte>
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <Karte titel="Meilensteine" aktion={<button type="button" onClick={() => onReiter("zeitplan")} className="btn-ap-ghost">Zeitplan</button>}>
-              {u.meilensteine.length === 0 ? (
-                <p className="text-fliess text-label2">Keine Meilensteine im Zeitplan.</p>
-              ) : (
-                <ul className="space-y-2">
-                  {u.meilensteine.map((m) => (
-                    <li key={m.id} className="flex items-center gap-2.5 text-fliess">
-                      <span aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 rotate-45 ${MEILENSTEIN_PUNKT[m.status]}`} />
-                      <span className="min-w-0 flex-1 truncate text-label">{m.titel}</span>
-                      <span className="tabular-nums text-label2">{datumKurz(m.datum)}</span>
-                      <span className={`w-16 shrink-0 text-right text-sekundaer ${m.status === "ueberfaellig" ? "text-st-fehlt" : "text-label2"}`}>{MEILENSTEIN_TEXT[m.status]}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
+            <Karte titel="Meilensteine" aktion={<button type="button" onClick={() => onReiter("plan")} className="btn-ap-ghost">Plan</button>}>
+              <MeilensteinListe meilensteine={u.meilensteine} />
             </Karte>
             <TeamKarte team={u.team} projektId={projekt.id} darfBearbeiten={darfBearbeiten} />
           </div>
         </div>
 
         <div className="min-w-0 space-y-4">
-          <Karte titel="Braucht dich" aktion={<span className="rounded-[var(--radius-ap-pill)] bg-fill px-2 text-meta font-medium text-label2">{u.braucht_dich.length}</span>}>
-            {u.braucht_dich.length === 0 ? (
-              <p className="text-fliess text-label2">Nichts offen, das dich braucht.</p>
-            ) : (
-              <ul className="space-y-3">
-                {u.braucht_dich.map((b, i) => {
-                  const inhalt = (
-                    <>
-                      <SymbolKachel icon={brauchtIcon(b)} groesse={32} />
-                      <span className="min-w-0">
-                        <span className="block text-fliess font-medium text-label">{b.titel}</span>
-                        {b.untertitel && <span className="block text-sekundaer text-label2">{b.untertitel}</span>}
-                      </span>
-                    </>
-                  );
-                  return (
-                    <li key={i}>
-                      {b.link ? (
-                        <button type="button" onClick={() => navigate(b.link!)} className="flex w-full items-start gap-2.5 rounded-[10px] text-left hover:bg-fill">{inhalt}</button>
-                      ) : (
-                        <div className="flex items-start gap-2.5">{inhalt}</div>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </Karte>
+          <BrauchtDichKarte eintraege={u.braucht_dich} />
           <AktivitaetKarte projektId={projekt.id} darfKommentieren={darfBearbeiten} />
         </div>
       </div>

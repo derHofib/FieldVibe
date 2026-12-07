@@ -15,6 +15,8 @@ auseinanderlaufen:
   an exakten Halb-Cent-Faellen von der SQL-Seite abgewichen.
 - Ohne Positionen (einfache Abschlussrechnung aus Phase 6) bildet
   betrag_netto mit mwst_satz des Belegs die einzige Gruppe.
+- Titelzeilen (zeilentyp "titel", Migration 0136) zaehlen nirgends mit, auch
+  nicht als leere Gruppe; ein Beleg nur aus Titeln gilt als ohne Positionen.
 - Der Steuergrund (Katalog STEUER_GRUENDE) fliesst bewusst NICHT in die
   Gruppierung der Berechnung ein: sonst wuerde die Rundung je Gruppe die
   Summen veraendern. Jede Gruppe sammelt nur die Hinweistexte ihrer
@@ -110,8 +112,14 @@ def kategorie_fuer_beleg_satz(satz: Decimal) -> str:
     return "E" if satz == 0 else "S"
 
 
+def leistungspositionen(positionen: Iterable[RechnungPosition]) -> list[RechnungPosition]:
+    """Alle Zeilen ausser Titeln. Nicht gespeicherte Positionen ohne
+    zeilentyp gelten als Leistungsposition."""
+    return [p for p in positionen if getattr(p, "zeilentyp", None) != "titel"]
+
+
 def steuer_gruppen(rechnung: Rechnung, positionen: Iterable[RechnungPosition]) -> list[SteuerGruppe]:
-    positionen = list(positionen)
+    positionen = leistungspositionen(positionen)
     if not positionen:
         satz = _satz(rechnung.mwst_satz)
         netto = runde_cent(rechnung.betrag_netto)
@@ -339,7 +347,7 @@ def pruefe_steuer_fuer_versand(mandant, rechnung, kunde, positionen: Iterable[Re
     Altbestand ohne Grund stammen und sich Kundendaten nachtraeglich aendern."""
     if ist_kleinunternehmer(mandant):
         return []
-    positionen = list(positionen)
+    positionen = leistungspositionen(positionen)
     probleme: list[str] = []
     if not positionen:
         if _satz(rechnung.mwst_satz) == 0:
@@ -382,7 +390,7 @@ def _gruppen_summe(je_gruppe, beleg=Rechnung) -> ColumnElement:
             func.round(func.sum(position.menge * position.einzelpreis), 2).label("netto"),
             position.steuer_satz.label("satz"),
         )
-        .where(position.rechnung_id == beleg.id)
+        .where(position.rechnung_id == beleg.id, position.zeilentyp != "titel")
         .group_by(position.steuer_kategorie, position.steuer_satz)
         .correlate(beleg)
         .subquery()

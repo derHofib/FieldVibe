@@ -36,6 +36,10 @@ class ProjektCreate(BaseModel):
     projektart: str | None = None
     # Nur mit projekte.budget_sehen setzbar (sonst 403).
     budget_reserve: Decimal | None = Field(default=None, ge=0)
+    # Zeitplan, Boards und Ordner aus der Vorlage; der Zeitplan beginnt am start_am (ohne Start: heute).
+    vorlage_id: UUID | None = None
+    # Legt gleich einen Auftrag (Titel = Projektname, Auftraggeber/Leistungsort des Projekts) an; braucht vorgaenge.erstellen.
+    erster_auftrag: bool = False
 
     @model_validator(mode="after")
     def _zeitraum(self) -> "ProjektCreate":
@@ -440,6 +444,12 @@ class ProjektVorlageListe(BaseModel):
     beschreibung: str | None
     anzahl_elemente: int
     dauer_tage: int
+    anzahl_phasen: int = 0
+    anzahl_schritte: int = 0
+    anzahl_meilensteine: int = 0
+    # Namen der Boards bzw. Ordnerpfade, die ein neues Projekt mitbekommt; None = Standard-Ausstattung.
+    boards: list[str] | None = None
+    ordner: list[str] | None = None
 
 
 class ProjektVorlageElementRead(BaseModel):

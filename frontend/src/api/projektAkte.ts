@@ -70,6 +70,47 @@ export interface ProjektKommentar {
   created_at: string;
 }
 
+// --- Projektliste (Steuerpult) und Reiter "Plan" -----------------------------------------------------------------
+export interface BrauchtDichZaehler {
+  gesamt: number;
+  behinderungen: number;
+  etiketten: number;
+  meilensteine_ueberfaellig: number;
+  angebote_offen: number;
+  budget_ueberschritten: number;
+}
+
+/** GET /api/projekte/kennzahlen, je Projekt; `budget` nur mit Recht projekte.budget_sehen. */
+export interface ProjektListenKennzahlen {
+  projekt_id: string;
+  naechster_meilenstein: { titel: string; datum: string; ueberfaellig: boolean } | null;
+  braucht_dich: BrauchtDichZaehler;
+  budget: { kosten_ist: string; kosten_plan: string; auftragswert: string; abgerechnet: string; ueber_plan: boolean } | null;
+}
+
+export interface AuslastungZelle {
+  montag: string;
+  stunden: number;
+  /** Soll laut Arbeitszeitmodell abzüglich Abwesenheit; null = kein Arbeitszeitmodell hinterlegt. */
+  soll_stunden: number | null;
+  abwesend_tage: number;
+}
+
+export interface ProjektPlan {
+  wochen: { montag: string; kw: number; feiertage: number }[];
+  auslastung: { user_id: string; name: string; zellen: AuslastungZelle[] }[];
+  nicht_eingeplant: {
+    art: "einsatz" | "angebot";
+    id: string;
+    nummer: string | null;
+    titel: string;
+    auftrag_id: string | null;
+    auftragsnummer: string | null;
+    zugewiesener_name: string | null;
+  }[];
+  hinweise: { art: "ueberplant" | "meilenstein_ueberfaellig" | "meilensteine_ok"; text: string; ok: boolean }[];
+}
+
 // --- Aufträge ---------------------------------------------------------------------------------------------------
 /** Einsatz im Auftrag, wie ihn GET /api/projekte/{id}/auftraege liefert (Backend-Schema EinsatzKurz). */
 export type ProjektEinsatzKurz = EinsatzKurz;
@@ -290,6 +331,13 @@ const basis = (projektId: string) => `/api/projekte/${projektId}`;
 const json = (method: string, body: unknown): RequestInit => ({ method, body: JSON.stringify(body) });
 
 export const projektAkteApi = {
+  kennzahlen: () => apiFetch<ProjektListenKennzahlen[]>("/api/projekte/kennzahlen"),
+  plan: (projektId: string, f: { von?: string; wochen?: number } = {}) => {
+    const q = new URLSearchParams();
+    if (f.von) q.set("von", f.von);
+    if (f.wochen) q.set("wochen", String(f.wochen));
+    return apiFetch<ProjektPlan>(`${basis(projektId)}/plan?${q}`);
+  },
   byNummer: (nummer: string) => apiFetch<Projekt>(`/api/projekte/by-nummer/${encodeURIComponent(nummer)}`),
   uebersicht: (projektId: string) => apiFetch<ProjektUebersicht>(`${basis(projektId)}/uebersicht`),
   aktivitaet: (projektId: string, limit = 20) => apiFetch<AktivitaetEintrag[]>(`${basis(projektId)}/aktivitaet?limit=${limit}`),

@@ -63,11 +63,10 @@ describe("AuftraegeReiter", () => {
     expect(within(screen.getByRole("region", { name: "Angebot" })).getByText("Nachtrag Kellerleitung")).toBeInTheDocument();
   });
 
-  it("Zeitachse zeigt Balken für Aufträge mit Termin und 'kein Termin' sonst", async () => {
+  it("hat keine Zeitachse mehr (sie steht im Reiter Plan)", async () => {
     rendern();
-    fireEvent.click(await screen.findByRole("button", { name: "Zeitachse" }));
-    expect(screen.getByRole("img", { name: /Ladeinfrastruktur: 10\.12\. bis 10\.12\./ })).toBeInTheDocument();
-    expect(screen.getByText("kein Termin")).toBeInTheDocument();
+    await screen.findByText("Projekt gesamt");
+    expect(screen.queryByRole("button", { name: "Zeitachse" })).toBeNull();
   });
 
   it("Auftrag zuordnen: gleicher Kunde zuerst, sendet die gewählten IDs", async () => {

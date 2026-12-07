@@ -481,7 +481,9 @@ async def erstelle_gutschrift(
     await session.execute(
         select(Rechnung).where(Rechnung.id == original.id).with_for_update().execution_options(populate_existing=True)
     )
-    original_positionen = await rechnung_service.positionen_fuer(session, original.id)
+    original_positionen = steuer_service.leistungspositionen(
+        await rechnung_service.positionen_fuer(session, original.id)
+    )
     bisherige = await gutschriften_zu(session, original.id)
     bisherige_positionen = await rechnung_service.positionen_fuer_mehrere(session, [g.id for g in bisherige])
     gutgeschrieben: dict[UUID, Decimal] = {}

@@ -48,6 +48,7 @@ from app.services import (
     berechtigung_service,
     leistungsort_service,
     projekt_datei_service,
+    rechnung_service,
     storage_service,
     vor_ort_kontakt_service,
 )
@@ -295,6 +296,7 @@ async def _einsaetze_kurz(
     zeit = await _zeit_minuten(session, meine_ids)
     laufende: set[UUID] = set()
     termine: dict[UUID, datetime] = {}
+    spanne: dict[UUID, tuple[datetime, datetime]] = {}
     if meine_ids:
         laufende = set(
             (
@@ -322,6 +324,12 @@ async def _einsaetze_kurz(
             )
         ):
             termine.setdefault(t[0], t[1])
+        for vid, von, bis in await session.execute(
+            select(Termin.vorgang_id, func.min(Termin.start_at), func.max(Termin.start_at))
+            .where(Termin.vorgang_id.in_(meine_ids), Termin.geloescht_am.is_(None), Termin.status != "abgesagt")
+            .group_by(Termin.vorgang_id)
+        ):
+            spanne[vid] = (von, bis)
     user_ids = {v.zugewiesener_user_id for v in vorgaenge if v.zugewiesener_user_id and v.id in sichtbar}
     user_namen = (
         {z[0]: z[1] for z in await session.execute(select(User.id, User.name).where(User.id.in_(user_ids)))}
@@ -351,6 +359,8 @@ async def _einsaetze_kurz(
                 prioritaet=v.prioritaet,
                 leistungstyp=v.leistungstyp,
                 naechster_termin_start=termine.get(v.id),
+                termin_von=spanne.get(v.id, (None, None))[0],
+                termin_bis=spanne.get(v.id, (None, None))[1],
                 zeit_minuten=zeit.get(v.id, 0),
                 laeuft=v.id in laufende,
                 nur_kurz=not ok,
@@ -419,16 +429,26 @@ async def _summen(
             netto, _ = angebot_service.summen(await angebot_service.positionen_fuer(session, gewaehlt.id), gewaehlt.mwst_satz)
             summen.angebot_netto = _dezimal(netto)
         rechnungen_klausel = await _beleg_kundenklausel(session, auth, Rechnung.kunde_id)
-        abgerechnet = await session.scalar(
-            select(func.coalesce(func.sum(Rechnung.betrag_netto), 0)).where(
-                Rechnung.auftrag_id == auftrag.id,
-                Rechnung.geloescht_am.is_(None),
-                Rechnung.status != "storniert",
-                Rechnung.ist_storno.is_(False),
-                *([rechnungen_klausel] if rechnungen_klausel is not None else []),
+        rechnungen = (
+            (
+                await session.execute(
+                    select(Rechnung).where(
+                        Rechnung.auftrag_id == auftrag.id,
+                        Rechnung.geloescht_am.is_(None),
+                        Rechnung.status.not_in(("storniert", "entwurf")),
+                        Rechnung.ist_storno.is_(False),
+                        *([rechnungen_klausel] if rechnungen_klausel is not None else []),
+                    )
+                )
             )
+            .scalars()
+            .all()
         )
-        summen.abgerechnet_netto = _dezimal(Decimal(str(abgerechnet or 0)))
+        # Wie im Reiter Abrechnung: Positionen sind die Quelle der Wahrheit (betrag_netto ist bei Positionsrechnungen 0),
+        # Entwürfe zählen noch nicht als abgerechnet.
+        positionen = await rechnung_service.positionen_fuer_mehrere(session, [r.id for r in rechnungen])
+        abgerechnet = sum((rechnung_service.netto_betrag(r, positionen.get(r.id, [])) for r in rechnungen), Decimal("0"))
+        summen.abgerechnet_netto = _dezimal(abgerechnet)
     return summen
 
 

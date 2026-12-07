@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 import { ApiError } from "../../api/client";
 import { rechnungenApi } from "../../api/endpoints";
@@ -28,11 +28,14 @@ export function VorgangHinzufuegen({
   kundeId,
   offen,
   onClose,
+  vorgangVorwahl,
 }: {
   rechnungId: string;
   kundeId: string;
   offen: boolean;
   onClose: () => void;
+  /** Springt beim Öffnen direkt zur Postenauswahl dieses Einsatzes (Beleg-Editor, „Übernehmen“). */
+  vorgangVorwahl?: string | null;
 }) {
   const uid = useId();
   const frageBestaetigen = useBestaetigung();
@@ -40,6 +43,10 @@ export function VorgangHinzufuegen({
   const [vorgangId, setVorgangId] = useState<string | null>(null);
   const [abgewaehlt, setAbgewaehlt] = useState<Set<number>>(new Set());
   const [stundensatz, setStundensatz] = useState("");
+
+  useEffect(() => {
+    if (offen && vorgangVorwahl) setVorgangId(vorgangVorwahl);
+  }, [offen, vorgangVorwahl]);
 
   const { data: vorgaenge, isLoading: vorgaengeLaden } = useQuery({
     queryKey: ["rechnungen", "abrechenbare-vorgaenge", kundeId],

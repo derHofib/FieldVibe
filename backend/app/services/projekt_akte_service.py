@@ -380,7 +380,7 @@ async def _braucht_dich(
                     titel=m.titel,
                     untertitel=f"{(tag - m.start_am).days} Tage überfällig",
                     farbe="fehlt",
-                    link=_link(projekt, "zeitplan"),
+                    link=_link(projekt, "plan"),
                 )
             )
 

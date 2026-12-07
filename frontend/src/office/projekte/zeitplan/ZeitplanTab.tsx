@@ -154,7 +154,7 @@ export function ZeitplanTab({ projektId }: { projektId: string }) {
   const { data: users } = useQuery({ queryKey: ["users", "auswahl"], queryFn: usersApi.auswahl, enabled: hatRecht("mitarbeiterverwaltung", "sehen") });
   const { data: basisplaene } = useQuery({ queryKey: ["projekt-basisplaene", projektId], queryFn: () => zeitplanApi.basisplaene(projektId) });
 
-  const [zoom, setZoom] = useState<Zoom>("tag");
+  const [zoom, setZoom] = useState<Zoom>("woche");
   const [fehler, setFehler] = useState<string | null>(null);
   const [eingeklappt, setEingeklappt] = useState<Set<string>>(new Set());
   const [bearbeiteId, setBearbeiteId] = useState<string | null>(null);

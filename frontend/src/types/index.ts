@@ -1439,6 +1439,46 @@ export interface RechnungPosition {
   bezug_position_id?: string | null;
   // Menge, die bereits durch Gutschriften zurueckgenommen ist.
   bereits_gutgeschrieben?: string;
+  // Gliederung (Migration 0136): Titel tragen weder Menge noch Preis; Ordnungszahl
+  // und Zwischensumme berechnet das Backend, Abzugszeilen haben die Ordnungszahl "".
+  zeilentyp?: RechnungZeilentyp;
+  ebene?: 1 | 2;
+  ordnungszahl?: string | null;
+  zwischensumme?: string | null;
+}
+
+export type RechnungZeilentyp = "position" | "titel";
+
+/** Ein Punkt der Prüfliste vor dem Versand (GET /rechnungen/{id}/pruefung). */
+export interface BelegPruefpunkt {
+  schluessel: "empfaenger" | "positionen" | "leistungsdatum" | "steuer" | "abschlaege" | "e_rechnung" | "leitweg_id";
+  titel: string;
+  ok: boolean;
+  // Nur Pflichtpunkte sperren den Versand.
+  pflicht: boolean;
+  meldungen: string[];
+}
+
+export interface RechnungPruefung {
+  // Genau die Versandsperre aus PATCH status=versendet.
+  bereit: boolean;
+  punkte: BelegPruefpunkt[];
+  sonstige: string[];
+  e_rechnung_profil: "en16931" | "xrechnung" | null;
+}
+
+/** Treffer der Suche beim Tippen im Beleg-Editor (GET /rechnungen/positionssuche). */
+export interface PositionsTreffer {
+  art: "lv" | "material" | "zuletzt";
+  bezeichnung: string;
+  einheit: string;
+  einzelpreis: string;
+  kennung: string | null;
+  lv_position_id: string | null;
+  material_id: string | null;
+  einzelpreis_lohn: string | null;
+  einzelpreis_material: string | null;
+  ist_stundensatz: boolean;
 }
 
 // Offene, noch nicht abgerechnete Stunden eines Vorgangs (Einzelposten-
@@ -1511,6 +1551,8 @@ export interface Rechnung {
   kunde_id: string;
   vorgang_id: string | null;
   auftrag_id?: string | null;
+  // Nur in der Liste gesetzt (Spalte Auftrag).
+  auftragsnummer?: string | null;
   rechnungsnummer: string;
   betrag_netto: string;
   mwst_satz: string;
@@ -1594,6 +1636,7 @@ export interface RechnungenFilter {
   nur_offen?: boolean;
   nur_ueberfaellig?: boolean;
   rechnungsart?: Rechnungsart;
+  bezahlt_von?: string;
   sort?: string;
   limit?: number;
   offset?: number;
@@ -2993,6 +3036,12 @@ export interface ProjektVorlage {
   beschreibung: string | null;
   anzahl_elemente: number;
   dauer_tage: number;
+  anzahl_phasen?: number;
+  anzahl_schritte?: number;
+  anzahl_meilensteine?: number;
+  /** Boardnamen bzw. Ordnerpfade für neue Projekte; null = Standard-Ausstattung. */
+  boards?: string[] | null;
+  ordner?: string[] | null;
 }
 
 export interface ProjektVorlageElement {
@@ -3106,6 +3155,8 @@ export interface EinsatzKurz {
   prioritaet: number;
   leistungstyp: string;
   naechster_termin_start: string | null;
+  termin_von?: string | null;
+  termin_bis?: string | null;
   zeit_minuten: number;
   laeuft: boolean;
   // Einsatz ausserhalb der eigenen Sichtbarkeit: nur Kurzzeile, keine Details.
@@ -3126,6 +3177,118 @@ export interface AuftragSummen {
 export interface AuftragDetail extends Auftrag {
   einsaetze: EinsatzKurz[];
   summen: AuftragSummen;
+}
+
+/** Offener Posten eines Einsatzes (dieselben Vorschläge wie beim Übernehmen in eine Rechnung). */
+export interface AbrechenbarerPosten extends RechnungPositionVorschlag {
+  netto: string;
+  // Gleiche LV-Position bzw. gleiches Material im angenommenen Angebot (Näherung, siehe Backend).
+  im_angebot: boolean;
+}
+
+export interface EinsatzAbrechnung {
+  vorgang_id: string;
+  vorgangsnummer: string;
+  titel: string;
+  status: VorgangStatus;
+  fertig: boolean;
+  naechster_termin_start: string | null;
+  stunden_ohne_satz: string;
+  lohn_netto: string;
+  material_netto: string;
+  netto: string;
+  posten: AbrechenbarerPosten[];
+}
+
+export interface AuftragBeleg {
+  art: "angebot" | "rechnung";
+  id: string;
+  nummer: string;
+  rechnungsart: Rechnungsart | null;
+  status: string;
+  created_at: string;
+  versendet_am: string | null;
+  // Angebot: angenommen am, Rechnung: bezahlt am.
+  erledigt_am: string | null;
+  netto: string;
+  brutto: string;
+  offen: string | null;
+  ist_ueberfaellig: boolean;
+  ist_storno: boolean;
+}
+
+export interface AuftragErgebnis {
+  erloes_netto: string;
+  material_kosten: string;
+  lohn_kosten: string;
+  lohn_minuten: number;
+  deckungsbeitrag: string;
+  prozent: number | null;
+  kostensatz_fehlt: boolean;
+}
+
+export interface AuftragAbrechnung {
+  angebot_id: string | null;
+  angebot_nummer: string | null;
+  angebot_status: AngebotStatus | null;
+  auftragswert_netto: string | null;
+  abgerechnet_netto: string;
+  entwurf_netto: string;
+  bezahlt_netto: string;
+  offen_brutto: string;
+  noch_abzurechnen_netto: string | null;
+  offene_posten_netto: string;
+  offene_stunden_ohne_satz: string;
+  belege: AuftragBeleg[];
+  einsaetze: EinsatzAbrechnung[];
+  schluss_entwurf_id: string | null;
+  // Nur mit Recht projekte.budget_sehen.
+  ergebnis: AuftragErgebnis | null;
+}
+
+export interface RechnungAusAuftragCreate {
+  auftrag_id: string;
+  rechnungsart: "rechnung" | "abschlag" | "schluss";
+  grundlage?: "aufwand" | "angebot";
+  vorgang_ids?: string[];
+  auswahl?: { vorgang_id: string; quelle: RechnungPositionQuelle; lv_position_id?: string | null; material_id?: string | null }[];
+  stundensatz?: string;
+  abschlag_prozent?: string;
+  abschlag_netto?: string;
+}
+
+export interface AbrechenbarerAuftrag {
+  auftrag_id: string;
+  auftragsnummer: string;
+  titel: string;
+  kunde_id: string | null;
+  kunde_name: string | null;
+  einsaetze_fertig: number;
+  netto: string;
+  stunden_ohne_satz: string;
+  fertig_seit: string | null;
+  abrechnungsart: string | null;
+  hat_angebot: boolean;
+}
+
+export interface BelegKennzahl {
+  anzahl: number;
+  betrag: string;
+}
+
+export interface RechnungKennzahlen {
+  entwuerfe: BelegKennzahl;
+  offen: BelegKennzahl;
+  ueberfaellig: BelegKennzahl;
+  ueberfaellig_aelteste_tage: number;
+  bezahlt_monat: BelegKennzahl;
+}
+
+export interface AngebotKennzahlen {
+  entwuerfe: { anzahl: number; netto: string };
+  versendet: { anzahl: number; netto: string };
+  ohne_antwort: { anzahl: number; netto: string };
+  angenommen: { anzahl: number; netto: string };
 }
 
 export type AuftragDokumentArt = "angebot" | "rechnung" | "abschlag" | "formular" | "foto" | "datei" | "mail" | "telefonat";

@@ -66,6 +66,19 @@ export function formatTermin(iso: string): string {
   return `${tag}, ${zeit}`;
 }
 
+/** Vergangene Termine eines erledigten Einsatzes: ein Tag "Do., 12.11.", mehrere "02. – 04.12.". */
+export function formatTerminSpanne(von: string, bis?: string | null): string {
+  const a = new Date(von);
+  const b = bis ? new Date(bis) : a;
+  if (a.toDateString() === b.toDateString()) return a.toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" });
+  const ende = b.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" });
+  const anfang =
+    a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear()
+      ? `${String(a.getDate()).padStart(2, "0")}.`
+      : a.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" });
+  return `${anfang} – ${ende}`;
+}
+
 /** Schritte der Statusleiste; ohne Angebot im Verlauf entfällt der erste Schritt. */
 export function statusSchritte(status: AuftragStatus, mitAngebot: boolean): { schritte: string[]; aktuell: number } {
   const alle: AuftragStatus[] = mitAngebot ? AUFTRAG_STATUS_REIHENFOLGE : AUFTRAG_STATUS_REIHENFOLGE.filter((s) => s !== "angebot");

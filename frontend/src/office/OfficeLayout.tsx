@@ -2,8 +2,10 @@ import { useQuery } from "@tanstack/react-query";
 import { heuteIso } from "../utils/format";
 import { vorgaengeLink } from "../config/vorgaengeFilter";
 import {
+  AlertCircle,
   Bug,
   CalendarDays,
+  CircleCheck,
   Bell,
   ClipboardList,
   Clock,
@@ -23,7 +25,7 @@ import type { CSSProperties } from "react";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
-import { auftraegeApi, navKategorienApi, notificationsApi, projekteApi, statistikApi, vorgaengeApi } from "../api/endpoints";
+import { auftraegeApi, navKategorienApi, notificationsApi, projekteApi, rechnungenApi, statistikApi, vorgaengeApi } from "../api/endpoints";
 import { useFehlerbericht } from "../bugreport/ui";
 import { ImpersonationBanner } from "../components/ImpersonationBanner";
 import { Monogramm } from "../components/apple/Monogramm";
@@ -203,6 +205,20 @@ function OfficeLayoutInhalt() {
     queryFn: () => statistikApi.vorgangKennzahlen(),
     enabled: darfStatistik,
   });
+  // "Im Blick" im Workspace Finanzen: dieselben Serverzahlen wie die Kacheln der Rechnungsliste.
+  const finanzenImBlick = aktiverWorkspace?.key === "finanzen" && sichtbar.some((s) => s.key === "rechnungen");
+  const { data: abrechenbar } = useQuery({
+    queryKey: ["rechnungen", "abrechenbare-auftraege"],
+    queryFn: () => rechnungenApi.abrechenbareAuftraege(),
+    enabled: finanzenImBlick && darfVorgaenge,
+    staleTime: 60 * 1000,
+  });
+  const { data: rechnungKennzahlen } = useQuery({
+    queryKey: ["rechnungen", "kennzahlen"],
+    queryFn: () => rechnungenApi.kennzahlen(),
+    enabled: finanzenImBlick,
+    staleTime: 60 * 1000,
+  });
   const heute = useOffeneAnzahl("heute", { faellig_von: heuteIso(), faellig_bis: heuteIso() }, darfVorgaenge);
   const woche = useOffeneAnzahl("woche", { faellig_von: heuteIso(), faellig_bis: heuteIso(7) }, darfVorgaenge);
   const dringend = useOffeneAnzahl("dringend", { faellig_bis: heuteIso() }, darfVorgaenge);
@@ -378,6 +394,26 @@ function OfficeLayoutInhalt() {
                       zaehler={dringend.anzahl ? zaehlerText(dringend) : undefined}
                       warnung
                       onClick={() => navigate(vorgaengeLink("/auftraege", [{ feld: "faellig", op: "vor", wert: heuteIso(1) }]))}
+                    />
+                  </SpaltenGruppe>
+                )}
+
+                {finanzenImBlick && (
+                  <SpaltenGruppe name="Im Blick">
+                    {darfVorgaenge && (
+                      <SpaltenEintrag
+                        icon={CircleCheck}
+                        label="Abrechenbar"
+                        zaehler={abrechenbar?.length || undefined}
+                        onClick={() => navigate("/rechnungen?kachel=abrechenbar")}
+                      />
+                    )}
+                    <SpaltenEintrag
+                      icon={AlertCircle}
+                      label="Überfällig"
+                      zaehler={rechnungKennzahlen?.ueberfaellig.anzahl || undefined}
+                      warnung
+                      onClick={() => navigate("/rechnungen?kachel=ueberfaellig")}
                     />
                   </SpaltenGruppe>
                 )}

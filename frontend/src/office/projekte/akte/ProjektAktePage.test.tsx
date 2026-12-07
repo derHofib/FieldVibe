@@ -30,6 +30,7 @@ vi.mock("../../../api/projektAkte", async (orig) => ({
     byNummer: (...a: unknown[]) => mocks.byNummer(...a),
     uebersicht: (...a: unknown[]) => mocks.uebersicht(...a),
     auftraege: (...a: unknown[]) => mocks.auftraege(...a),
+    plan: () => Promise.resolve({ wochen: [], auslastung: [], nicht_eingeplant: [], hinweise: [] }),
     aktivitaet: (...a: unknown[]) => mocks.aktivitaet(...a),
     bautagebuch: () => Promise.resolve(new Array(18).fill(0)),
     dateien: () => Promise.resolve({ ordner: [], auftraege: [], dateien: new Array(86).fill(0) }),
@@ -126,9 +127,14 @@ describe("ProjektAktePage", () => {
     expect(screen.getByRole("tab", { name: /Boards/ })).toHaveAttribute("aria-selected", "true");
   });
 
-  it("öffnet den Zeitplan über /projekte/:id/zeitplan", async () => {
+  it("Reiter Plan steht an zweiter Stelle; der alte Link /zeitplan leitet auf /plan um", async () => {
     rendern("/projekte/p1/zeitplan");
     expect(await screen.findByText("Zeitplan p1")).toBeInTheDocument();
+    expect(screen.getByTestId("ort")).toHaveTextContent("/projekte/p1/plan");
+    const reiter = within(screen.getByRole("tablist", { name: "Projekt" })).getAllByRole("tab");
+    expect(reiter[1]).toHaveTextContent("Plan");
+    expect(reiter[1]).toHaveAttribute("aria-selected", "true");
+    expect(screen.queryByRole("tab", { name: "Zeitplan" })).toBeNull();
   });
 
   it("Budget-Reiter in der URL ohne Recht fällt auf Übersicht zurück", async () => {

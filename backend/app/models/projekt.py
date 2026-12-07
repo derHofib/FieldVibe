@@ -315,6 +315,10 @@ class ProjektVorlage(TimestampMixin, Base):
     erstellt_von: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id"), nullable=True
     )
+    # Ausstattung neuer Projekte (Migration 0137): boards = [{name, spalten, etiketten: [{name, farbe}]}],
+    # ordner = [pfad]. NULL = Standard-Ausstattung wie bei einem Projekt ohne Vorlage.
+    boards: Mapped[list | None] = mapped_column(JSONB, nullable=True)
+    ordner: Mapped[list | None] = mapped_column(JSONB, nullable=True)
 
 
 class ProjektVorlageElement(Base):

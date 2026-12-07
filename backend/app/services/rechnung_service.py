@@ -32,6 +32,7 @@ from app.schemas.rechnung import (
     RechnungVorgangKopf,
     RechnungZahlungRead,
 )
+from app.services.angebot_gliederung import ordnungszahlen, zwischensummen
 from app.services.aufbewahrung_service import aufbewahrung_fuer
 from app.services import e_invoice_service, pdf_service, privatkunden_service, steuer_service, storage_service
 from app.services.numbering_service import next_rechnungsnummer
@@ -856,6 +857,7 @@ _AUSGESCHLOSSENE_FELDER = (
     "betrag_brutto",
     "bezahlter_betrag",
     "offener_betrag",
+    "auftragsnummer",
     "ist_ueberfaellig",
     "tage_ueberfaellig",
 )
@@ -1051,9 +1053,13 @@ def _read_model_aus(
     kontext: BelegKontext,
 ) -> RechnungRead:
     gruppen = steuer_service.steuer_gruppen(rechnung, positionen)
+    oz = ordnungszahlen(positionen)
+    zs = zwischensummen(positionen)
     positionen_read = []
     for p in positionen:
         gelesen = RechnungPositionRead.model_validate(p)
+        gelesen.ordnungszahl = oz[p.id]
+        gelesen.zwischensumme = zs.get(p.id)
         gelesen.bereits_gutgeschrieben = kontext.gutgeschrieben.get(p.id, _NULL).quantize(_CENT)
         positionen_read.append(gelesen)
     return RechnungRead(
@@ -1138,6 +1144,8 @@ async def erstelle_stornorechnung(
                 menge=p.menge,
                 einheit=p.einheit,
                 einzelpreis=-p.einzelpreis,
+                zeilentyp=p.zeilentyp,
+                ebene=p.ebene,
                 steuer_kategorie=p.steuer_kategorie,
                 steuer_satz=p.steuer_satz,
                 steuer_grund=p.steuer_grund,

@@ -18,7 +18,7 @@ from app.api.deps import (
 from app.models.anlage import Anlage
 from app.models.auftrag import Auftrag
 from app.models.kunde import Kunde
-from app.models.projekt import Projekt, ProjektAufgabe, ProjektSpalte
+from app.models.projekt import Projekt, ProjektAufgabe, ProjektSpalte, ProjektVorlage
 from app.models.projekt_akte import ProjektBoard
 from app.models.standort import Standort
 from app.models.user import User
@@ -42,6 +42,7 @@ from app.services import (
     papierkorb_service,
     projekt_service,
     vor_ort_kontakt_service,
+    zeitplan_service,
 )
 from app.services.vorgang_completion_service import VORGANG_STATUS_GESCHLOSSEN
 from app.services.zuweisung_service import (
@@ -357,6 +358,14 @@ async def create_projekt(
     if body.budget_reserve is not None:
         await projekt_service.require_budget_recht(session, auth)
     await _pruefe_projektleiter(session, body.projektleiter_id)
+    vorlage = None
+    if body.vorlage_id is not None:
+        # RLS blendet Vorlagen anderer Mandanten aus.
+        vorlage = await session.get(ProjektVorlage, body.vorlage_id)
+        if vorlage is None:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Vorlage nicht gefunden")
+    if body.erster_auftrag and not await berechtigung_service.hat_recht(session, auth, "vorgaenge", "erstellen"):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Keine Berechtigung, Aufträge anzulegen")
     projekt = Projekt(
         mandant_id=auth.mandant_id,
         name=body.name,
@@ -376,7 +385,30 @@ async def create_projekt(
     )
     session.add(projekt)
     await session.flush()
-    await projekt_service.standard_ausstattung(session, projekt, auth.user_id)
+    await projekt_service.standard_ausstattung(session, projekt, auth.user_id, vorlage)
+    if vorlage is not None:
+        await zeitplan_service.vorlage_anwenden(
+            session,
+            projekt,
+            mandant_id=auth.mandant_id,
+            user_id=auth.user_id,
+            vorlage_id=vorlage.id,
+            start_am=body.start_am or date.today(),
+        )
+    if body.erster_auftrag:
+        session.add(
+            Auftrag(
+                mandant_id=auth.mandant_id,
+                projekt_id=projekt.id,
+                kunde_id=projekt.kunde_id,
+                standort_id=projekt.standort_id,
+                rechnung_an_kunde_id=projekt.rechnung_an_kunde_id,
+                titel=projekt.name.strip(),
+                erstellt_von=auth.user_id,
+                erstellt_via=erstellt_via_aus(auth),
+            )
+        )
+        await session.flush()
     await session.refresh(projekt)
     return (await _mit_zaehlern(session, [projekt], auth))[0]
 
