@@ -16,6 +16,7 @@ from sqlalchemy import select, update
 from app.db.session import system_session
 from app.models.rechnung import Rechnung, RechnungPosition, RechnungZahlung
 from app.services import export_job_service, z3_service
+from app.services.projekt_akte_service import heute as heute_lokal
 from tests.conftest import auth_headers, login
 
 
@@ -69,7 +70,7 @@ async def test_z3_struktur_index_xml_und_tabellen(client, make_mandant, make_use
     await client.patch(f"/api/rechnungen/{r2['id']}", headers=h, json={"status": "versendet"})
     await client.post(f"/api/rechnungen/{r2['id']}/storno", headers=h)
 
-    heute = date.today()
+    heute = heute_lokal()
     archiv = await _z3_laden(client, h, f"{heute.year}-01-01", f"{heute.year}-12-31")
     namen = set(archiv.namelist())
     assert {"index.xml", "README.txt", "manifest.json", "rechnungen.csv", "rechnungspositionen.csv", "zahlungen.csv",
@@ -122,7 +123,8 @@ async def test_z3_struktur_index_xml_und_tabellen(client, make_mandant, make_use
     positionen = _tabelle(archiv, "rechnungspositionen.csv")
     assert positionen[1][:6] == [r["rechnungsnummer"], "1", "Montage Schalter ä", "2,00", "Std", "50,00"]
     zahlungen = _tabelle(archiv, "zahlungen.csv")
-    assert zahlungen[1] == [r["rechnungsnummer"], heute.strftime("%d.%m.%Y"), "50,00", "bar", "N"]
+    # Das Zahlungsdatum setzt die Route mit date.today() (Prozess-Zeitzone), nicht mit dem Betriebsdatum.
+    assert zahlungen[1] == [r["rechnungsnummer"], date.today().strftime("%d.%m.%Y"), "50,00", "bar", "N"]
 
     kunden = _tabelle(archiv, "kunden.csv")
     assert [z[0] for z in kunden[1:]] == ["K-100"]
