@@ -2,6 +2,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
+from app.core.zeit import in_lokal, montag_der_woche, tagesbeginn_utc
 from app.db.session import system_session
 from app.models.vorgang import Vorgang
 from tests.conftest import auth_headers, login
@@ -256,7 +257,7 @@ async def test_pause_urlaub_krankheit_zaehlen_nicht_in_stunden_summe(
         ("urlaub", 0, 8),
         ("pause", 9, 0.5),
         ("krankheit", 10, 1),
-        ("verwaltung", 12, 2),
+        ("verwaltung", 17, 2),
     ):
         start = anker + timedelta(hours=start_offset)
         await client.post(
@@ -271,8 +272,18 @@ async def test_pause_urlaub_krankheit_zaehlen_nicht_in_stunden_summe(
 
     resp = await client.get("/api/zeiterfassung/statistik", headers=auth_headers(token))
     assert resp.status_code == 200
-    # Nur die 2 Stunden "verwaltung" zaehlen als Arbeitszeit.
-    assert resp.json()["wochenstunden"] == "2.0"
+    # Nur die 2 Stunden "verwaltung" zaehlen als Arbeitszeit. Kurz nach einem
+    # Wochen- oder Monatswechsel liegt der Eintrag noch im alten Zeitraum, dann
+    # traegt erst die naechstgroessere Summe.
+    arbeit_start = anker + timedelta(hours=17)
+    heute_lokal = in_lokal(datetime.now(timezone.utc)).date()
+    if arbeit_start >= tagesbeginn_utc(montag_der_woche(heute_lokal)):
+        summe = "wochenstunden"
+    elif arbeit_start >= tagesbeginn_utc(heute_lokal.replace(day=1)):
+        summe = "monatsstunden"
+    else:
+        summe = "jahresstunden"
+    assert resp.json()[summe] == "2.0"
 
 
 @pytest.mark.asyncio
